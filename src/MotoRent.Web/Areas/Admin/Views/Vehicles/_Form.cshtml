@@ -1,0 +1,100 @@
+@model VehicleFormVm
+@{
+    var vehicleTypes = ViewBag.VehicleTypes as IReadOnlyList<VehicleTypeListItemVm> ?? Array.Empty<VehicleTypeListItemVm>();
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <label asp-for="VehicleTypeId" class="form-label fw-semibold">Phân loại xe <span class="text-danger">*</span></label>
+        <select asp-for="VehicleTypeId" class="form-select" id="vehicleTypeSelect">
+            @foreach (var vt in vehicleTypes)
+            {
+                <option value="@vt.Id" data-default-deposit="@vt.DefaultDeposit">@vt.Name (Cọc chuẩn: @string.Format("{0:N0} đ", vt.DefaultDeposit))</option>
+            }
+        </select>
+        <span asp-validation-for="VehicleTypeId" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="LicensePlate" class="form-label fw-semibold">Biển số đăng ký (Duy nhất) <span class="text-danger">*</span></label>
+        <input asp-for="LicensePlate" class="form-control font-monospace text-uppercase" placeholder="VD: 20B1-123.45" />
+        <div class="form-text">Khách vãng lai chỉ thấy biển số đã che một phần (VD: 20B1-***.45).</div>
+        <span asp-validation-for="LicensePlate" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-5">
+        <label asp-for="Brand" class="form-label fw-semibold">Hãng sản xuất <span class="text-danger">*</span></label>
+        <input asp-for="Brand" class="form-control" placeholder="Honda, Yamaha, VinFast..." />
+        <span asp-validation-for="Brand" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-7">
+        <label asp-for="ModelName" class="form-label fw-semibold">Tên dòng xe <span class="text-danger">*</span></label>
+        <input asp-for="ModelName" class="form-control" placeholder="VD: Vision 110 Smartkey, Winner X V3 ABS..." />
+        <span asp-validation-for="ModelName" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="ManufactureYear" class="form-label fw-semibold">Năm sản xuất <span class="text-danger">*</span></label>
+        <input asp-for="ManufactureYear" type="number" min="2010" max="2035" class="form-control" />
+        <span asp-validation-for="ManufactureYear" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Color" class="form-label fw-semibold">Màu sắc <span class="text-danger">*</span></label>
+        <input asp-for="Color" class="form-control" placeholder="VD: Trắng ngọc, Đen nhám..." />
+        <span asp-validation-for="Color" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="Status" class="form-label fw-semibold">Trạng thái vận hành</label>
+        <select asp-for="Status" class="form-select">
+            <option value="@VehicleStatus.Available">Sẵn sàng cho thuê</option>
+            <option value="@VehicleStatus.Maintenance">Đang bảo trì</option>
+            <option value="@VehicleStatus.Retired">Ngừng cho thuê</option>
+        </select>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="DailyPrice" class="form-label fw-semibold">Đơn giá thuê 24 giờ (VNĐ/ngày) <span class="text-danger">*</span></label>
+        <input asp-for="DailyPrice" type="number" step="10000" min="10000" class="form-control" />
+        <div class="form-text">Lưu ý (BR-04): Đổi giá chỉ áp dụng cho đơn mới, các đơn cũ giữ nguyên giá Snapshot.</div>
+        <span asp-validation-for="DailyPrice" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="DepositAmount" class="form-label fw-semibold">Tiền đặt cọc tại quầy (VNĐ) <span class="text-danger">*</span></label>
+        <input asp-for="DepositAmount" type="number" step="100000" min="0" class="form-control" id="depositInput" />
+        <span asp-validation-for="DepositAmount" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="ImageFile" class="form-label fw-semibold">Tải ảnh thực tế lên (Tối đa 5MB, .jpg/.png/.webp)</label>
+        <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+        <span asp-validation-for="ImageFile" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-6">
+        <label asp-for="PresetImageUrl" class="form-label fw-semibold">Hoặc chọn ảnh minh họa Offline có sẵn</label>
+        <select asp-for="PresetImageUrl" class="form-select">
+            <option value="/uploads/vehicles/underbone.svg">Minh họa Xe số phổ thông (Offline SVG)</option>
+            <option value="/uploads/vehicles/scooter.svg">Minh họa Xe tay ga đô thị (Offline SVG)</option>
+            <option value="/uploads/vehicles/manual-sport.svg">Minh họa Xe côn tay thể thao (Offline SVG)</option>
+            <option value="/uploads/vehicles/electric-moto.svg">Minh họa Xe máy điện thông minh (Offline SVG)</option>
+            @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl) &&
+                 !Model.ExistingImageUrl.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            {
+                <option value="@Model.ExistingImageUrl">Giữ ảnh đã tải lên hiện tại (@Model.ExistingImageUrl)</option>
+            }
+        </select>
+        <input type="hidden" asp-for="ExistingImageUrl" />
+    </div>
+
+    <div class="col-12">
+        <label asp-for="Description" class="form-label fw-semibold">Mô tả chi tiết & Trang bị kèm theo</label>
+        <textarea asp-for="Description" rows="3" class="form-control" placeholder="VD: Khóa Smartkey, cốp rộng 23L, kèm sẵn 02 mũ bảo hiểm đạt chuẩn và áo mưa..."></textarea>
+        <span asp-validation-for="Description" class="text-danger small"></span>
+    </div>
+</div>

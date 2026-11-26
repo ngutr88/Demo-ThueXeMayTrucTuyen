@@ -1,0 +1,220 @@
+@model VehicleCatalogResultVm
+@{
+    ViewData["Title"] = "Tra cứu xe & Kiểm tra lịch trống";
+    var pickupStr = Model.Filter.PickupAt?.ToString("yyyy-MM-ddTHH:mm");
+    var returnStr = Model.Filter.ReturnAt?.ToString("yyyy-MM-ddTHH:mm");
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Tra cứu xe & Kiểm tra lịch trống (M02)</h1>
+        <p class="text-secondary small mb-0">
+            Giá thuê tính theo chu kỳ 24 giờ (1.440 phút). Chỉ các xe thực sự không vướng lịch giữ chỗ mới được hiển thị khi lọc theo giờ.
+        </p>
+    </div>
+</div>
+
+<!-- Thanh trạng thái ngữ cảnh lọc ngày giờ -->
+@if (!string.IsNullOrWhiteSpace(Model.DateValidationError))
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2 shadow-sm mb-4" role="alert">
+        <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+        <div>
+            <strong>Khoảng thời gian tra cứu chưa hợp lệ:</strong> @Model.DateValidationError
+        </div>
+    </div>
+}
+else if (Model.HasValidDateFilter && Model.Filter.PickupAt.HasValue && Model.Filter.ReturnAt.HasValue)
+{
+    <div class="alert d-flex flex-wrap justify-content-between align-items-center gap-2 shadow-sm mb-4"
+         style="background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC;" role="status">
+        <div>
+            <i class="bi bi-check-circle-fill me-1"></i>
+            Đang lọc các xe <strong>CÒN TRỐNG LỊCH</strong> từ
+            <strong>@Model.Filter.PickupAt.Value.ToString("HH:mm dd/MM/yyyy")</strong> đến
+            <strong>@Model.Filter.ReturnAt.Value.ToString("HH:mm dd/MM/yyyy")</strong>
+            (Thời lượng tính phí: <strong>@Model.EstimatedDays ngày</strong>).
+        </div>
+        <a asp-action="Index" class="btn btn-sm btn-outline-success bg-white">Xóa lọc ngày</a>
+    </div>
+}
+else
+{
+    <div class="alert d-flex align-items-center gap-2 shadow-sm mb-4"
+         style="background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;" role="status">
+        <i class="bi bi-info-circle-fill fs-5"></i>
+        <div>
+            <strong>Gợi ý:</strong> Hãy chọn <strong>Ngày & Giờ nhận – trả xe (07:00 – 21:00)</strong> ở bộ lọc để hệ thống kiểm tra chính xác những chiếc xe còn trống lịch cho hành trình của bạn.
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Cột trái: Bộ lọc toàn diện -->
+    <div class="col-lg-3">
+        <form asp-action="Index" method="get" class="mr-card p-3 sticky-lg-top" style="top: 5rem; z-index: 10;">
+            <h2 class="h6 fw-bold mb-3 pb-2 border-bottom">
+                <i class="bi bi-sliders me-1 text-primary"></i>Bộ lọc tìm xe
+            </h2>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Nhận xe dự kiến (07:00–21:00)</label>
+                <input type="datetime-local" name="PickupAt" value="@pickupStr" class="form-control form-control-sm" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Trả xe dự kiến (07:00–21:00)</label>
+                <input type="datetime-local" name="ReturnAt" value="@returnStr" class="form-control form-control-sm" />
+            </div>
+
+            <hr class="my-3" />
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Từ khóa tìm kiếm</label>
+                <input type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="Tên xe, màu xe, Smartkey..." />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Loại xe</label>
+                <select name="VehicleTypeId" class="form-select form-select-sm">
+                    <option value="">-- Tất cả loại xe --</option>
+                    @foreach (var vt in Model.VehicleTypes)
+                    {
+                        <option value="@vt.Id" selected="@(Model.Filter.VehicleTypeId == vt.Id)">@vt.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1">Hãng sản xuất</label>
+                <select name="Brand" class="form-select form-select-sm">
+                    <option value="">-- Tất cả hãng --</option>
+                    @foreach (var b in Model.Brands)
+                    {
+                        <option value="@b" selected="@(string.Equals(Model.Filter.Brand, b, StringComparison.OrdinalIgnoreCase))">@b</option>
+                    }
+                </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Giá từ (đ)</label>
+                    <input type="number" name="MinPrice" value="@Model.Filter.MinPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="100000" />
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold mb-1">Đến (đ)</label>
+                    <input type="number" name="MaxPrice" value="@Model.Filter.MaxPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="220000" />
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-mr-primary btn-sm py-2">
+                    <i class="bi bi-search me-1"></i>Tìm xe phù hợp
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-x-circle me-1"></i>Xóa toàn bộ bộ lọc
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Cột phải: Lưới kết quả xe & Phân trang -->
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="small text-secondary">
+                Tìm thấy <strong class="text-dark">@Model.TotalItems</strong> chiếc xe sẵn sàng khớp điều kiện
+            </div>
+            @if (Model.TotalPages > 1)
+            {
+                <div class="small text-secondary">Trang <strong>@Model.Filter.Page / @Model.TotalPages</strong></div>
+            }
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            <!-- UC02 - A1: Empty State thân thiện -->
+            <div class="mr-card p-5 text-center">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+                     style="width: 64px; height: 64px; background-color: var(--mr-bg-muted); color: var(--mr-text-secondary);">
+                    <i class="bi bi-search fs-3"></i>
+                </div>
+                <h3 class="h5 fw-bold mb-2">Không tìm thấy mẫu xe nào khớp bộ lọc hiện tại</h3>
+                <p class="text-secondary small mx-auto mb-4" style="max-width: 500px;">
+                    Có thể các xe trong phân khúc này đã được giữ lịch trong khung giờ bạn chọn hoặc khoảng giá quá hẹp. Hãy thử nới rộng khoảng giá, đổi dòng xe khác hoặc xem lại toàn bộ đội xe.
+                </p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <a asp-action="Index" class="btn btn-mr-primary">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Xóa bộ lọc & Xem tất cả xe
+                    </a>
+                    <a asp-controller="Home" asp-action="Policies" class="btn btn-outline-secondary">
+                        Xem quy định thuê & hỗ trợ
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+                @foreach (var item in Model.Items)
+                {
+                    <div class="col">
+                        <partial name="_VehicleCard" model="(item, Model.HasValidDateFilter ? Model.Filter.PickupAt : null, Model.HasValidDateFilter ? Model.Filter.ReturnAt : null)" />
+                    </div>
+                }
+            </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav aria-label="Phân trang danh mục xe" class="mt-4 d-flex justify-content-center">
+                    <ul class="pagination shadow-sm mb-0">
+                        <li class="page-item @(Model.Filter.Page <= 1 ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-Keyword="@Model.Filter.Keyword"
+                               asp-route-VehicleTypeId="@Model.Filter.VehicleTypeId"
+                               asp-route-Brand="@Model.Filter.Brand"
+                               asp-route-MinPrice="@Model.Filter.MinPrice"
+                               asp-route-MaxPrice="@Model.Filter.MaxPrice"
+                               asp-route-PickupAt="@pickupStr"
+                               asp-route-ReturnAt="@returnStr"
+                               asp-route-Page="@(Model.Filter.Page - 1)">
+                                <i class="bi bi-chevron-left"></i> Trước
+                            </a>
+                        </li>
+
+                        @for (int p = 1; p <= Model.TotalPages; p++)
+                        {
+                            <li class="page-item @(p == Model.Filter.Page ? "active" : "")">
+                                <a class="page-link"
+                                   asp-action="Index"
+                                   asp-route-Keyword="@Model.Filter.Keyword"
+                                   asp-route-VehicleTypeId="@Model.Filter.VehicleTypeId"
+                                   asp-route-Brand="@Model.Filter.Brand"
+                                   asp-route-MinPrice="@Model.Filter.MinPrice"
+                                   asp-route-MaxPrice="@Model.Filter.MaxPrice"
+                                   asp-route-PickupAt="@pickupStr"
+                                   asp-route-ReturnAt="@returnStr"
+                                   asp-route-Page="@p">@p</a>
+                            </li>
+                        }
+
+                        <li class="page-item @(Model.Filter.Page >= Model.TotalPages ? "disabled" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-Keyword="@Model.Filter.Keyword"
+                               asp-route-VehicleTypeId="@Model.Filter.VehicleTypeId"
+                               asp-route-Brand="@Model.Filter.Brand"
+                               asp-route-MinPrice="@Model.Filter.MinPrice"
+                               asp-route-MaxPrice="@Model.Filter.MaxPrice"
+                               asp-route-PickupAt="@pickupStr"
+                               asp-route-ReturnAt="@returnStr"
+                               asp-route-Page="@(Model.Filter.Page + 1)">
+                                Sau <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            }
+        }
+    </div>
+</div>

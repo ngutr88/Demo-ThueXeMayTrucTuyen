@@ -1,28 +1,26 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MotoRent.Web.Data;
+using MotoRent.Web.Services.Interfaces;
 
 namespace MotoRent.Web.Controllers;
 
 public class HomeController : Controller
 {
     private readonly MotoRentDbContext _db;
+    private readonly IVehicleService _vehicleService;
 
-    public HomeController(MotoRentDbContext db)
+    public HomeController(MotoRentDbContext db, IVehicleService vehicleService)
     {
         _db = db;
+        _vehicleService = vehicleService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var vehicleTypes = await _db.VehicleTypes
-            .AsNoTracking()
-            .Where(vt => vt.IsActive)
-            .OrderBy(vt => vt.Id)
-            .ToListAsync();
-
-        return View(vehicleTypes);
+        var vm = await _vehicleService.GetHomeIndexDataAsync();
+        return View(vm);
     }
 
     [HttpGet]

@@ -1,8 +1,11 @@
-﻿@model IReadOnlyList<VehicleType>
+﻿@model HomeIndexVm
 @{
     ViewData["Title"] = "Thuê xe máy trực tuyến minh bạch, không lo trùng lịch";
+    var defaultPickupStr = Model.DefaultPickupAt.ToString("yyyy-MM-ddTHH:mm");
+    var defaultReturnStr = Model.DefaultReturnAt.ToString("yyyy-MM-ddTHH:mm");
 }
 
+<!-- HERO & BỘ LỌC TÌM XE TRỐNG NHANH (M01) -->
 <section class="mr-hero p-4 p-lg-5 mb-4 shadow-sm">
     <div class="row align-items-center g-4">
         <div class="col-lg-7">
@@ -11,58 +14,108 @@
             </span>
             <h1 class="display-6 fw-bold mb-3">Thuê xe máy nhanh chóng, giá tính chuẩn chu kỳ 24 giờ</h1>
             <p class="lead mb-4 opacity-90" style="font-size: 1.05rem;">
-                Tra cứu chính xác xe còn trống theo ngày giờ thực tế (07:00 – 21:00), minh bạch tiền thuê và tiền cọc trước khi gửi yêu cầu, hỗ trợ tư vấn 24/7.
+                Tra cứu chính xác xe còn trống theo ngày giờ thực tế (07:00 – 21:00), minh bạch tiền thuê và tiền cọc trước khi gửi yêu cầu, không thu tiền trước trực tuyến.
             </p>
             <div class="d-flex flex-wrap gap-2">
-                <a href="#fleet-categories" class="btn btn-mr-accent btn-lg px-4">
-                    <i class="bi bi-search me-2"></i>Khám phá các dòng xe
+                <a asp-controller="Vehicles" asp-action="Index" class="btn btn-mr-accent btn-lg px-4">
+                    <i class="bi bi-scooter me-2"></i>Xem toàn bộ đội xe
                 </a>
                 <a asp-controller="Home" asp-action="Policies" class="btn btn-outline-light btn-lg px-4">
-                    Xem chính sách thuê & cọc
+                    Chính sách thuê & cọc
                 </a>
             </div>
         </div>
+
         <div class="col-lg-5">
-            <div class="mr-card text-dark p-4">
-                <h2 class="h5 fw-bold mb-3 text-primary">
-                    <i class="bi bi-lightning-charge-fill me-1"></i>Quy trình thuê xe 4 bước
+            <div class="mr-card text-dark p-4 shadow">
+                <h2 class="h5 fw-bold mb-1 text-primary">
+                    <i class="bi bi-calendar2-range me-1"></i>Kiểm tra nhanh xe còn trống
                 </h2>
-                <ol class="mb-0 ps-3 d-grid gap-2 small">
-                    <li><strong>Chọn ngày giờ & xe phù hợp:</strong> Hệ thống tự tính số ngày theo chu kỳ 24 giờ.</li>
-                    <li><strong>Gửi yêu cầu đặt xe:</strong> Đơn tạo mới ở trạng thái <em>Chờ xác nhận</em> (miễn phí hủy ngay nếu đổi ý).</li>
-                    <li><strong>Cửa hàng xác nhận giữ xe:</strong> Lịch xe chính thức được khóa riêng cho bạn.</li>
-                    <li><strong>Nhận & trả xe tại quầy:</strong> Đối chiếu CCCD + GPLX gốc, nộp cọc tại quầy và nhận hoàn cọc ngay khi trả xe.</li>
-                </ol>
+                <p class="text-secondary small mb-3">Giao & nhận xe tại quầy trong khung giờ 07:00 – 21:00 hằng ngày.</p>
+
+                <form asp-controller="Vehicles" asp-action="Index" method="get" class="d-grid gap-3">
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Ngày & Giờ nhận xe dự kiến</label>
+                        <input type="datetime-local" name="PickupAt" value="@defaultPickupStr" class="form-control" required />
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Ngày & Giờ trả xe dự kiến</label>
+                        <input type="datetime-local" name="ReturnAt" value="@defaultReturnStr" class="form-control" required />
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Nhóm dòng xe</label>
+                        <select name="VehicleTypeId" class="form-select">
+                            <option value="">-- Tất cả các dòng xe --</option>
+                            @foreach (var cat in Model.Categories)
+                            {
+                                <option value="@cat.Id">@cat.Name (@cat.AvailableVehicleCount xe sẵn sàng)</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-mr-primary py-2">
+                        <i class="bi bi-search me-1"></i>Tìm xe còn trống ngay
+                    </button>
+                </form>
             </div>
         </div>
     </div>
 </section>
 
-<section id="fleet-categories" class="mb-4">
-    <div class="d-flex justify-content-between align-items-end mb-3">
+<!-- 4 NHÓM DÒNG XE -->
+<section id="fleet-categories" class="mb-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
             <h2 class="h4 fw-bold mb-1">4 Nhóm dòng xe phục vụ tại cửa hàng</h2>
-            <p class="text-secondary small mb-0">Chọn ngày giờ ở bước tra cứu xe để xem chính xác những chiếc xe còn trống lịch.</p>
+            <p class="text-secondary small mb-0">Bấm chọn từng nhóm xe để lọc nhanh danh mục theo nhu cầu di chuyển của bạn.</p>
         </div>
     </div>
 
     <div class="row g-3">
-        @foreach (var item in Model)
+        @foreach (var item in Model.Categories)
         {
             <div class="col-md-6 col-xl-3">
-                <div class="mr-card p-4 h-100 d-flex flex-column justify-content-between">
+                <a asp-controller="Vehicles" asp-action="Index" asp-route-VehicleTypeId="@item.Id"
+                   class="mr-card p-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-dark">
                     <div>
-                        <div class="d-inline-flex align-items-center justify-content-center rounded-3 p-2 mb-3" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">
-                            <i class="bi bi-scooter fs-4"></i>
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div class="d-inline-flex align-items-center justify-content-center rounded-3 p-2" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">
+                                <i class="bi bi-scooter fs-4"></i>
+                            </div>
+                            <span class="badge rounded-pill bg-light text-dark border">@item.AvailableVehicleCount xe sẵn sàng</span>
                         </div>
                         <h3 class="h6 fw-bold mb-2">@item.Name</h3>
                         <p class="text-secondary small mb-3">@item.Description</p>
                     </div>
-                    <div class="pt-2 border-top small">
-                        <span class="text-secondary">Mức cọc tiêu chuẩn:</span>
-                        <strong class="text-primary d-block fs-6">@string.Format("{0:N0} đ", item.DefaultDeposit)</strong>
+                    <div class="pt-2 border-top small d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-secondary d-block">Mức cọc tiêu chuẩn</span>
+                            <strong class="text-primary fs-6">@string.Format("{0:N0} đ", item.DefaultDeposit)</strong>
+                        </div>
+                        <span class="text-primary fw-semibold">Xem xe <i class="bi bi-arrow-right"></i></span>
                     </div>
-                </div>
+                </a>
+            </div>
+        }
+    </div>
+</section>
+
+<!-- ĐỘI XE TIÊU BIỂU -->
+<section class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <h2 class="h4 fw-bold mb-1">Các mẫu xe phổ biến giá tốt</h2>
+            <p class="text-secondary small mb-0">Trang bị sẵn 02 mũ bảo hiểm đạt chuẩn, áo mưa và bảo dưỡng định kỳ trước mỗi chuyến đi.</p>
+        </div>
+        <a asp-controller="Vehicles" asp-action="Index" class="btn btn-outline-primary btn-sm fw-semibold">
+            Xem tất cả xe đang sẵn sàng <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+        @foreach (var card in Model.FeaturedVehicles)
+        {
+            <div class="col">
+                <partial name="_VehicleCard" model="(card, (DateTime?)null, (DateTime?)null)" />
             </div>
         }
     </div>

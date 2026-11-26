@@ -1,0 +1,102 @@
+@model (VehicleCardVm Card, DateTime? PickupAt, DateTime? ReturnAt)
+@{
+    var v = Model.Card;
+    var pickupParam = Model.PickupAt?.ToString("yyyy-MM-ddTHH:mm");
+    var returnParam = Model.ReturnAt?.ToString("yyyy-MM-ddTHH:mm");
+
+    var bookingUrl = $"/Booking/Create?vehicleId={v.Id}"
+        + (pickupParam != null ? $"&pickupAt={Uri.EscapeDataString(pickupParam)}" : "")
+        + (returnParam != null ? $"&returnAt={Uri.EscapeDataString(returnParam)}" : "");
+}
+
+<div class="mr-card h-100 d-flex flex-column overflow-hidden">
+    <a asp-controller="Vehicles"
+       asp-action="Details"
+       asp-route-id="@v.Id"
+       asp-route-pickupAt="@pickupParam"
+       asp-route-returnAt="@returnParam"
+       class="mr-vehicle-img-wrap text-decoration-none position-relative">
+        <img src="@v.ImageUrl" alt="@v.Brand @v.ModelName" loading="lazy" />
+        <span class="position-absolute top-0 start-0 m-2 badge rounded-pill bg-white text-dark border shadow-sm fw-medium">
+            @v.VehicleTypeName
+        </span>
+    </a>
+
+    <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
+        <div>
+            <div class="mb-2">
+                @if (v.IsDateFiltered)
+                {
+                    <span class="mr-badge mr-badge-inprogress">
+                        <i class="bi bi-check-circle-fill"></i>✓ Còn trống khoảng bạn chọn
+                    </span>
+                }
+                else
+                {
+                    <span class="mr-badge mr-badge-pending">
+                        <i class="bi bi-calendar2-week"></i>Chọn ngày giờ để kiểm tra lịch
+                    </span>
+                }
+            </div>
+
+            <h3 class="h6 fw-bold mb-1">
+                <a asp-controller="Vehicles"
+                   asp-action="Details"
+                   asp-route-id="@v.Id"
+                   asp-route-pickupAt="@pickupParam"
+                   asp-route-returnAt="@returnParam"
+                   class="text-dark text-decoration-none">
+                    @v.Brand @v.ModelName
+                </a>
+            </h3>
+
+            <div class="small text-secondary mb-2 d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-light text-dark border font-monospace" title="Biển số che bảo mật (BR-20)">@v.MaskedPlate</span>
+                <span>• Đời @v.ManufactureYear</span>
+                <span>• @v.Color</span>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(v.Description))
+            {
+                <p class="small text-secondary mb-3" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                    @v.Description
+                </p>
+            }
+        </div>
+
+        <div class="pt-2 border-top">
+            <div class="d-flex justify-content-between align-items-end mb-2">
+                <div>
+                    <div class="small text-secondary">Giá thuê 24 giờ</div>
+                    <div class="fs-5 fw-bold text-primary">@string.Format("{0:N0} đ", v.DailyPrice)<span class="fs-6 fw-normal text-secondary">/ngày</span></div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-secondary">Cọc tại quầy</div>
+                    <div class="small fw-semibold">@string.Format("{0:N0} đ", v.DepositAmount)</div>
+                </div>
+            </div>
+
+            @if (v.IsDateFiltered && v.EstimatedDays.HasValue && v.EstimatedTotal.HasValue)
+            {
+                <div class="rounded-2 px-2 py-1 mb-2 small d-flex justify-content-between" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">
+                    <span>Tạm tính (@v.EstimatedDays ngày):</span>
+                    <strong>@string.Format("{0:N0} đ", v.EstimatedTotal.Value)</strong>
+                </div>
+            }
+
+            <div class="d-flex gap-2 mt-2">
+                <a asp-controller="Vehicles"
+                   asp-action="Details"
+                   asp-route-id="@v.Id"
+                   asp-route-pickupAt="@pickupParam"
+                   asp-route-returnAt="@returnParam"
+                   class="btn btn-outline-primary btn-sm flex-grow-1 fw-semibold">
+                    Chi tiết & Lịch
+                </a>
+                <a href="@bookingUrl" class="btn btn-mr-accent btn-sm flex-grow-1">
+                    <i class="bi bi-calendar2-check me-1"></i>Đặt thuê
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -15,15 +15,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<RentalPolicyOptions>(builder.Configuration.GetSection(RentalPolicyOptions.SectionName));
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection(GeminiOptions.SectionName));
 
-// 2. Database Context (SQL Server)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối DefaultConnection.");
+// 2. Database Context (SQL Server; môi trường Testing tự cấu hình DbContext riêng trong WebApplicationFactory)
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+        ?? throw new InvalidOperationException("Chưa cấu hình chuỗi kết nối DefaultConnection.");
 
-builder.Services.AddDbContext<MotoRentDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    builder.Services.AddDbContext<MotoRentDbContext>(options =>
+        options.UseSqlServer(connectionString));
+}
 
 // 3. Application Business Services
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IVehicleService, VehicleService>();
 
 // 4. Cookie Authentication & Role-based Authorization (NFR-01, NFR-02)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

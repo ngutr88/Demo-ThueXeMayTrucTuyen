@@ -17,8 +17,8 @@
 | :---: | :---: | --- | --- | --- | :---: |
 | **Giai đoạn 1** | Tuần 1–3 | `12/11/2026 – 02/12/2026` | Khảo sát, chuẩn hóa nghiệp vụ, đặc tả 6 UC, thiết kế CSDL, kiến trúc, API & Mockup Figma | `CLO 1`, `CLO 2` (`PI 1.1 – 2.3`) | **Đã hoàn thành 100%** |
 | **Giai đoạn 2** | Tuần 4 | `03/12/2026 – 09/12/2026` | Khởi tạo Solution `.NET 10`, nhúng Offline `wwwroot`, EF Core 10 bảng + Trigger & `UC01` (Auth/Phân quyền) | `PI 3.1`, `PI 3.2`, `PI 3.4` (`UC01`) | **Đã hoàn thành 100%** |
-| **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | Sẵn sàng bắt đầu |
-| **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | Chờ thực hiện |
+| **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | **Đã hoàn thành 100%** |
+| **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | Sẵn sàng bắt đầu |
 | **Giai đoạn 5** | Tuần 7 | `24/12/2026 – 30/12/2026` | Duyệt hủy `Confirmed`, `No-show`/`Expired`, Giao – Trả xe, Quyết toán `DepositOffset` & Thống kê (`UC05-P2`) | `PI 3.3` (`UC05` hoàn chỉnh) | Chờ thực hiện |
 | **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | Chờ thực hiện |
 | **Giai đoạn 7** | Tuần 9 | `07/01/2027 – 13/01/2027` | Nạp Seed Data lớn theo ngày tương đối, chạy 30 TC + 20 câu AI, xuất SQL Script & Triển khai IIS LAN | `CLO 4` (`PI 4.1`, `PI 4.2`) | Chờ thực hiện |

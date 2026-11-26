@@ -1,0 +1,279 @@
+@model VehicleDetailVm
+@{
+    ViewData["Title"] = $"{Model.Brand} {Model.ModelName}";
+    var pickupStr = Model.PickupAt?.ToString("yyyy-MM-ddTHH:mm")
+                    ?? VietnamTime.Today.AddDays(1).AddHours(8).ToString("yyyy-MM-ddTHH:mm");
+    var returnStr = Model.ReturnAt?.ToString("yyyy-MM-ddTHH:mm")
+                    ?? VietnamTime.Today.AddDays(2).AddHours(8).ToString("yyyy-MM-ddTHH:mm");
+
+    var bookingUrl = $"/Booking/Create?vehicleId={Model.Id}"
+        + (Model.HasValidDateSelection && Model.PickupAt.HasValue ? $"&pickupAt={Uri.EscapeDataString(Model.PickupAt.Value.ToString("yyyy-MM-ddTHH:mm"))}" : "")
+        + (Model.HasValidDateSelection && Model.ReturnAt.HasValue ? $"&returnAt={Uri.EscapeDataString(Model.ReturnAt.Value.ToString("yyyy-MM-ddTHH:mm"))}" : "");
+
+    bool canBook = Model.Status == VehicleStatus.Available && (!Model.HasValidDateSelection || Model.IsSelectedSlotAvailable);
+}
+
+<!-- Breadcrumb điều hướng -->
+<nav aria-label="breadcrumb" class="mb-3 small">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Vehicles" asp-action="Index" class="text-decoration-none">Tra cứu xe</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.Brand @Model.ModelName</li>
+    </ol>
+</nav>
+
+<div class="row g-4 pb-5 pb-md-0">
+    <!-- Cột trái: Hình ảnh, Thông số, Biển số che & Thanh lịch mini 14 ngày -->
+    <div class="col-lg-7">
+        <div class="mr-card overflow-hidden mb-4">
+            <div class="p-4 text-center border-bottom" style="background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%); min-height: 280px; display: flex; align-items: center; justify-content: center;">
+                <img src="@Model.ImageUrl" alt="@Model.Brand @Model.ModelName" style="max-height: 250px; max-width: 100%; object-fit: contain;" />
+            </div>
+
+            <div class="p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <span class="badge rounded-pill bg-light text-primary border mb-2">@Model.VehicleTypeName</span>
+                        <h1 class="h3 fw-bold mb-1">@Model.Brand @Model.ModelName</h1>
+                    </div>
+                    <div>
+                        @if (Model.Status == VehicleStatus.Available)
+                        {
+                            <span class="mr-badge mr-badge-inprogress">
+                                <i class="bi bi-check-circle-fill"></i>Sẵn sàng phục vụ
+                            </span>
+                        }
+                        else if (Model.Status == VehicleStatus.Maintenance)
+                        {
+                            <span class="mr-badge mr-badge-pending">
+                                <i class="bi bi-tools"></i>Đang bảo trì định kỳ
+                            </span>
+                        }
+                    </div>
+                </div>
+
+                <!-- Lưới thông số kỹ thuật & Biển số BR-20 -->
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 border bg-light h-100">
+                            <div class="small text-secondary">Biển số xe</div>
+                            <div class="fw-bold font-monospace fs-5">@Model.DisplayLicensePlate</div>
+                            @if (Model.IsPlateMasked)
+                            {
+                                <div class="small text-secondary mt-1">
+                                    <i class="bi bi-shield-lock me-1"></i>Che một phần công khai (Hiện đầy đủ khi đơn được duyệt)
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="p-3 rounded-3 border bg-light h-100">
+                            <div class="small text-secondary">Đời xe & Màu sắc</div>
+                            <div class="fw-bold fs-6">Năm @Model.ManufactureYear • Màu @Model.Color</div>
+                            <div class="small text-secondary mt-1">
+                                <i class="bi bi-award me-1"></i>Kèm 02 mũ bảo hiểm chuẩn + áo mưa
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h2 class="h6 fw-bold mb-2">Mô tả & Trang bị theo xe</h2>
+                <p class="text-secondary mb-0">
+                    @(string.IsNullOrWhiteSpace(Model.Description)
+                        ? "Xe được kiểm tra phanh, lốp, đèn và thay dầu định kỳ trước mỗi lần bàn giao cho khách hàng."
+                        : Model.Description)
+                </p>
+            </div>
+        </div>
+
+        <!-- THANH LỊCH MINI 14 NGÀY TỚI (M03 - Tiêu chuẩn UI/UX #3) -->
+        <div class="mr-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">
+                        <i class="bi bi-calendar3 me-1 text-primary"></i>Lịch xe trực quan 14 ngày tới
+                    </h2>
+                    <p class="text-secondary small mb-0">Giúp bạn nhìn nhanh các ngày xe còn trống trước khi chọn giờ nhận – trả.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-2 small">
+                    <span class="badge rounded-pill" style="background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC;">
+                        <i class="bi bi-check-lg"></i> Trống lịch
+                    </span>
+                    <span class="badge rounded-pill" style="background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;">
+                        <i class="bi bi-lock-fill"></i> Có khung giờ bận
+                    </span>
+                </div>
+            </div>
+
+            <div class="mr-mini-cal-grid mb-3">
+                @foreach (var day in Model.MiniCalendar14Days)
+                {
+                    var cssState = day.IsBusy ? "is-busy" : "is-free";
+                    var cssSelected = day.IsSelected ? "is-selected" : "";
+                    <div class="mr-mini-cal-day @cssState @cssSelected">
+                        <div class="text-uppercase opacity-75" style="font-size: 0.68rem;">
+                            @(day.IsToday ? "Hôm nay" : day.Date.ToString("ddd"))
+                        </div>
+                        <div class="fw-bold my-1">@day.Date.ToString("dd/MM")</div>
+                        <div>
+                            @if (day.IsBusy)
+                            {
+                                <i class="bi bi-lock-fill" title="Có đơn giữ lịch hoặc bảo trì"></i>
+                            }
+                            else
+                            {
+                                <i class="bi bi-check-circle-fill" title="Còn trống"></i>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (Model.UpcomingBookedSlots.Count > 0)
+            {
+                <div class="pt-3 border-top">
+                    <div class="small fw-semibold mb-2 text-secondary">Chi tiết các khung giờ đã giữ xe trong 30 ngày tới (Bạn vẫn có thể đặt nối tiếp ngay sau giờ trả):</div>
+                    <ul class="list-unstyled mb-0 d-grid gap-1 small">
+                        @foreach (var slot in Model.UpcomingBookedSlots)
+                        {
+                            <li class="d-flex align-items-center gap-2 text-danger-emphasis">
+                                <i class="bi bi-clock-history"></i>
+                                <span>Bận từ <strong>@slot.From.ToString("HH:mm dd/MM/yyyy")</strong> đến <strong>@slot.To.ToString("HH:mm dd/MM/yyyy")</strong></span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+            else if (Model.Status == VehicleStatus.Available)
+            {
+                <div class="pt-2 border-top small text-success fw-medium">
+                    <i class="bi bi-stars me-1"></i>Xe hiện hoàn toàn trống lịch trong suốt 30 ngày tới!
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Cột phải: Hộp Giá, Cọc, Kiểm tra khoảng giờ & CTA Đặt thuê -->
+    <div class="col-lg-5">
+        <div class="mr-card p-4 sticky-lg-top" style="top: 5rem; z-index: 10;">
+            <div class="d-flex justify-content-between align-items-baseline pb-3 mb-3 border-bottom">
+                <div>
+                    <div class="small text-secondary">Đơn giá thuê chu kỳ 24 giờ</div>
+                    <div class="display-6 fw-bold text-primary" style="font-size: 1.9rem;">
+                        @string.Format("{0:N0} đ", Model.DailyPrice)<span class="fs-6 fw-normal text-secondary">/ngày</span>
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="small text-secondary">Tiền cọc tại quầy</div>
+                    <div class="fs-5 fw-bold">@string.Format("{0:N0} đ", Model.DepositAmount)</div>
+                </div>
+            </div>
+
+            @if (Model.Status == VehicleStatus.Maintenance)
+            {
+                <div class="alert mb-3 small" style="background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;">
+                    <i class="bi bi-tools me-1"></i>
+                    <strong>Xe đang bảo trì định kỳ:</strong> Tạm thời không nhận yêu cầu đặt thuê mới cho đến khi hoàn tất kiểm tra kỹ thuật.
+                </div>
+                <button type="button" class="btn btn-secondary w-100 py-2 fw-semibold" disabled>
+                    <i class="bi bi-lock-fill me-1"></i>Đang bảo trì – Tạm khóa đặt thuê
+                </button>
+            }
+            else
+            {
+                <form asp-action="Details" asp-route-id="@Model.Id" method="get" class="mb-3">
+                    <div class="small fw-bold mb-2">Ước tính chi phí & Kiểm tra khung giờ (07:00 – 21:00):</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-12">
+                            <label class="form-label small text-secondary mb-1">Nhận xe dự kiến</label>
+                            <input type="datetime-local" name="pickupAt" value="@pickupStr" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small text-secondary mb-1">Trả xe dự kiến</label>
+                            <input type="datetime-local" name="returnAt" value="@returnStr" class="form-control form-control-sm" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm w-100">
+                        <i class="bi bi-calculator me-1"></i>Kiểm tra lịch & Tính thử tiền thuê
+                    </button>
+                </form>
+
+                @if (!string.IsNullOrWhiteSpace(Model.DateValidationError))
+                {
+                    <div class="alert alert-danger small py-2 mb-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>@Model.DateValidationError
+                    </div>
+                }
+                else if (Model.HasValidDateSelection)
+                {
+                    if (Model.IsSelectedSlotAvailable)
+                    {
+                        <div class="rounded-3 p-3 mb-3 border" style="background-color: #F0FDF4; border-color: #86EFAC !important;">
+                            <div class="fw-bold text-success small mb-2">
+                                <i class="bi bi-check-circle-fill me-1"></i>✓ Xe còn trống trong khung giờ bạn chọn!
+                            </div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-secondary">Số ngày tính phí (chu kỳ 24h):</span>
+                                <strong>@Model.EstimatedDays ngày</strong>
+                            </div>
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span class="text-secondary">Tiền thuê dự kiến:</span>
+                                <strong class="text-primary fs-6">@string.Format("{0:N0} đ", Model.EstimatedRentalAmount)</strong>
+                            </div>
+                            <div class="d-flex justify-content-between small pt-1 border-top">
+                                <span class="text-secondary">Tiền cọc nộp khi nhận xe:</span>
+                                <strong>@string.Format("{0:N0} đ", Model.DepositAmount)</strong>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-danger small py-2 mb-3">
+                            <i class="bi bi-x-octagon-fill me-1"></i>
+                            <strong>Trùng lịch giữ xe:</strong> Chiếc xe này đã có đơn xác nhận trong khung giờ bạn chọn. Vui lòng chọn giờ khác hoặc
+                            <a asp-controller="Vehicles" asp-action="Index" asp-route-PickupAt="@pickupStr" asp-route-ReturnAt="@returnStr" class="alert-link">xem các xe khác còn trống</a>.
+                        </div>
+                    }
+                }
+
+                @if (canBook)
+                {
+                    <a href="@bookingUrl" class="btn btn-mr-accent btn-lg w-100 mb-3">
+                        <i class="bi bi-calendar2-check-fill me-1"></i>Đặt thuê xe này ngay
+                    </a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-secondary btn-lg w-100 mb-3" disabled>
+                        Không khả dụng trong khung giờ này
+                    </button>
+                }
+            }
+
+            <div class="rounded-3 p-3 bg-light border small text-secondary mt-2">
+                <div class="fw-semibold text-dark mb-1"><i class="bi bi-info-circle me-1 text-primary"></i>Quy định nhận xe minh bạch:</div>
+                <ul class="mb-0 ps-3 d-grid gap-1">
+                    <li>Không thu tiền hay đặt cọc online trước khi nhận xe.</li>
+                    <li>Đơn mới ở trạng thái <em>Chờ xác nhận</em> (miễn phí hủy 0đ).</li>
+                    <li>Khi đến quầy nhận xe cần mang <strong>CCCD gắn chip + Bằng lái xe bản gốc</strong>.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thanh CTA cố định đáy màn hình cho Mobile (<768px) -->
+<div class="mr-mobile-sticky-cta d-md-none d-flex justify-content-between align-items-center gap-2">
+    <div>
+        <div class="fw-bold text-primary">@string.Format("{0:N0} đ", Model.DailyPrice)<span class="small fw-normal text-secondary">/ngày</span></div>
+        <div class="small text-secondary" style="font-size: 0.72rem;">Cọc: @string.Format("{0:N0} đ", Model.DepositAmount)</div>
+    </div>
+    @if (canBook)
+    {
+        <a href="@bookingUrl" class="btn btn-mr-accent px-4">Đặt thuê ngay</a>
+    }
+    else
+    {
+        <button type="button" class="btn btn-secondary btn-sm px-3" disabled>Tạm bận / Bảo trì</button>
+    }
+</div>

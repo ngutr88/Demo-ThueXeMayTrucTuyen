@@ -1,0 +1,95 @@
+@model IReadOnlyList<VehicleTypeListItemVm>
+@{
+    ViewData["Title"] = "Quản lý Loại xe";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Danh mục Phân loại xe (A02)</h1>
+        <p class="text-secondary small mb-0">Quản lý nhóm dòng xe và mức tiền cọc mặc định áp dụng khi thêm xe mới.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-area="Admin" asp-controller="Vehicles" asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-scooter me-1"></i>Sang Quản lý Đội xe
+        </a>
+        <a asp-action="Create" class="btn btn-mr-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Thêm loại xe mới
+        </a>
+    </div>
+</div>
+
+<div class="mr-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-secondary text-uppercase">
+                <tr>
+                    <th class="ps-3">Mã</th>
+                    <th>Tên loại xe</th>
+                    <th>Mức cọc mặc định</th>
+                    <th>Số lượng xe</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end pe-3">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5 text-secondary">
+                            Chưa có phân loại xe nào. Hãy nhấn <strong>Thêm loại xe mới</strong> để bắt đầu.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="ps-3 fw-semibold text-secondary">#@item.Id</td>
+                            <td>
+                                <div class="fw-bold">@item.Name</div>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <div class="small text-secondary">@item.Description</div>
+                                }
+                            </td>
+                            <td class="fw-semibold text-primary">@string.Format("{0:N0} đ", item.DefaultDeposit)</td>
+                            <td>
+                                <span class="badge bg-light text-dark border">
+                                    Tổng: <strong>@item.VehicleCount</strong> xe (@item.AvailableVehicleCount sẵn sàng)
+                                </span>
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="mr-badge mr-badge-inprogress">
+                                        <i class="bi bi-check-circle-fill"></i>Đang kích hoạt
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="mr-badge mr-badge-completed">
+                                        <i class="bi bi-pause-circle-fill"></i>Tạm ẩn
+                                    </span>
+                                }
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square me-1"></i>Sửa
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xác nhận xóa loại xe này? Hệ thống sẽ chặn nếu loại xe đang có xe trực thuộc.');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

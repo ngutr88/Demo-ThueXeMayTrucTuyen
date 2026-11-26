@@ -1,0 +1,24 @@
+@model VehicleTypeFormVm
+@{
+    ViewData["Title"] = "Chỉnh sửa loại xe";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại Danh mục loại xe
+    </a>
+</div>
+
+<div class="mr-card p-4" style="max-width: 640px;">
+    <h1 class="h5 fw-bold mb-3">Chỉnh sửa phân loại xe #@Model.Id</h1>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" data-prevent-double-submit="true">
+        <input type="hidden" asp-for="Id" />
+        <partial name="_Form" model="Model" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-mr-primary px-4">
+                <i class="bi bi-save me-1"></i>Cập nhật thay đổi
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </form>
+</div>

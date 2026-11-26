@@ -1,0 +1,25 @@
+@model VehicleTypeFormVm
+
+<div class="mb-3">
+    <label asp-for="Name" class="form-label fw-semibold">Tên loại xe <span class="text-danger">*</span></label>
+    <input asp-for="Name" class="form-control" placeholder="VD: Xe tay ga đô thị" />
+    <span asp-validation-for="Name" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="DefaultDeposit" class="form-label fw-semibold">Mức tiền cọc mặc định (VNĐ) <span class="text-danger">*</span></label>
+    <input asp-for="DefaultDeposit" type="number" step="100000" min="0" class="form-control" />
+    <div class="form-text">Mức cọc gợi ý khi thêm xe mới thuộc nhóm này (VD: 1.000.000 – 3.000.000 VNĐ).</div>
+    <span asp-validation-for="DefaultDeposit" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Description" class="form-label fw-semibold">Mô tả ngắn</label>
+    <textarea asp-for="Description" rows="3" class="form-control" placeholder="Đặc điểm nổi bật, đối tượng sử dụng phù hợp..."></textarea>
+    <span asp-validation-for="Description" class="text-danger small"></span>
+</div>
+
+<div class="form-check form-switch mb-4">
+    <input asp-for="IsActive" class="form-check-input" role="switch" />
+    <label asp-for="IsActive" class="form-check-label fw-medium">Hiển thị loại xe này trên trang Tra cứu khách hàng</label>
+</div>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400" fill="none">
+  <rect width="640" height="400" rx="16" fill="#ECFEFF"/>
+  <circle cx="525" cy="85" r="105" fill="#CFFAFE" opacity="0.8"/>
+  <ellipse cx="320" cy="328" rx="185" ry="14" fill="#CBD5E1" opacity="0.6"/>
+  <circle cx="200" cy="285" r="40" fill="#1E293B" stroke="#0E7490" stroke-width="7"/>
+  <circle cx="200" cy="285" r="16" fill="#A5F3FC"/>
+  <circle cx="440" cy="285" r="40" fill="#1E293B" stroke="#0E7490" stroke-width="7"/>
+  <circle cx="440" cy="285" r="16" fill="#A5F3FC"/>
+  <path d="M180 265 C185 215, 235 210, 290 218 L348 265 L430 265 L408 152 L372 152" stroke="#0E7490" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M210 198 L298 198 L292 216 L205 216 Z" fill="#0F172A"/>
+  <path d="M305 225 L292 248 H308 L296 270" stroke="#F59E0B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="430" cy="152" r="11" fill="#F59E0B"/>
+  <text x="36" y="54" fill="#0E7490" font-family="sans-serif" font-weight="700" font-size="20">XE MÁY ĐIỆN THÔNG MINH</text>
+</svg>

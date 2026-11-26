@@ -1,0 +1,23 @@
+@model VehicleTypeFormVm
+@{
+    ViewData["Title"] = "Thêm loại xe mới";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại Danh mục loại xe
+    </a>
+</div>
+
+<div class="mr-card p-4" style="max-width: 640px;">
+    <h1 class="h5 fw-bold mb-3">Thêm phân loại xe mới</h1>
+    <form asp-action="Create" method="post" data-prevent-double-submit="true">
+        <partial name="_Form" model="Model" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-mr-primary px-4">
+                <i class="bi bi-check2-circle me-1"></i>Lưu loại xe
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </form>
+</div>
