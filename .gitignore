@@ -1,0 +1,20 @@
+## .NET / Visual Studio / Rider / VS Code ignore rules
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+publish/
+
+## Secrets & Local Environment Overrides
+appsettings.Development.Local.json
+*.pfx
+*.env
+*.bak

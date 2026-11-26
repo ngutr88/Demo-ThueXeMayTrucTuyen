@@ -1,0 +1,46 @@
+@model LoginVm
+@{
+    ViewData["Title"] = "Đăng nhập";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="mr-card p-4 p-lg-5">
+            <div class="text-center mb-4">
+                <h1 class="h4 fw-bold text-primary mb-1">Đăng nhập hệ thống</h1>
+                <p class="text-secondary small mb-0">Sử dụng Email và mật khẩu đã đăng ký của bạn.</p>
+            </div>
+
+            <form asp-action="Login" method="post" data-prevent-double-submit="true">
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold small"></label>
+                    <input asp-for="Email" class="form-control" placeholder="ban@email.com" autocomplete="username" />
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold small"></label>
+                    <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label small"></label>
+                </div>
+
+                <button type="submit" class="btn btn-mr-primary w-100 py-2" data-loading-text="Đang xác thực...">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Đăng nhập
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top small">
+                Chưa có tài khoản khách hàng?
+                <a asp-action="Register" asp-route-returnUrl="@Model.ReturnUrl" class="fw-semibold text-primary text-decoration-none">Tạo tài khoản mới</a>
+            </div>
+        </div>
+    </div>
+</div>

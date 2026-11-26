@@ -1,0 +1,54 @@
+@model IReadOnlyList<PolicyFaq>
+@{
+    ViewData["Title"] = "Chính sách thuê xe, đặt cọc và hủy đơn";
+}
+
+<div class="mr-card p-4 p-lg-5 mb-4">
+    <h1 class="h3 fw-bold text-primary mb-2">Chính sách Thuê xe máy tại MotoRent</h1>
+    <p class="text-secondary mb-4">Minh bạch về cách tính ngày 24 giờ, giấy tờ cần chuẩn bị, tiền đặt cọc giữ hộ và chính sách hủy đơn miễn phí.</p>
+
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background-color: var(--mr-bg-muted);">
+                <h2 class="h6 fw-bold"><i class="bi bi-clock-history text-primary me-2"></i>1. Thời gian & Cách tính giá thuê</h2>
+                <ul class="small mb-0 ps-3 d-grid gap-1">
+                    <li>Khung giờ giao và nhận trả xe tại quầy: <strong>07:00 – 21:00</strong> hằng ngày.</li>
+                    <li>Mỗi ngày thuê tính đủ <strong>24 giờ (1.440 phút)</strong>; phần thời gian vượt lẻ dưới 24 giờ được làm tròn lên 1 ngày.</li>
+                    <li>Đơn giá thuê ngày và mức cọc được chốt cứng (snapshot) ngay tại thời điểm bạn gửi đơn.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="p-3 rounded-3 h-100" style="background-color: var(--mr-bg-muted);">
+                <h2 class="h6 fw-bold"><i class="bi bi-wallet2 text-primary me-2"></i>2. Giấy tờ, Tiền cọc & Hủy đơn</h2>
+                <ul class="small mb-0 ps-3 d-grid gap-1">
+                    <li>Giấy tờ bắt buộc khi nhận xe: <strong>CCCD gắn chip / Hộ chiếu bản gốc</strong> và <strong>GPLX hợp lệ</strong>.</li>
+                    <li><strong>Không thu tiền hay đặt cọc trực tuyến</strong>; nộp cọc 1.000.000đ – 3.000.000đ trực tiếp tại quầy và hoàn lại ngay khi trả xe.</li>
+                    <li>Miễn phí hủy 0đ trước khi giao xe (đơn <em>Chờ xác nhận</em> tự hủy ngay; đơn <em>Đã xác nhận</em> gửi yêu cầu hủy).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.Count > 0)
+    {
+        <hr class="my-4" />
+        <h2 class="h5 fw-bold mb-3">Câu hỏi thường gặp</h2>
+        <div class="accordion" id="faqAccordion">
+            @for (int i = 0; i < Model.Count; i++)
+            {
+                var faq = Model[i];
+                <div class="accordion-item">
+                    <h3 class="accordion-header">
+                        <button class="accordion-button @(i == 0 ? "" : "collapsed") fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#faq-@faq.Id">
+                            @faq.Question
+                        </button>
+                    </h3>
+                    <div id="faq-@faq.Id" class="accordion-collapse collapse @(i == 0 ? "show" : "")" data-bs-parent="#faqAccordion">
+                        <div class="accordion-body small text-secondary">@faq.Answer</div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>

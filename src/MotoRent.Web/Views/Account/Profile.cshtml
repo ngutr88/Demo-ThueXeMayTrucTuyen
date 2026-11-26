@@ -1,0 +1,83 @@
+@model ProfileVm
+@{
+    ViewData["Title"] = "Hồ sơ cá nhân & Bảo mật";
+    var pwdModel = new ChangePasswordVm();
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="mr-card p-4">
+            <h1 class="h5 fw-bold text-primary mb-3">
+                <i class="bi bi-person-vcard me-2"></i>Thông tin hồ sơ cá nhân
+            </h1>
+
+            <form asp-action="Profile" method="post" data-prevent-double-submit="true">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label fw-semibold small"></label>
+                    <input asp-for="Email" class="form-control bg-light" readonly />
+                    <div class="form-text small">Email dùng làm định danh đăng nhập và không thay đổi.</div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <label asp-for="FullName" class="form-label fw-semibold small"></label>
+                        <input asp-for="FullName" class="form-control" />
+                        <span asp-validation-for="FullName" class="text-danger small"></span>
+                    </div>
+                    <div class="col-sm-6">
+                        <label asp-for="PhoneNumber" class="form-label fw-semibold small"></label>
+                        <input asp-for="PhoneNumber" class="form-control" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="DriverLicenseNo" class="form-label fw-semibold small"></label>
+                    <input asp-for="DriverLicenseNo" class="form-control" placeholder="Khai trước để đối chiếu nhanh khi nhận xe tại quầy" />
+                    <span asp-validation-for="DriverLicenseNo" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Address" class="form-label fw-semibold small"></label>
+                    <input asp-for="Address" class="form-control" placeholder="Địa chỉ thường trú hoặc khách sạn/ký túc xá lưu trú" />
+                    <span asp-validation-for="Address" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-mr-primary px-4" data-loading-text="Đang lưu...">
+                    <i class="bi bi-check2-circle me-1"></i>Lưu thay đổi hồ sơ
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="mr-card p-4">
+            <h2 class="h5 fw-bold text-primary mb-3">
+                <i class="bi bi-key me-2"></i>Đổi mật khẩu
+            </h2>
+
+            <form asp-action="ChangePassword" method="post" data-prevent-double-submit="true">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small" for="CurrentPassword">Mật khẩu hiện tại</label>
+                    <input name="CurrentPassword" id="CurrentPassword" type="password" class="form-control" required autocomplete="current-password" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small" for="NewPassword">Mật khẩu mới</label>
+                    <input name="NewPassword" id="NewPassword" type="password" class="form-control" minlength="6" required placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" />
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold small" for="ConfirmNewPassword">Xác nhận mật khẩu mới</label>
+                    <input name="ConfirmNewPassword" id="ConfirmNewPassword" type="password" class="form-control" minlength="6" required autocomplete="new-password" />
+                </div>
+
+                <button type="submit" class="btn btn-outline-primary fw-semibold w-100" data-loading-text="Đang cập nhật...">
+                    Cập nhật mật khẩu mới
+                </button>
+            </form>
+        </div>
+    </div>
+</div>

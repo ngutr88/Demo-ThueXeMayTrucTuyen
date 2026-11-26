@@ -1,0 +1,124 @@
+:root {
+  --mr-primary: #1E40AF;
+  --mr-primary-hover: #1E3A8A;
+  --mr-primary-subtle: #DBEAFE;
+  --mr-accent: #F59E0B;
+  --mr-accent-hover: #D97706;
+  --mr-accent-subtle: #FEF3C7;
+  --mr-bg-canvas: #F8FAFC;
+  --mr-bg-surface: #FFFFFF;
+  --mr-bg-muted: #F1F5F9;
+  --mr-bg-sidebar: #0F172A;
+  --mr-text-primary: #0F172A;
+  --mr-text-secondary: #475569;
+  --mr-border: #CBD5E1;
+  --bs-primary: #1E40AF;
+  --bs-primary-rgb: 30, 64, 175;
+  --bs-body-font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bs-body-bg: #F8FAFC;
+  --bs-body-color: #0F172A;
+}
+
+body {
+  font-family: var(--bs-body-font-family);
+  background-color: var(--mr-bg-canvas);
+  color: var(--mr-text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Brand Buttons (WCAG AA/AAA Contrast) */
+.btn-mr-primary {
+  background-color: var(--mr-primary);
+  border-color: var(--mr-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.btn-mr-primary:hover, .btn-mr-primary:focus {
+  background-color: var(--mr-primary-hover);
+  border-color: var(--mr-primary-hover);
+  color: #FFFFFF;
+}
+
+/* Accent Button ALWAYS uses dark text (#0F172A) on #F59E0B */
+.btn-mr-accent {
+  background-color: var(--mr-accent);
+  border-color: var(--mr-accent);
+  color: var(--mr-text-primary);
+  font-weight: 600;
+}
+.btn-mr-accent:hover, .btn-mr-accent:focus {
+  background-color: var(--mr-accent-hover);
+  border-color: var(--mr-accent-hover);
+  color: var(--mr-text-primary);
+}
+
+/* Status Badges with High Contrast + Icon Spacing */
+.mr-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.mr-badge-pending { background-color: #FEF3C7; color: #92400E; }
+.mr-badge-confirmed { background-color: #DBEAFE; color: #1E40AF; }
+.mr-badge-inprogress { background-color: #DCFCE7; color: #166534; }
+.mr-badge-completed { background-color: #E2E8F0; color: #334155; }
+.mr-badge-danger { background-color: #FEE2E2; color: #991B1B; }
+
+/* Cards & Surfaces */
+.mr-card {
+  background-color: var(--mr-bg-surface);
+  border: 1px solid var(--mr-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.mr-hero {
+  background: linear-gradient(135deg, #1E40AF 0%, #1E3A8A 100%);
+  color: #FFFFFF;
+  border-radius: 16px;
+}
+
+/* Admin Sidebar (Desktop lg+ fixed, Mobile <992px Offcanvas) */
+.mr-admin-sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background-color: var(--mr-bg-sidebar);
+  color: #FFFFFF;
+}
+.mr-admin-nav .nav-link {
+  color: #CBD5E1;
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mr-admin-nav .nav-link:hover,
+.mr-admin-nav .nav-link.active {
+  background-color: var(--mr-primary);
+  color: #FFFFFF;
+}
+
+/* Floating Chatbot Widget z-index: 1030 (below Bootstrap Modal backdrop 1050) */
+.mr-chat-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1030;
+}
+@media (max-width: 767.98px) {
+  .mr-chat-fab {
+    bottom: 5.25rem;
+  }
+}

@@ -1,0 +1,122 @@
+@{
+    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} - Quản trị MotoRent" : "Quản trị MotoRent")</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <!-- Thanh Header gọn dành riêng cho Mobile/Tablet (<992px) để mở Offcanvas Sidebar (NFR-07) -->
+    <header class="d-lg-none bg-dark text-white px-3 py-2 d-flex justify-content-between align-items-center sticky-top">
+        <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminOffcanvas" aria-controls="adminOffcanvas">
+            <i class="bi bi-list fs-5"></i> Menu
+        </button>
+        <span class="fw-bold">MotoRent ADMIN</span>
+        <a asp-area="" asp-controller="Home" asp-action="Index" class="btn btn-sm btn-mr-accent">Trang khách</a>
+    </header>
+
+    <div class="d-flex min-vh-100">
+        <!-- Sidebar cố định trên Desktop (lg+) -->
+        <aside class="mr-admin-sidebar d-none d-lg-flex flex-column p-3 flex-shrink-0">
+            <div class="mb-4 px-2">
+                <div class="fs-5 fw-bold text-white">MotoRent ADMIN</div>
+                <div class="small text-secondary">Hệ thống quản lý cửa hàng</div>
+            </div>
+            <nav class="nav flex-column gap-1 mr-admin-nav flex-grow-1">
+                <a class="nav-link @(currentCtrl == "Dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                    <span><i class="bi bi-grid-1x2-fill me-2"></i>Tổng quan</span>
+                </a>
+                <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" href="/Admin/Orders">
+                    <span><i class="bi bi-receipt me-2"></i>Quản lý Đơn thuê</span>
+                </a>
+                <a class="nav-link @(currentCtrl == "Vehicles" ? "active" : "")" href="/Admin/Vehicles">
+                    <span><i class="bi bi-scooter me-2"></i>Quản lý Đội xe</span>
+                </a>
+                <a class="nav-link @(currentCtrl == "VehicleTypes" ? "active" : "")" href="/Admin/VehicleTypes">
+                    <span><i class="bi bi-tags me-2"></i>Loại xe</span>
+                </a>
+                <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" href="/Admin/Reports">
+                    <span><i class="bi bi-bar-chart-line me-2"></i>Thống kê Thực thu</span>
+                </a>
+                <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" href="/Admin/PolicyFaqs">
+                    <span><i class="bi bi-robot me-2"></i>FAQ Chatbot</span>
+                </a>
+            </nav>
+            <div class="pt-3 border-top border-secondary">
+                <a class="btn btn-outline-light btn-sm w-100 mb-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-box-arrow-up-right me-1"></i>Xem trang Khách hàng
+                </a>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="btn btn-danger btn-sm w-100">
+                        <i class="bi bi-box-arrow-right me-1"></i>Đăng xuất (@User.Identity?.Name)
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Offcanvas Sidebar cho Mobile (<992px) -->
+        <div class="offcanvas offcanvas-start text-bg-dark" tabindex="-1" id="adminOffcanvas" aria-labelledby="adminOffcanvasLabel">
+            <div class="offcanvas-header border-bottom border-secondary">
+                <h5 class="offcanvas-title fw-bold" id="adminOffcanvasLabel">MotoRent ADMIN</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Đóng"></button>
+            </div>
+            <div class="offcanvas-body d-flex flex-column">
+                <nav class="nav flex-column gap-1 mr-admin-nav flex-grow-1">
+                    <a class="nav-link @(currentCtrl == "Dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
+                        <span><i class="bi bi-grid-1x2-fill me-2"></i>Tổng quan</span>
+                    </a>
+                    <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" href="/Admin/Orders">
+                        <span><i class="bi bi-receipt me-2"></i>Quản lý Đơn thuê</span>
+                    </a>
+                    <a class="nav-link @(currentCtrl == "Vehicles" ? "active" : "")" href="/Admin/Vehicles">
+                        <span><i class="bi bi-scooter me-2"></i>Quản lý Đội xe</span>
+                    </a>
+                    <a class="nav-link @(currentCtrl == "VehicleTypes" ? "active" : "")" href="/Admin/VehicleTypes">
+                        <span><i class="bi bi-tags me-2"></i>Loại xe</span>
+                    </a>
+                    <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" href="/Admin/Reports">
+                        <span><i class="bi bi-bar-chart-line me-2"></i>Thống kê Thực thu</span>
+                    </a>
+                    <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" href="/Admin/PolicyFaqs">
+                        <span><i class="bi bi-robot me-2"></i>FAQ Chatbot</span>
+                    </a>
+                </nav>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="mt-3">
+                    <button type="submit" class="btn btn-danger btn-sm w-100">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Vùng nội dung chính của Quản trị viên -->
+        <div class="flex-grow-1 p-3 p-lg-4 overflow-auto">
+            @if (TempData["SuccessMessage"] is string sMsg)
+            {
+                <div class="alert alert-success alert-dismissible fade show small" role="alert">
+                    <i class="bi bi-check-circle-fill me-1"></i>@sMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] is string eMsg)
+            {
+                <div class="alert alert-danger alert-dismissible fade show small" role="alert">
+                    <i class="bi bi-exclamation-triangle-fill me-1"></i>@eMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @RenderBody()
+        </div>
+    </div>
+
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
