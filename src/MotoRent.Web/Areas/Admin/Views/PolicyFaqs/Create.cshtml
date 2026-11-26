@@ -1,0 +1,25 @@
+@model PolicyFaqFormVm
+@{
+    ViewData["Title"] = "Thêm câu hỏi chính sách mới";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="text-decoration-none small">
+        <i class="bi bi-arrow-left me-1"></i>Quay lại Kho Hỏi đáp Chính sách
+    </a>
+</div>
+
+<div class="mr-card p-4" style="max-width: 760px;">
+    <h1 class="h5 fw-bold mb-1">Thêm câu hỏi chính sách mới</h1>
+    <p class="text-secondary small mb-4">Câu hỏi sau khi lưu sẽ được nạp tức thời vào ngữ cảnh tư vấn của Trợ lý Chatbot AI.</p>
+
+    <form asp-action="Create" method="post" data-prevent-double-submit="true">
+        <partial name="_Form" model="Model" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-mr-primary px-4" data-loading-text="Đang lưu...">
+                <i class="bi bi-check2-circle me-1"></i>Lưu câu hỏi
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </div>
+    </form>
+</div>

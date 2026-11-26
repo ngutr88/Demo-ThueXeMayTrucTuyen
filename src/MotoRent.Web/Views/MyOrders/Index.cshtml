@@ -1,0 +1,240 @@
+@model MyOrderListVm
+@{
+    ViewData["Title"] = "Đơn thuê xe của tôi";
+    var currentUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Đơn thuê xe của tôi (M06)</h1>
+        <p class="text-secondary small mb-0">
+            Theo dõi trạng thái duyệt giữ xe, xem biển số xe đã xác nhận và chủ động quản lý lịch đặt thuê.
+        </p>
+    </div>
+    <a asp-controller="Vehicles" asp-action="Index" class="btn btn-mr-accent btn-sm px-3">
+        <i class="bi bi-plus-circle me-1"></i>Đặt thuê xe mới
+    </a>
+</div>
+
+<!-- Thanh Tab lọc nhanh theo trạng thái -->
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a asp-action="Index"
+       class="btn btn-sm @(Model.CurrentStatusFilter == null ? "btn-mr-primary" : "btn-outline-secondary")">
+        Tất cả (@Model.TotalCount)
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.Pending"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.Pending ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-clock me-1"></i>Chờ xác nhận (@Model.PendingCount)
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.Confirmed"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.Confirmed ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-check-circle me-1"></i>Đã xác nhận (@Model.ConfirmedCount)
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.InProgress"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.InProgress ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-bicycle me-1"></i>Đang thuê (@Model.InProgressCount)
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.Completed"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.Completed ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-flag me-1"></i>Hoàn tất (@Model.CompletedCount)
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.Cancelled"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.Cancelled ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-slash-circle me-1"></i>Đã hủy
+    </a>
+    <a asp-action="Index" asp-route-status="@RentalOrderStatus.Rejected"
+       class="btn btn-sm @(Model.CurrentStatusFilter == RentalOrderStatus.Rejected ? "btn-mr-primary" : "btn-outline-secondary")">
+        <i class="bi bi-x-circle me-1"></i>Đã từ chối
+    </a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <!-- Empty State thân thiện (docs/05 Tiêu chuẩn #7) -->
+    <div class="mr-card p-5 text-center">
+        <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
+             style="width: 72px; height: 72px; background-color: #EFF6FF; color: var(--mr-primary);">
+            <i class="bi bi-scooter fs-1"></i>
+        </div>
+        <h2 class="h5 fw-bold mb-2">
+            @(Model.CurrentStatusFilter.HasValue
+                ? "Không có đơn thuê nào ở trạng thái đang lọc"
+                : "Bạn chưa có đơn đặt thuê xe nào")
+        </h2>
+        <p class="text-secondary small mx-auto mb-4" style="max-width: 480px;">
+            Hãy chọn ngày giờ dự kiến để hệ thống lọc ngay những mẫu xe số, xe tay ga, xe côn tay hoặc xe máy điện đang sẵn sàng phục vụ bạn!
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            @if (Model.CurrentStatusFilter.HasValue)
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary">Xem tất cả đơn</a>
+            }
+            <a asp-controller="Vehicles" asp-action="Index" class="btn btn-mr-primary px-4">
+                <i class="bi bi-search me-1"></i>Tra cứu xe còn trống ngay
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="d-grid gap-3">
+        @foreach (var item in Model.Items)
+        {
+            <div class="mr-card p-3 p-md-4 @(item.HasUnreadCustomerUpdate ? "border-primary border-2" : "")">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="fw-bold font-monospace fs-6 text-dark">@item.OrderCode</span>
+                        @if (item.HasUnreadCustomerUpdate)
+                        {
+                            <span class="badge rounded-pill text-bg-danger">● Mới cập nhật</span>
+                        }
+                        <span class="text-secondary small">• Đặt lúc @item.CreatedAt.ToString("HH:mm dd/MM/yyyy")</span>
+                    </div>
+                    <div>
+                        @switch (item.Status)
+                        {
+                            case RentalOrderStatus.Pending:
+                                <span class="mr-badge mr-badge-pending">
+                                    <i class="bi bi-clock"></i>Chờ xác nhận (Chưa giữ xe)
+                                </span>
+                                break;
+                            case RentalOrderStatus.Confirmed:
+                                <span class="mr-badge mr-badge-confirmed">
+                                    <i class="bi bi-check-circle"></i>Đã xác nhận (Đã giữ xe)
+                                </span>
+                                break;
+                            case RentalOrderStatus.InProgress:
+                                <span class="mr-badge mr-badge-inprogress">
+                                    <i class="bi bi-bicycle"></i>Đang thuê
+                                </span>
+                                break;
+                            case RentalOrderStatus.Completed:
+                                <span class="mr-badge mr-badge-completed">
+                                    <i class="bi bi-flag"></i>Hoàn tất
+                                </span>
+                                break;
+                            case RentalOrderStatus.Rejected:
+                                <span class="mr-badge mr-badge-danger">
+                                    <i class="bi bi-x-circle"></i>Đã từ chối
+                                </span>
+                                break;
+                            case RentalOrderStatus.Cancelled:
+                                <span class="mr-badge mr-badge-danger">
+                                    <i class="bi bi-slash-circle"></i>Đã hủy
+                                    @if (item.CancelSubType == CancelSubType.ExpiredPending)
+                                    {
+                                        <span>(Quá giờ hẹn)</span>
+                                    }
+                                    else if (item.CancelSubType == CancelSubType.NoShow)
+                                    {
+                                        <span>(Không đến nhận)</span>
+                                    }
+                                </span>
+                                break;
+                        }
+                    </div>
+                </div>
+
+                <div class="row g-3 align-items-center">
+                    <div class="col-md-5">
+                        <div class="d-flex align-items-center gap-3">
+                            @if (!string.IsNullOrWhiteSpace(item.VehicleImageUrl))
+                            {
+                                <img src="@item.VehicleImageUrl"
+                                     alt="@item.VehicleName"
+                                     width="84"
+                                     height="60"
+                                     class="rounded-3 border bg-light object-fit-contain p-1 flex-shrink-0" />
+                            }
+                            <div>
+                                <div class="small text-secondary">@item.VehicleTypeName</div>
+                                <div class="fw-bold fs-6">@item.VehicleName</div>
+                                <div class="small mt-1">
+                                    Biển số:
+                                    <span class="badge @(item.IsPlateMasked ? "bg-secondary" : "bg-dark") font-monospace">
+                                        @item.DisplayLicensePlate
+                                    </span>
+                                    @if (item.IsPlateMasked)
+                                    {
+                                        <span class="text-secondary ms-1" title="Biển số hiển thị đầy đủ khi đơn được cửa hàng xác nhận">(Đang ẩn)</span>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4 small">
+                        <div class="mb-1">
+                            <i class="bi bi-box-arrow-up-right text-primary me-1"></i>
+                            Nhận dự kiến: <strong>@item.PickupExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong>
+                        </div>
+                        <div class="mb-1">
+                            <i class="bi bi-box-arrow-in-down-left text-success me-1"></i>
+                            Trả dự kiến: <strong>@item.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong>
+                        </div>
+                        <div class="text-secondary">
+                            Thời lượng: <strong>@item.RentalDays ngày</strong> (@string.Format("{0:N0} đ/ngày", item.UnitPriceSnapshot))
+                        </div>
+                    </div>
+
+                    <div class="col-md-3 text-md-end">
+                        <div class="small text-secondary">Tiền thuê dự kiến</div>
+                        <div class="fs-5 fw-bold text-primary">@string.Format("{0:N0} đ", item.ExpectedRentalAmount)</div>
+                        <div class="small text-secondary mb-2">Cọc tại quầy: @string.Format("{0:N0} đ", item.RequiredDeposit)</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 mt-3 border-top">
+                    <div class="small">
+                        @if (item.HasPendingCancelRequest && item.Status == RentalOrderStatus.Confirmed)
+                        {
+                            <span class="text-warning-emphasis fw-semibold">
+                                <i class="bi bi-hourglass-split me-1"></i>Đã gửi yêu cầu hủy — đang chờ cửa hàng phản hồi
+                            </span>
+                        }
+                        else if (item.Status == RentalOrderStatus.Pending)
+                        {
+                            <span class="text-secondary">
+                                <i class="bi bi-info-circle me-1"></i>Đơn đang chờ duyệt, bạn có thể hủy ngay miễn phí 0đ nếu đổi kế hoạch.
+                            </span>
+                        }
+                        else if (item.Status == RentalOrderStatus.Confirmed)
+                        {
+                            <span class="text-primary fw-medium">
+                                <i class="bi bi-person-vcard me-1"></i>Vui lòng mang CCCD gắn chip + GPLX gốc khi đến nhận xe.
+                            </span>
+                        }
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        @if (item.Status == RentalOrderStatus.Pending)
+                        {
+                            <!-- Tách bạch nút 1: Hủy đơn ngay (Miễn phí) cho đơn Pending (TC-16) -->
+                            <form asp-action="SelfCancel"
+                                  asp-route-id="@item.Id"
+                                  method="post"
+                                  data-prevent-double-submit="true"
+                                  onsubmit="return confirm('Bạn chắc chắn muốn hủy ngay đơn chờ @item.OrderCode (Miễn phí 0đ)?');">
+                                <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                <button type="submit" class="btn btn-outline-danger btn-sm" data-loading-text="Đang hủy...">
+                                    <i class="bi bi-x-circle me-1"></i>Hủy đơn ngay (Miễn phí)
+                                </button>
+                            </form>
+                        }
+                        else if (item.Status == RentalOrderStatus.Confirmed && !item.HasPendingCancelRequest)
+                        {
+                            <!-- Tách bạch nút 2: Gửi yêu cầu hủy cho đơn Confirmed (TC-17) -->
+                            <a asp-action="Details" asp-route-id="@item.Id" asp-fragment="cancel-section" class="btn btn-outline-danger btn-sm">
+                                <i class="bi bi-envelope-exclamation me-1"></i>Gửi yêu cầu hủy
+                            </a>
+                        }
+
+                        <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-mr-primary btn-sm px-3">
+                            Xem chi tiết <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,356 @@
+@model AdminOrderListResultVm
+@{
+    ViewData["Title"] = "Quản lý Đơn thuê xe";
+    var currentUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Quản lý Đơn thuê xe &amp; Điều phối Lịch (A04)</h1>
+        <p class="text-secondary small mb-0">
+            Kiểm duyệt yêu cầu đặt xe chống trùng lịch, xử lý No-show quá hạn, lập biên bản giao nhận và quyết toán tại quầy.
+        </p>
+    </div>
+</div>
+
+@if (Model.AutoExpiredCount > 0)
+{
+    <div class="alert alert-info d-flex align-items-center gap-2 small py-2 mb-3">
+        <i class="bi bi-clock-history fs-5"></i>
+        <div>
+            Hệ thống vừa tự động đóng <strong>@Model.AutoExpiredCount đơn Chờ xác nhận</strong> đã trôi qua thời điểm nhận xe dự kiến mà chưa được duyệt (<code>ExpiredPending</code> – BR-21).
+        </div>
+    </div>
+}
+
+<!-- Thanh cảnh báo đỏ nổi bật cho các đơn Confirmed quá giờ nhận >= 2h cần xử lý No-show (BR-21, TC-18, docs/05 #9) -->
+@if (Model.OverdueNoShowOrders.Count > 0)
+{
+    <div class="rounded-3 p-3 mb-4 border shadow-sm" style="background-color: #FEF2F2; border-color: #FCA5A5 !important; color: #991B1B;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="fw-bold">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                CẢNH BÁO QUÁ GIỜ NHẬN XE (NO-SHOW): Có @Model.OverdueNoShowOrders.Count đơn Đã xác nhận quá hẹn &ge; 2 giờ khách chưa đến nhận!
+            </div>
+            <a asp-action="Index" asp-route-OnlyNoShowOverdue="true" class="btn btn-sm btn-danger">
+                <i class="bi bi-funnel-fill me-1"></i>Chỉ lọc đơn No-show (@Model.OverdueNoShowOrders.Count)
+            </a>
+        </div>
+        <div class="d-grid gap-2 mt-2">
+            @foreach (var ns in Model.OverdueNoShowOrders)
+            {
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 p-2 rounded bg-white border border-danger-subtle text-dark small">
+                    <div>
+                        <strong class="font-monospace text-danger">@ns.OrderCode</strong>
+                        <span class="mx-1">•</span>
+                        <strong>@ns.CustomerName</strong> (@ns.CustomerPhone)
+                        <span class="mx-1">•</span>
+                        Xe <span class="badge bg-dark font-monospace">@ns.LicensePlate</span> (@ns.VehicleName)
+                        <span class="mx-1">•</span>
+                        Hẹn nhận: <strong class="text-danger">@ns.PickupExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <form asp-action="MarkNoShow"
+                              asp-route-id="@ns.Id"
+                              method="post"
+                              data-prevent-double-submit="true"
+                              onsubmit="return confirm('Xác nhận hủy đơn @ns.OrderCode diện Không đến nhận xe (No-show), cộng +1 cảnh báo khách và mở khóa lịch xe ngay?');">
+                            <input type="hidden" name="returnUrl" value="@currentUrl" />
+                            <button type="submit" class="btn btn-danger btn-sm fw-semibold" data-loading-text="Đang xử lý...">
+                                <i class="bi bi-person-x-fill me-1"></i>Hủy do không đến (No-show) &amp; Mở lịch xe
+                            </button>
+                        </form>
+                        <a asp-action="Details" asp-route-id="@ns.Id" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Dải thẻ tóm tắt số lượng theo trạng thái -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-action="Index" asp-route-Status="@RentalOrderStatus.Pending" class="text-decoration-none">
+            <div class="mr-card p-3 h-100 border-start border-4 border-warning">
+                <div class="small text-secondary">Chờ xác nhận</div>
+                <div class="fs-4 fw-bold" style="color: #92400E;">@Model.PendingCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-action="Index" asp-route-Status="@RentalOrderStatus.Confirmed" class="text-decoration-none">
+            <div class="mr-card p-3 h-100 border-start border-4 border-primary">
+                <div class="small text-secondary">Đã xác nhận</div>
+                <div class="fs-4 fw-bold text-primary">@Model.ConfirmedCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-action="Index" asp-route-Status="@RentalOrderStatus.InProgress" class="text-decoration-none">
+            <div class="mr-card p-3 h-100 border-start border-4 border-success">
+                <div class="small text-secondary">Đang thuê</div>
+                <div class="fs-4 fw-bold text-success">@Model.InProgressCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-action="Index" asp-route-Status="@RentalOrderStatus.Completed" class="text-decoration-none">
+            <div class="mr-card p-3 h-100 border-start border-4 border-secondary">
+                <div class="small text-secondary">Hoàn tất</div>
+                <div class="fs-4 fw-bold text-dark">@Model.CompletedCount</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="mr-card p-3 h-100 border-start border-4 border-danger">
+            <div class="small text-secondary">Xin hủy chờ duyệt</div>
+            <div class="fs-4 fw-bold text-danger">@Model.PendingCancelRequestCount</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <a asp-action="Index" class="text-decoration-none">
+            <div class="mr-card p-3 h-100">
+                <div class="small text-secondary">Đã hủy / Từ chối</div>
+                <div class="fs-4 fw-bold text-secondary">@Model.CancelledOrRejectedCount</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc tìm kiếm đa tiêu chí -->
+<form asp-action="Index" method="get" class="mr-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Mã đơn / Tên khách / SĐT / Biển số</label>
+            <input type="text"
+                   name="Keyword"
+                   value="@Model.Filter.Keyword"
+                   class="form-control form-control-sm"
+                   placeholder="VD: MR-2026, 0988, 20B1-123.45..." />
+        </div>
+        <div class="col-sm-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
+            <select name="Status" class="form-select form-select-sm">
+                <option value="">-- Tất cả --</option>
+                <option value="@RentalOrderStatus.Pending" selected="@(Model.Filter.Status == RentalOrderStatus.Pending)">Chờ xác nhận</option>
+                <option value="@RentalOrderStatus.Confirmed" selected="@(Model.Filter.Status == RentalOrderStatus.Confirmed)">Đã xác nhận</option>
+                <option value="@RentalOrderStatus.InProgress" selected="@(Model.Filter.Status == RentalOrderStatus.InProgress)">Đang thuê</option>
+                <option value="@RentalOrderStatus.Completed" selected="@(Model.Filter.Status == RentalOrderStatus.Completed)">Hoàn tất</option>
+                <option value="@RentalOrderStatus.Rejected" selected="@(Model.Filter.Status == RentalOrderStatus.Rejected)">Đã từ chối</option>
+                <option value="@RentalOrderStatus.Cancelled" selected="@(Model.Filter.Status == RentalOrderStatus.Cancelled)">Đã hủy</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-md-3">
+            <label class="form-label small fw-semibold mb-1">Lọc theo xe</label>
+            <select name="VehicleId" class="form-select form-select-sm">
+                <option value="">-- Tất cả đội xe --</option>
+                @foreach (var v in Model.Vehicles)
+                {
+                    <option value="@v.Id" selected="@(Model.Filter.VehicleId == v.Id)">@v.Label</option>
+                }
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">Nhận từ ngày</label>
+            <input type="date" name="FromDate" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-semibold mb-1">Đến ngày</label>
+            <div class="d-flex gap-1">
+                <input type="date" name="ToDate" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                <button type="submit" class="btn btn-mr-primary btn-sm px-2" title="Lọc danh sách">
+                    <i class="bi bi-funnel"></i>
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm px-2" title="Đặt lại bộ lọc">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Bảng danh sách đơn thuê (.table-responsive NFR-07) -->
+<div class="mr-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-secondary text-uppercase">
+                <tr>
+                    <th class="ps-3">Mã đơn &amp; Thời điểm đặt</th>
+                    <th>Khách hàng</th>
+                    <th>Xe &amp; Biển số đầy đủ</th>
+                    <th>Lịch nhận – trả dự kiến</th>
+                    <th>Tiền thuê / Cọc</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end pe-3">Tác nghiệp</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-secondary">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                            <div class="fw-semibold text-dark mb-1">Không tìm thấy đơn thuê nào khớp bộ lọc</div>
+                            <div class="small mb-3">Hãy thử xóa điều kiện tìm kiếm hoặc chọn khoảng ngày rộng hơn.</div>
+                            <a asp-action="Index" class="btn btn-outline-primary btn-sm">Xem toàn bộ đơn thuê</a>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var o in Model.Items)
+                    {
+                        <tr class="@(o.IsNoShowOverdue ? "table-danger" : "")">
+                            <td class="ps-3">
+                                <div class="fw-bold font-monospace">
+                                    <a asp-action="Details" asp-route-id="@o.Id" class="text-decoration-none">@o.OrderCode</a>
+                                </div>
+                                <div class="small text-secondary">@o.CreatedAt.ToString("HH:mm dd/MM/yyyy")</div>
+                                @if (o.HasPendingCancelRequest)
+                                {
+                                    <span class="badge bg-warning text-dark mt-1">
+                                        <i class="bi bi-envelope-exclamation me-1"></i>Khách xin hủy
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@o.CustomerName</div>
+                                <div class="small text-secondary">@o.CustomerPhone</div>
+                                @if (o.CustomerLateCancelOrNoShowCount > 0)
+                                {
+                                    <span class="badge rounded-pill mt-1"
+                                          style="background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;"
+                                          title="Số lần khách từng hủy sát giờ (<24h) hoặc không đến nhận xe">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i>@o.CustomerLateCancelOrNoShowCount lần hủy sát giờ / No-show
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <div class="fw-semibold">@o.VehicleName</div>
+                                <span class="badge bg-dark font-monospace">@o.LicensePlate</span>
+                            </td>
+                            <td class="small">
+                                <div>Nhận: <strong>@o.PickupExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong></div>
+                                <div>Trả: <strong>@o.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong></div>
+                                <div class="text-secondary">(@o.RentalDays ngày)</div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-primary">@string.Format("{0:N0} đ", o.ExpectedRentalAmount)</div>
+                                <div class="small text-secondary">Cọc: @string.Format("{0:N0} đ", o.RequiredDeposit)</div>
+                            </td>
+                            <td>
+                                @switch (o.Status)
+                                {
+                                    case RentalOrderStatus.Pending:
+                                        <span class="mr-badge mr-badge-pending"><i class="bi bi-clock"></i>Chờ xác nhận</span>
+                                        break;
+                                    case RentalOrderStatus.Confirmed:
+                                        <span class="mr-badge mr-badge-confirmed"><i class="bi bi-check-circle"></i>Đã xác nhận</span>
+                                        @if (o.IsNoShowOverdue)
+                                        {
+                                            <div class="small text-danger fw-bold mt-1">
+                                                <i class="bi bi-alarm-fill me-1"></i>Quá hẹn No-show
+                                            </div>
+                                        }
+                                        break;
+                                    case RentalOrderStatus.InProgress:
+                                        <span class="mr-badge mr-badge-inprogress"><i class="bi bi-bicycle"></i>Đang thuê</span>
+                                        @if (o.IsReturnOverdue)
+                                        {
+                                            <div class="small text-danger fw-bold mt-1">
+                                                <i class="bi bi-clock-history me-1"></i>Đang trễ hạn trả
+                                            </div>
+                                        }
+                                        break;
+                                    case RentalOrderStatus.Completed:
+                                        <span class="mr-badge mr-badge-completed"><i class="bi bi-flag"></i>Hoàn tất</span>
+                                        break;
+                                    case RentalOrderStatus.Rejected:
+                                        <span class="mr-badge mr-badge-danger"><i class="bi bi-x-circle"></i>Đã từ chối</span>
+                                        break;
+                                    case RentalOrderStatus.Cancelled:
+                                        <span class="mr-badge mr-badge-danger"><i class="bi bi-slash-circle"></i>Đã hủy</span>
+                                        @if (o.CancelSubType != CancelSubType.None)
+                                        {
+                                            <div class="small text-secondary mt-1">@o.CancelSubType.ToVietnameseLabel()</div>
+                                        }
+                                        break;
+                                }
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    @if (o.IsNoShowOverdue)
+                                    {
+                                        <form asp-action="MarkNoShow"
+                                              asp-route-id="@o.Id"
+                                              method="post"
+                                              data-prevent-double-submit="true"
+                                              onsubmit="return confirm('Đánh dấu đơn @o.OrderCode không đến nhận (No-show) và mở khóa lịch xe?');">
+                                            <input type="hidden" name="returnUrl" value="@currentUrl" />
+                                            <button type="submit" class="btn btn-sm btn-danger" title="Hủy No-show & Mở lịch xe">
+                                                No-show
+                                            </button>
+                                        </form>
+                                    }
+                                    <a asp-action="Details" asp-route-id="@o.Id" class="btn btn-sm btn-mr-primary">
+                                        Xử lý <i class="bi bi-chevron-right"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 py-3 px-3 border-top">
+            <div class="small text-secondary">
+                Trang <strong>@Model.Filter.Page / @Model.TotalPages</strong> (Tổng <strong>@Model.TotalItems</strong> đơn thuê)
+            </div>
+            <nav aria-label="Phân trang danh sách đơn">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Filter.Page <= 1 ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-Keyword="@Model.Filter.Keyword"
+                           asp-route-Status="@Model.Filter.Status"
+                           asp-route-VehicleId="@Model.Filter.VehicleId"
+                           asp-route-FromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-ToDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-OnlyNoShowOverdue="@(Model.Filter.OnlyNoShowOverdue ? "true" : null)"
+                           asp-route-Page="@(Model.Filter.Page - 1)">Trước</a>
+                    </li>
+                    @for (int p = 1; p <= Model.TotalPages; p++)
+                    {
+                        <li class="page-item @(p == Model.Filter.Page ? "active" : "")">
+                            <a class="page-link"
+                               asp-action="Index"
+                               asp-route-Keyword="@Model.Filter.Keyword"
+                               asp-route-Status="@Model.Filter.Status"
+                               asp-route-VehicleId="@Model.Filter.VehicleId"
+                               asp-route-FromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                               asp-route-ToDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                               asp-route-OnlyNoShowOverdue="@(Model.Filter.OnlyNoShowOverdue ? "true" : null)"
+                               asp-route-Page="@p">@p</a>
+                        </li>
+                    }
+                    <li class="page-item @(Model.Filter.Page >= Model.TotalPages ? "disabled" : "")">
+                        <a class="page-link"
+                           asp-action="Index"
+                           asp-route-Keyword="@Model.Filter.Keyword"
+                           asp-route-Status="@Model.Filter.Status"
+                           asp-route-VehicleId="@Model.Filter.VehicleId"
+                           asp-route-FromDate="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-ToDate="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-OnlyNoShowOverdue="@(Model.Filter.OnlyNoShowOverdue ? "true" : null)"
+                           asp-route-Page="@(Model.Filter.Page + 1)">Sau</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

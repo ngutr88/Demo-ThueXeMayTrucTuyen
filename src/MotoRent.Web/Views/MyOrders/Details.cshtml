@@ -1,0 +1,450 @@
+@using Microsoft.Extensions.Options
+@using MotoRent.Web.Models.Options
+@model MyOrderDetailVm
+@inject IOptions<RentalPolicyOptions> PolicyOpts
+@{
+    ViewData["Title"] = $"Chi tiết đơn {Model.OrderCode}";
+    var policy = PolicyOpts.Value;
+    bool hasPendingCancelReq = Model.LatestCancelRequest?.Status == CancelRequestStatus.Pending;
+}
+
+<nav aria-label="breadcrumb" class="mb-3 small">
+    <ol class="breadcrumb mb-0">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index" class="text-decoration-none">Trang chủ</a></li>
+        <li class="breadcrumb-item"><a asp-controller="MyOrders" asp-action="Index" class="text-decoration-none">Đơn của tôi</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@Model.OrderCode</li>
+    </ol>
+</nav>
+
+<!-- Hộp hướng dẫn nhận xe nổi bật ngay sau khi đặt xe thành công (docs/05 Tiêu chuẩn #1) -->
+@if (Model.BookingJustCreated || Model.Status == RentalOrderStatus.Pending || Model.Status == RentalOrderStatus.Confirmed)
+{
+    <div class="mr-card p-4 mb-4" style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%); border-color: #93C5FD;">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0"
+                      style="width: 36px; height: 36px; background-color: var(--mr-primary);">
+                    <i class="bi @(Model.BookingJustCreated ? "bi-check2-all" : "bi-info-lg") fs-5"></i>
+                </span>
+                <div>
+                    <h2 class="h5 fw-bold text-primary mb-0">
+                        @(Model.BookingJustCreated
+                            ? $"Yêu cầu đặt xe {Model.OrderCode} đã được ghi nhận!"
+                            : "Hướng dẫn thủ tục nhận xe tại cửa hàng")
+                    </h2>
+                    <div class="small text-secondary">Vui lòng lưu ý 4 bước dưới đây để nhận xe nhanh chóng tại quầy</div>
+                </div>
+            </div>
+            <span class="badge rounded-pill px-3 py-2" style="background-color: #FEF3C7; color: #92400E; border: 1px solid #FDE68A;">
+                <i class="bi bi-telephone-fill me-1"></i>Hotline hỗ trợ: @policy.StoreHotline
+            </span>
+        </div>
+
+        <div class="row g-3 small">
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-white border h-100">
+                    <div class="fw-bold text-dark mb-1">1. Theo dõi xác nhận</div>
+                    <div class="text-secondary">
+                        @(Model.Status == RentalOrderStatus.Pending
+                            ? "Đơn đang Chờ xác nhận. Khi cửa hàng duyệt giữ xe, mục Đơn của tôi sẽ hiện thông báo đỏ và mở đầy đủ biển số xe."
+                            : "Đơn đã được cửa hàng XÁC NHẬN GIỮ XE đúng khung giờ bạn chọn.")
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-white border h-100">
+                    <div class="fw-bold text-dark mb-1">2. Giấy tờ bản gốc</div>
+                    <div class="text-secondary">
+                        Mang theo <strong>CCCD gắn chip</strong> (hoặc Hộ chiếu) kèm <strong>Bằng lái xe (GPLX) bản gốc</strong> phù hợp loại xe khi đến nhận.
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-white border h-100">
+                    <div class="fw-bold text-dark mb-1">3. Đặt cọc tại quầy</div>
+                    <div class="text-secondary">
+                        Nộp cọc <strong>@string.Format("{0:N0} đ", Model.RequiredDeposit)</strong> trực tiếp tại <strong>@policy.StoreAddress</strong> (không thu tiền online trước).
+                    </div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded-3 bg-white border h-100">
+                    <div class="fw-bold text-dark mb-1">4. Giữ lịch &amp; Hỗ trợ</div>
+                    <div class="text-secondary">
+                        Cửa hàng giữ xe tối đa <strong>@policy.NoShowGraceHours giờ</strong> sau giờ hẹn. Cần gia hạn hoặc đến muộn vui lòng gọi <strong>@policy.StoreHotline</strong>.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <!-- Cột trái: Thông tin đơn, Xe, Biên bản bàn giao & Lịch sử trạng thái -->
+    <div class="col-lg-8">
+        <div class="mr-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                <div>
+                    <div class="small text-secondary">Mã đơn đặt thuê</div>
+                    <h1 class="h4 fw-bold font-monospace mb-0">@Model.OrderCode</h1>
+                </div>
+                <div>
+                    @switch (Model.Status)
+                    {
+                        case RentalOrderStatus.Pending:
+                            <span class="mr-badge mr-badge-pending"><i class="bi bi-clock"></i>Chờ xác nhận (Chưa giữ xe)</span>
+                            break;
+                        case RentalOrderStatus.Confirmed:
+                            <span class="mr-badge mr-badge-confirmed"><i class="bi bi-check-circle"></i>Đã xác nhận (Đã giữ xe)</span>
+                            break;
+                        case RentalOrderStatus.InProgress:
+                            <span class="mr-badge mr-badge-inprogress"><i class="bi bi-bicycle"></i>Đang thuê</span>
+                            break;
+                        case RentalOrderStatus.Completed:
+                            <span class="mr-badge mr-badge-completed"><i class="bi bi-flag"></i>Hoàn tất</span>
+                            break;
+                        case RentalOrderStatus.Rejected:
+                            <span class="mr-badge mr-badge-danger"><i class="bi bi-x-circle"></i>Đã từ chối</span>
+                            break;
+                        case RentalOrderStatus.Cancelled:
+                            <span class="mr-badge mr-badge-danger"><i class="bi bi-slash-circle"></i>Đã hủy</span>
+                            break;
+                    }
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.RejectOrCancelReason))
+            {
+                <div class="alert alert-danger small mb-3">
+                    <div class="fw-bold"><i class="bi bi-info-circle-fill me-1"></i>Lý do từ chối / hủy đơn:</div>
+                    <div>@Model.RejectOrCancelReason</div>
+                </div>
+            }
+
+            <!-- Thông tin xe & Biển số theo quy tắc BR-20 -->
+            <div class="d-flex flex-wrap align-items-center gap-3 p-3 rounded-3 bg-light border mb-4">
+                @if (!string.IsNullOrWhiteSpace(Model.VehicleImageUrl))
+                {
+                    <img src="@Model.VehicleImageUrl"
+                         alt="@Model.VehicleName"
+                         width="104"
+                         height="74"
+                         class="rounded-3 border bg-white object-fit-contain p-1 flex-shrink-0" />
+                }
+                <div class="flex-grow-1">
+                    <span class="badge bg-white text-primary border mb-1">@Model.VehicleTypeName</span>
+                    <h2 class="h5 fw-bold mb-1">
+                        <a asp-controller="Vehicles" asp-action="Details" asp-route-id="@Model.VehicleId" class="text-decoration-none text-dark">
+                            @Model.VehicleName
+                        </a>
+                    </h2>
+                    <div class="small text-secondary">
+                        Đời @Model.ManufactureYear • Màu @Model.VehicleColor
+                    </div>
+                </div>
+                <div class="text-md-end">
+                    <div class="small text-secondary">Biển số đăng ký</div>
+                    <div class="fs-5 fw-bold font-monospace">@Model.DisplayLicensePlate</div>
+                    @if (Model.IsPlateMasked)
+                    {
+                        <div class="small text-secondary" style="font-size: 0.75rem;">
+                            <i class="bi bi-shield-lock me-1"></i>Hiện đầy đủ khi đơn được duyệt
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="small text-success fw-medium" style="font-size: 0.75rem;">
+                            <i class="bi bi-patch-check-fill me-1"></i>Biển số đầy đủ để nhận xe
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Mốc thời gian dự kiến & thực tế -->
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 border h-100">
+                        <div class="small text-secondary mb-1">Nhận xe dự kiến</div>
+                        <div class="fw-bold">@Model.PickupExpectedAt.ToString("HH:mm - dd/MM/yyyy")</div>
+                        @if (Model.PickupActualAt.HasValue)
+                        {
+                            <div class="small text-success mt-1">
+                                <i class="bi bi-check2-circle me-1"></i>Đã nhận thực tế: <strong>@Model.PickupActualAt.Value.ToString("HH:mm dd/MM/yyyy")</strong>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-3 rounded-3 border h-100">
+                        <div class="small text-secondary mb-1">Trả xe dự kiến</div>
+                        <div class="fw-bold">@Model.ReturnExpectedAt.ToString("HH:mm - dd/MM/yyyy")</div>
+                        @if (Model.ReturnActualAt.HasValue)
+                        {
+                            <div class="small text-primary mt-1">
+                                <i class="bi bi-flag-fill me-1"></i>Đã trả thực tế: <strong>@Model.ReturnActualAt.Value.ToString("HH:mm dd/MM/yyyy")</strong>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+            {
+                <div class="p-3 rounded-3 bg-light border small">
+                    <div class="fw-semibold text-dark mb-1"><i class="bi bi-chat-left-text me-1"></i>Ghi chú của bạn khi đặt xe:</div>
+                    <div class="text-secondary">@Model.CustomerNote</div>
+                </div>
+            }
+        </div>
+
+        <!-- Biên bản Giao / Nhận trả xe (nếu đã phát sinh) -->
+        @if (Model.PickupHandover is not null || Model.ReturnHandover is not null)
+        {
+            <div class="mr-card p-4 mb-4">
+                <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">
+                    <i class="bi bi-clipboard2-check me-1 text-primary"></i>Biên bản bàn giao xe tại quầy
+                </h3>
+                <div class="row g-3 small">
+                    @if (Model.PickupHandover is not null)
+                    {
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="fw-bold text-success mb-2">
+                                    <i class="bi bi-box-arrow-right me-1"></i>Biên bản Giao xe (@Model.PickupHandover.HandoverAt.ToString("HH:mm dd/MM/yyyy"))
+                                </div>
+                                <div>Công-tơ-mét: <strong>@(Model.PickupHandover.OdometerKm?.ToString("N0") ?? "--") km</strong></div>
+                                <div>Nhiên liệu/Pin: <strong>@(Model.PickupHandover.FuelLevel ?? "--")</strong></div>
+                                <div class="mt-1">Tình trạng: @Model.PickupHandover.VehicleCondition</div>
+                            </div>
+                        </div>
+                    }
+                    @if (Model.ReturnHandover is not null)
+                    {
+                        <div class="col-md-6">
+                            <div class="p-3 rounded-3 border bg-light h-100">
+                                <div class="fw-bold text-primary mb-2">
+                                    <i class="bi bi-box-arrow-in-left me-1"></i>Biên bản Nhận trả xe (@Model.ReturnHandover.HandoverAt.ToString("HH:mm dd/MM/yyyy"))
+                                </div>
+                                <div>Công-tơ-mét: <strong>@(Model.ReturnHandover.OdometerKm?.ToString("N0") ?? "--") km</strong></div>
+                                <div>Nhiên liệu/Pin: <strong>@(Model.ReturnHandover.FuelLevel ?? "--")</strong></div>
+                                <div class="mt-1">Tình trạng: @Model.ReturnHandover.VehicleCondition</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Lịch sử trạng thái đơn -->
+        <div class="mr-card p-4">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">
+                <i class="bi bi-clock-history me-1 text-primary"></i>Nhật ký trạng thái đơn thuê
+            </h3>
+            <div class="d-grid gap-2 small">
+                @foreach (var h in Model.StatusHistories)
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 p-2 rounded border bg-light">
+                        <div>
+                            <span class="fw-bold text-dark">@h.NewStatus.ToVietnameseLabel()</span>
+                            @if (!string.IsNullOrWhiteSpace(h.Note))
+                            {
+                                <span class="text-secondary"> — @h.Note</span>
+                            }
+                        </div>
+                        <span class="text-secondary font-monospace">@h.ChangedAt.ToString("HH:mm dd/MM/yyyy")</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Chi phí Snapshot, Thanh toán & Khối Hủy đơn tách bạch -->
+    <div class="col-lg-4">
+        <div class="mr-card p-4 mb-4">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">Chi phí &amp; Tiền đặt cọc (BR-04)</h3>
+            <div class="d-grid gap-2 small">
+                <div class="d-flex justify-content-between">
+                    <span class="text-secondary">Đơn giá chốt lúc đặt:</span>
+                    <strong>@string.Format("{0:N0} đ/ngày", Model.UnitPriceSnapshot)</strong>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span class="text-secondary">Số ngày tính phí (24h):</span>
+                    <strong>@Model.RentalDays ngày</strong>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline pt-2 border-top">
+                    <span class="fw-semibold text-dark">Tiền thuê dự kiến:</span>
+                    <span class="fs-5 fw-bold text-primary">@string.Format("{0:N0} đ", Model.ExpectedRentalAmount)</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-baseline p-2 rounded bg-light border">
+                    <span class="text-secondary">Mức đặt cọc tại quầy:</span>
+                    <strong class="text-dark">@string.Format("{0:N0} đ", Model.RequiredDeposit)</strong>
+                </div>
+            </div>
+
+            @if (Model.FinancialSummary.Payments.Count > 0)
+            {
+                <hr />
+                <h4 class="h6 fw-bold text-uppercase text-secondary mb-2">Sổ giao dịch tại quầy</h4>
+                <div class="d-grid gap-1 small mb-2">
+                    <div class="d-flex justify-content-between">
+                        <span class="text-secondary">Tiền thuê đã thu:</span>
+                        <strong>@string.Format("{0:N0} đ", Model.FinancialSummary.RentalFeeCollected)</strong>
+                    </div>
+                    @if (Model.FinancialSummary.SurchargeCollected > 0)
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-secondary">Phụ phí phát sinh:</span>
+                            <strong class="text-danger">@string.Format("{0:N0} đ", Model.FinancialSummary.SurchargeCollected)</strong>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between">
+                        <span class="text-secondary">Tiền cọc đã nộp:</span>
+                        <strong>@string.Format("{0:N0} đ", Model.FinancialSummary.DepositCollected)</strong>
+                    </div>
+                    @if (Model.FinancialSummary.DepositOffsetAmount > 0)
+                    {
+                        <div class="d-flex justify-content-between">
+                            <span class="text-secondary">Đã cấn trừ từ cọc:</span>
+                            <strong>@string.Format("{0:N0} đ", Model.FinancialSummary.DepositOffsetAmount)</strong>
+                        </div>
+                    }
+                    @if (Model.FinancialSummary.DepositRefunded > 0)
+                    {
+                        <div class="d-flex justify-content-between text-success">
+                            <span>Cửa hàng đã hoàn cọc:</span>
+                            <strong>@string.Format("{0:N0} đ", Model.FinancialSummary.DepositRefunded)</strong>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between pt-1 border-top">
+                        <span class="fw-semibold">Cọc đang giữ hộ:</span>
+                        <strong class="text-primary">@string.Format("{0:N0} đ", Model.FinancialSummary.DepositHeld)</strong>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Khối Thao tác Hủy đơn 2 luồng tách bạch (BR-15, TC-16, TC-17) -->
+        <div id="cancel-section" class="mr-card p-4">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">Quản lý &amp; Hủy đơn đặt xe</h3>
+
+            @if (Model.LatestCancelRequest is not null)
+            {
+                <div class="p-3 rounded-3 border mb-3 small @(Model.LatestCancelRequest.Status == CancelRequestStatus.Pending ? "bg-warning-subtle border-warning" : "bg-light")">
+                    <div class="fw-bold mb-1">
+                        Yêu cầu hủy gửi lúc @Model.LatestCancelRequest.RequestedAt.ToString("HH:mm dd/MM/yyyy"):
+                        <span class="badge bg-dark ms-1">@Model.LatestCancelRequest.Status.ToVietnameseLabel()</span>
+                    </div>
+                    <div>Lý do của bạn: <em>@Model.LatestCancelRequest.Reason</em></div>
+                    @if (!string.IsNullOrWhiteSpace(Model.LatestCancelRequest.AdminResponseNote))
+                    {
+                        <div class="mt-1 pt-1 border-top text-primary">
+                            Phản hồi cửa hàng: <strong>@Model.LatestCancelRequest.AdminResponseNote</strong>
+                        </div>
+                    }
+                </div>
+            }
+
+            @if (Model.Status == RentalOrderStatus.Pending)
+            {
+                <p class="small text-secondary mb-3">
+                    Đơn đang ở trạng thái <strong>Chờ xác nhận</strong> (chưa khóa lịch xe). Bạn có thể chủ động hủy ngay lập tức hoàn toàn <strong>miễn phí (0đ)</strong>.
+                </p>
+                <form asp-action="SelfCancel"
+                      asp-route-id="@Model.Id"
+                      method="post"
+                      data-prevent-double-submit="true"
+                      onsubmit="return confirm('Xác nhận hủy ngay đơn @Model.OrderCode (Miễn phí 0đ)?');">
+                    <button type="submit" class="btn btn-outline-danger w-100 fw-semibold" data-loading-text="Đang hủy đơn...">
+                        <i class="bi bi-x-circle me-1"></i>Hủy đơn ngay (Miễn phí)
+                    </button>
+                </form>
+            }
+            else if (Model.Status == RentalOrderStatus.Confirmed)
+            {
+                if (hasPendingCancelReq)
+                {
+                    <div class="small text-secondary">
+                        Yêu cầu hủy của bạn đang được Quản trị viên xem xét. Cửa hàng cam kết miễn phí hủy (0đ) trước khi nhận xe.
+                    </div>
+                }
+                else
+                {
+                    <p class="small text-secondary mb-3">
+                        Đơn đã được cửa hàng <strong>khóa lịch giữ xe</strong>. Nếu thay đổi lịch trình, vui lòng gửi yêu cầu hủy để Quản trị viên mở lại lịch xe (<strong>Miễn phí 0đ</strong>).
+                    </p>
+                    <button type="button"
+                            class="btn btn-outline-danger w-100 fw-semibold"
+                            data-bs-toggle="modal"
+                            data-bs-target="#requestCancelModal">
+                        <i class="bi bi-envelope-exclamation me-1"></i>Gửi yêu cầu hủy
+                    </button>
+                }
+            }
+            else if (Model.Status == RentalOrderStatus.InProgress)
+            {
+                <div class="small text-secondary">
+                    Xe đang trong thời gian thuê. Nếu bạn muốn <strong>gia hạn thêm ngày</strong> hoặc <strong>trả xe sớm</strong>, vui lòng liên hệ trực tiếp Hotline <strong>@policy.StoreHotline</strong>.
+                </div>
+            }
+            else
+            {
+                <div class="small text-secondary mb-3">
+                    Đơn thuê đã khép lại. Bạn có thể đặt lại chiếc xe này hoặc tham khảo các mẫu xe khác cho chuyến đi tiếp theo.
+                </div>
+                <a asp-controller="Vehicles" asp-action="Details" asp-route-id="@Model.VehicleId" class="btn btn-outline-primary btn-sm w-100">
+                    <i class="bi bi-arrow-repeat me-1"></i>Xem lại thông tin xe
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Modal Gửi yêu cầu hủy cho đơn Confirmed (TC-17) -->
+@if (Model.Status == RentalOrderStatus.Confirmed && !hasPendingCancelReq)
+{
+    <div class="modal fade" id="requestCancelModal" tabindex="-1" aria-labelledby="requestCancelModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="RequestCancel" asp-route-id="@Model.Id" method="post" data-prevent-double-submit="true">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="requestCancelModalLabel">Gửi yêu cầu hủy đơn @Model.OrderCode</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert small py-2 mb-3" style="background-color: #EFF6FF; color: #1E40AF; border-color: #BFDBFE;">
+                            <i class="bi bi-check-circle-fill me-1"></i>
+                            <strong>Chính sách hủy minh bạch:</strong> Miễn phí hủy <strong>0đ</strong> trước khi bàn giao xe.
+                        </div>
+
+                        @if (Model.IsWithin24HoursBeforePickup)
+                        {
+                            <div class="alert small py-2 mb-3" style="background-color: #FEF3C7; color: #92400E; border-color: #FDE68A;">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                <strong>Lưu ý hủy sát giờ (&lt; 24 giờ trước giờ nhận):</strong> Dù không thu phí hủy, hệ thống sẽ ghi nhận 1 lần hủy sát giờ trên hồ sơ tài khoản để cửa hàng lưu ý ở các lần giữ xe sau.
+                            </div>
+                        }
+
+                        <div class="mb-0">
+                            <label for="cancelReasonInput" class="form-label fw-semibold">
+                                Lý do xin hủy đơn <span class="text-danger">*</span>
+                            </label>
+                            <textarea id="cancelReasonInput"
+                                      name="reason"
+                                      class="form-control"
+                                      rows="3"
+                                      maxlength="500"
+                                      required
+                                      placeholder="Vui lòng cho cửa hàng biết lý do thay đổi lịch trình..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-danger fw-semibold" data-loading-text="Đang gửi yêu cầu...">
+                            <i class="bi bi-send me-1"></i>Xác nhận gửi yêu cầu hủy
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

@@ -1,65 +1,33 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MotoRent.Web.Data;
-using MotoRent.Web.Helpers;
-using MotoRent.Web.Models.Enums;
+using MotoRent.Web.Services.Interfaces;
 
 namespace MotoRent.Web.Areas.Admin.Controllers;
 
+/// <summary>
+/// Bảng điều khiển Quản trị cửa hàng (A01) - Tổng hợp KPI thực thu, tiền cọc giữ hộ, cảnh báo No-show & trả xe trễ.
+/// </summary>
 public class DashboardController : AdminBaseController
 {
-    private readonly MotoRentDbContext _db;
+    private readonly IReportService _reportService;
 
-    public DashboardController(MotoRentDbContext db)
+    public DashboardController(IReportService reportService)
     {
-        _db = db;
+        _reportService = reportService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var now = VietnamTime.Now;
-        var monthStart = new DateTime(now.Year, now.Month, 1);
+        var model = await _reportService.GetDashboardSummaryAsync();
 
-        var totalVehicles = await _db.Vehicles.CountAsync(v => v.Status != VehicleStatus.Retired);
-        var availableVehicles = await _db.Vehicles.CountAsync(v => v.Status == VehicleStatus.Available);
-        var pendingOrders = await _db.RentalOrders.CountAsync(o => o.Status == RentalOrderStatus.Pending);
-        var overdueNoShowCount = await _db.RentalOrders.CountAsync(o =>
-            o.Status == RentalOrderStatus.Confirmed &&
-            o.PickupExpectedAt.AddHours(2) <= now);
+        ViewBag.TotalVehicles = model.TotalActiveVehiclesCount;
+        ViewBag.AvailableVehicles = model.AvailableVehiclesCount;
+        ViewBag.PendingOrders = model.PendingOrdersCount;
+        ViewBag.OverdueNoShowCount = model.OverdueNoShowCount;
+        ViewBag.MonthlyNetRevenue = model.MonthlyNetRevenue;
+        ViewBag.DepositHeld = model.TotalDepositHeld;
+        ViewBag.CurrentMonthLabel = model.CurrentMonthLabel;
 
-        // Thực thu tháng hiện tại = RentalFee + Surcharge - Refund (tách riêng cọc giữ hộ)
-        var monthlyPayments = await _db.Payments
-            .AsNoTracking()
-            .Where(p => p.PaidAt >= monthStart)
-            .ToListAsync();
-
-        decimal monthlyNetRevenue = monthlyPayments
-            .Where(p => p.PaymentType == PaymentType.RentalFee || p.PaymentType == PaymentType.Surcharge)
-            .Sum(p => p.Amount)
-            - monthlyPayments.Where(p => p.PaymentType == PaymentType.Refund).Sum(p => p.Amount);
-
-        var allDepositPayments = await _db.Payments
-            .AsNoTracking()
-            .Where(p => p.PaymentType == PaymentType.Deposit
-                     || p.PaymentType == PaymentType.DepositRefund
-                     || p.PaymentMethod == PaymentMethod.DepositOffset)
-            .ToListAsync();
-
-        decimal depositHeld = allDepositPayments.Where(p => p.PaymentType == PaymentType.Deposit).Sum(p => p.Amount)
-            - allDepositPayments.Where(p => p.PaymentType == PaymentType.DepositRefund).Sum(p => p.Amount)
-            - allDepositPayments.Where(p => p.PaymentMethod == PaymentMethod.DepositOffset &&
-                                            (p.PaymentType == PaymentType.RentalFee || p.PaymentType == PaymentType.Surcharge))
-                                .Sum(p => p.Amount);
-
-        ViewBag.TotalVehicles = totalVehicles;
-        ViewBag.AvailableVehicles = availableVehicles;
-        ViewBag.PendingOrders = pendingOrders;
-        ViewBag.OverdueNoShowCount = overdueNoShowCount;
-        ViewBag.MonthlyNetRevenue = monthlyNetRevenue;
-        ViewBag.DepositHeld = Math.Max(0, depositHeld);
-        ViewBag.CurrentMonthLabel = $"Tháng {now:MM/yyyy}";
-
-        return View();
+        return View(model);
     }
 }

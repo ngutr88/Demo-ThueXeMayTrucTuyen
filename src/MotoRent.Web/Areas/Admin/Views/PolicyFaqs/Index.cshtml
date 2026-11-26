@@ -1,0 +1,177 @@
+@model PolicyFaqFilterVm
+@{
+    ViewData["Title"] = "Quản lý FAQ Chatbot";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-1">Kho Hỏi đáp Chính sách Chatbot (A07)</h1>
+        <p class="text-secondary small mb-0">
+            Dữ liệu chuẩn cung cấp ngữ cảnh RAG cho Trợ lý Gemini AI, chế độ dự phòng (Fallback) và trang Chính sách công khai.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-light text-dark border py-2 px-3">
+            Đang kích hoạt: <strong class="text-success">@Model.ActiveCount</strong> / <strong>@Model.TotalCount</strong> câu hỏi
+        </span>
+        <a asp-area="" asp-controller="Home" asp-action="Policies" target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-box-arrow-up-right me-1"></i>Trang Chính sách
+        </a>
+        <a asp-action="Create" class="btn btn-mr-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Thêm câu hỏi mới
+        </a>
+    </div>
+</div>
+
+<!-- Bộ lọc theo nhóm chủ đề & từ khóa -->
+<div class="mr-card p-3 mb-3">
+    <form asp-action="Index" method="get" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="filterCategory" class="form-label small fw-semibold text-secondary mb-1">Nhóm chủ đề chính sách</label>
+            <select id="filterCategory" name="category" class="form-select form-select-sm">
+                <option value="">-- Tất cả 5 nhóm chủ đề --</option>
+                @foreach (var cat in PolicyFaqCategories.All)
+                {
+                    if (Model.Category == cat.Code)
+                    {
+                        <option value="@cat.Code" selected>@cat.Label (@cat.Code)</option>
+                    }
+                    else
+                    {
+                        <option value="@cat.Code">@cat.Label (@cat.Code)</option>
+                    }
+                }
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label for="filterKeyword" class="form-label small fw-semibold text-secondary mb-1">Tìm theo câu hỏi, câu trả lời hoặc từ khóa</label>
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-secondary"></i></span>
+                <input id="filterKeyword" type="text" name="keyword" value="@Model.Keyword" class="form-control"
+                       placeholder="VD: tiền cọc, CCCD, trả trễ, 24 giờ, mũ bảo hiểm..." />
+            </div>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-mr-primary btn-sm flex-grow-1">
+                <i class="bi bi-funnel me-1"></i>Lọc dữ liệu
+            </button>
+            @if (!string.IsNullOrWhiteSpace(Model.Category) || !string.IsNullOrWhiteSpace(Model.Keyword))
+            {
+                <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Đặt lại</a>
+            }
+        </div>
+    </form>
+</div>
+
+<!-- Danh sách câu hỏi FAQ -->
+<div class="mr-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-secondary text-uppercase">
+                <tr>
+                    <th class="ps-3" style="width: 80px;">Thứ tự</th>
+                    <th style="width: 215px;">Nhóm chủ đề</th>
+                    <th>Câu hỏi & Đáp án chuẩn</th>
+                    <th style="width: 145px;">Cập nhật</th>
+                    <th style="width: 155px;">Trạng thái</th>
+                    <th class="text-end pe-3" style="width: 140px;">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="text-secondary mb-2">
+                                <i class="bi bi-chat-square-quote fs-2 d-block mb-2 text-primary opacity-75"></i>
+                                Không tìm thấy mục hỏi đáp chính sách nào khớp bộ lọc hiện tại.
+                            </div>
+                            <div class="d-inline-flex gap-2">
+                                @if (!string.IsNullOrWhiteSpace(Model.Category) || !string.IsNullOrWhiteSpace(Model.Keyword))
+                                {
+                                    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Xem toàn bộ danh sách</a>
+                                }
+                                <a asp-action="Create" class="btn btn-mr-primary btn-sm">
+                                    <i class="bi bi-plus-lg me-1"></i>Thêm câu hỏi đầu tiên
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.Items)
+                    {
+                        var catInfo = PolicyFaqCategories.GetInfo(item.Category);
+                        <tr>
+                            <td class="ps-3">
+                                <span class="badge bg-light text-secondary border fw-semibold">#@item.DisplayOrder</span>
+                            </td>
+                            <td>
+                                <span class="mr-badge @catInfo.BadgeCss">
+                                    <i class="bi @catInfo.IconCss"></i>@catInfo.Label
+                                </span>
+                                <div class="text-secondary mt-1" style="font-size: 0.72rem;">Mã: <code>@item.Category</code></div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark mb-1">@item.Question</div>
+                                <div class="small text-secondary" style="white-space: pre-line;">@item.Answer</div>
+                                @if (!string.IsNullOrWhiteSpace(item.Keywords))
+                                {
+                                    <div class="mt-2 d-flex flex-wrap align-items-center gap-1">
+                                        <span class="small text-secondary me-1"><i class="bi bi-key me-1"></i>Từ khóa Fallback:</span>
+                                        @foreach (var kw in item.Keywords.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                                        {
+                                            <span class="badge rounded-pill bg-light text-secondary border fw-normal">@kw</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="small text-secondary">
+                                @item.UpdatedAt.ToString("HH:mm")<br />
+                                @item.UpdatedAt.ToString("dd/MM/yyyy")
+                            </td>
+                            <td>
+                                <form asp-action="Toggle" asp-route-id="@item.Id" method="post" class="d-inline">
+                                    <input type="hidden" name="category" value="@Model.Category" />
+                                    <input type="hidden" name="keyword" value="@Model.Keyword" />
+                                    @if (item.IsActive)
+                                    {
+                                        <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent" title="Nhấn để tạm ẩn câu hỏi này">
+                                            <span class="mr-badge mr-badge-inprogress">
+                                                <i class="bi bi-toggle-on fs-6"></i>Đang bật
+                                            </span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="submit" class="btn btn-sm p-0 border-0 bg-transparent" title="Nhấn để kích hoạt lại câu hỏi này">
+                                            <span class="mr-badge mr-badge-completed">
+                                                <i class="bi bi-toggle-off fs-6"></i>Tạm ẩn
+                                            </span>
+                                        </button>
+                                    }
+                                </form>
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex gap-1">
+                                    <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-pencil-square me-1"></i>Sửa
+                                    </a>
+                                    <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                          onsubmit="return confirm('Xác nhận xóa vĩnh viễn câu hỏi chính sách này khỏi kho dữ liệu Chatbot?');">
+                                        <input type="hidden" name="category" value="@Model.Category" />
+                                        <input type="hidden" name="keyword" value="@Model.Keyword" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa câu hỏi">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

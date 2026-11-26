@@ -1,47 +1,138 @@
 # MotoRent – Ứng dụng Web Cho Thuê Xe Máy Trực Tuyến Tích Hợp Chatbot Hỗ Trợ Khách Hàng
 
-> **Đồ án / Khóa luận tốt nghiệp Công nghệ Phần mềm** — Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU)  
-> **Sinh viên thực hiện:** Nông Văn Nguyên (`DTC235180138` – Lớp `KTPM-K22B`)  
-> **Giảng viên hướng dẫn:** PGS.TS Nguyễn Văn Núi  
-> **Thời gian thực hiện:** 10 tuần (`12/11/2026 – 21/01/2027`)
+> **Đồ án / Khóa luận Tốt nghiệp Đại học ngành Công nghệ Thông tin** — Trường Đại học Công nghệ Thông tin và Truyền thông – Đại học Thái Nguyên (ICTU)\
+> **Sinh viên thực hiện:** Nông Văn Nguyên (`DTC235180138` – Lớp `KTPM-K22B`)\
+> **Giảng viên hướng dẫn:** PGS.TS Nguyễn Văn Núi – Bộ môn Công nghệ Phần mềm, Khoa CNTT\
+> **Thời gian thực hiện:** 10 tuần (`12/11/2026 – 21/01/2027`) · **Trạng thái:** Đang xác minh nghiệm thu giai đoạn 7–8 (cập nhật 27/11/2026)
 
 ---
 
-## 1. Giới thiệu Dự án & Điểm Nhấn Thiết Kế
+## 1. Tổng quan Dự án & Tính năng Nổi bật
 
-**MotoRent** là ứng dụng web quản lý và đặt thuê xe máy trực tuyến cho **một cửa hàng**, số hóa khép kín quy trình *Tra cứu xe trống – Đặt thuê – Xác nhận chống trùng lịch đồng thời – Giao/Trả xe – Quyết toán 5 khoản tiền – Thống kê Thực thu*, tích hợp **Trợ lý Chatbot AI** tư vấn chính sách & chọn xe dựa trên dữ liệu thực tế của cửa hàng.
+**MotoRent** là hệ thống web quản lý và đặt thuê xe máy trực tuyến phục vụ mô hình **một cửa hàng cho thuê xe máy**, số hóa khép kín toàn bộ quy trình *Tra cứu xe trống – Đặt thuê AJAX – Xác nhận chống trùng lịch đồng thời – Giao/Trả xe tại quầy – Quyết toán cấn trừ cọc – Thống kê Thực thu*, đồng thời tích hợp **Trợ lý Chatbot AI (`gemini-3.5-flash-lite`)** tư vấn chính sách & chọn xe dựa trên dữ liệu thực tế trong cơ sở dữ liệu.
 
-### Công nghệ & Quyết định Kỹ thuật Cốt lõi
-- **Nền tảng:** ASP.NET Core 10 MVC (`C#`, `.NET SDK 10.0.401`), kiến trúc phân tầng `Controller -> Service Layer -> EF Core DbContext`, thống nhất giờ Việt Nam **`UTC+7`** (`VietnamTime.Now`).
-- **Cơ sở dữ liệu:** SQL Server (`SQLEXPRESS01` / `LocalDB`), chống trùng lịch đồng thời 2 lớp (`Serializable Transaction` + khóa dòng / `RowVersion` trên `Vehicle` có bắt cả SQL Deadlock `1205` + SQL Trigger `TRG_RentalOrders_PreventOverlap`).
-- **Nghiệp vụ chặt chẽ:** Tính ngày thuê bằng số phút nguyên `(totalMinutes + 1439) / 1440`; tách bạch khách tự hủy ngay đơn `Pending` và gửi `CancelRequest` cho đơn `Confirmed`; xử lý đơn quá hạn nhận (`ExpiredPending` & `No-show`); hạch toán nhất quán tiền cọc thực hoàn (`DepositRefund`) và cấn trừ cọc (`DepositOffset`).
-- **Giao diện Offline-ready:** Bootstrap 5.3, Bootstrap Icons và font `Be Vietnam Pro` nhúng cục bộ 100% trong `wwwroot/` (không phụ thuộc CDN ngoài).
-- **Chatbot AI:** Google Gemini API (`gemini-3.5-flash-lite` qua `ILlmClient`, Timeout 10s, trả lời văn bản thuần sạch sẽ, tự động chuyển sang chế độ dự phòng FAQ nội bộ khi mất mạng/hết quota).
+### Điểm nhấn Kỹ thuật & Nghiệp vụ Cốt lõi
+- **Kiến trúc ASP.NET Core 10 MVC phân tầng sạch (`Service Layer`):** Tách biệt hoàn toàn `Thin Controllers` – `Business Services` – `EF Core 10 DbContext` – `ViewModels`; chuẩn hóa toàn hệ thống theo múi giờ Việt Nam **`UTC+7`** (`VietnamTime.Now`).
+- **Chống trùng lịch đồng thời 2 lớp (Zero Double-Booking):** Kết hợp giao dịch mức cô lập `IsolationLevel.Serializable` + khóa dòng `UPDLOCK, ROWLOCK` & `RowVersion` trên thực thể `Vehicle` (bắt đồng nhất `DbUpdateConcurrencyException` và SQL Deadlock `1205`) cùng chốt chặn tầng CSDL bằng Trigger [`TRG_RentalOrders_PreventOverlap`](scripts/schema-and-seed.sql).
+- **Toán học thời gian & Nghiệp vụ thuê xe chặt chẽ (`BR-01` → `BR-23`):**
+  - Tính ngày thuê bằng phép chia **số phút nguyên** `(totalMinutes + 1439) / 1440` (triệt tiêu sai số dấu phẩy động ở biên tròn 24h/48h) và kiểm tra giao khoảng nửa mở `[Start, End)` cho phép nối lịch sát giờ (`10:00 -> 10:00`).
+  - Tách bạch **2 luồng hủy miễn phí (0đ)** trước khi nhận xe: khách tự hủy ngay đơn `Pending` (`CustomerSelfCancelled`) hoặc gửi `CancelRequest` cho đơn `Confirmed`; tự động đóng đơn `Pending` quá giờ (`ExpiredPending`) và hỗ trợ Admin hủy đơn khách không đến nhận (`No-show`) sau 2 giờ để giải phóng lịch xe.
+  - Che biển số xe công khai giữ nguyên dấu chấm (`20B1-123.45` $\rightarrow$ `20B1-***.45`) và chỉ mở đầy đủ cho Admin hoặc chủ đơn đã được xác nhận.
+- **Hạch toán minh bạch 5 khoản tiền & Cấn trừ cọc (`DepositOffset`):** Tách bạch tuyệt đối giữa **Số dư cọc giữ hộ (`DepositHeld`)** và **Doanh thu thực thu (`NetRevenue`)** ngay cả khi khách chọn khấu trừ tiền thuê + phí trả trễ/hư hỏng trực tiếp vào tiền cọc lúc trả xe.
+- **Tài nguyên giao diện cục bộ:** Bootstrap 5.3, Bootstrap Icons và phông chữ tiếng Việt `Be Vietnam Pro` được nhúng trong `wwwroot/`. Kiểm tra giao diện khi mất mạng, trên mobile và đánh giá WCAG vẫn cần được ghi nhận trong nghiệm thu hệ thống.
+- **Chatbot AI RAG nhẹ & Chế độ Dự phòng (`Graceful Degradation / Fallback`):** Kết hợp dữ liệu thực từ bảng `PolicyFaqs` + danh mục xe `Available` với Google Gemini REST API (`Timeout = 10s`, xuất văn bản thuần không lộ ký tự Markdown `**`); khi mất mạng hoặc hết quota, tự động chuyển sang tra cứu từ khóa FAQ nội bộ để hỗ trợ tư vấn khi dịch vụ AI không khả dụng.
 
 ---
 
-## 2. Thiết kế Mockup Figma (PI 2.3 – Đã hoàn thành Tuần 3)
+## 2. Cấu trúc Thư mục Dự án
 
-- **File Figma trực tuyến:** https://www.figma.com/design/iLc45YxPtqc8qCMpRASNxB
-- **Ảnh chụp màn hình xuất sẵn từ Figma (`docs/mockups/`):**
-  - [01-tra-cuu-va-lich-xe.png](docs/mockups/01-tra-cuu-va-lich-xe.png) — Tra cứu xe trống & Lịch mini 14 ngày (`M02`, `M03`)
+```text
+Demo-ThueXeMayTrucTuyen/
+├── PRD.md                                     # Tài liệu đặc tả yêu cầu sản phẩm gốc
+├── docs/                                      # Trọn bộ 10 tài liệu thiết kế, kiểm thử, vận hành & Báo cáo 4 chương
+│   ├── mockups/                               # 04 ảnh PNG độ phân giải cao xuất từ hồ sơ Figma
+│   └── 10-Bao-Cao-Do-An-4-Chuong.md           # Bản thảo Báo cáo Đồ án 4 chương, đang bổ sung minh chứng
+├── scripts/
+│   └── schema-and-seed.sql                    # Script SQL tạo cấu trúc, chỉ mục và Trigger; dữ liệu mẫu qua DbInitializer
+├── src/
+│   └── MotoRent.Web/                          # Ứng dụng chính ASP.NET Core 10 MVC
+│       ├── Areas/Admin/                       # Khu vực Quản trị (Dashboard, VehicleTypes, Vehicles, Orders, Reports, PolicyFaqs)
+│       ├── Controllers/                       # Khu vực Khách hàng (Home, Account, Vehicles, Booking, MyOrders, Chat, Error)
+│       ├── Data/                              # MotoRentDbContext, Migrations (+ SQL Trigger) & Seed/DbInitializer
+│       ├── Helpers/                           # VietnamTime, RentalPriceCalculator, LicensePlateMasker
+│       ├── Models/                            # 10 Entities, 10 Enums & Options (RentalPolicyOptions, GeminiOptions)
+│       ├── Services/                          # Interfaces & Implementations (Auth, Vehicle, Booking, Payment, Report, Chatbot, Gemini)
+│       ├── ViewModels/                        # Các lớp ViewModel tách biệt theo từng phân hệ
+│       ├── Views/                             # Razor Views tiếng Việt + _Layout.cshtml + _ChatWidget.cshtml
+│       └── wwwroot/                           # Tài nguyên tĩnh cục bộ (Bootstrap 5.3, Icons, Fonts, Uploads, JS)
+└── tests/
+    └── MotoRent.Tests/                        # Bộ kiểm thử tự động xUnit & ConcurrencyConfirmTests đa luồng trên SQL Server
+```
+
+---
+
+## 3. Hướng dẫn Cài đặt & Khởi chạy Nhanh (Quick Start)
+
+### Yêu cầu môi trường
+- **.NET SDK 10.0** (`10.0.401` trở lên) trên Windows 10/11.
+- **Microsoft SQL Server** (`.\SQLEXPRESS01`, bản mặc định `.` hoặc `(localdb)\MSSQLLocalDB`).
+
+### Bước 1: Kiểm tra chuỗi kết nối & Cấu hình khóa Gemini API (Tùy chọn)
+1. Kiểm tra `ConnectionStrings:DefaultConnection` trong [`src/MotoRent.Web/appsettings.json`](src/MotoRent.Web/appsettings.json) khớp với tên SQL Server trên máy (mặc định `Server=.\SQLEXPRESS01;Database=MotoRentDb;Trusted_Connection=True;TrustServerCertificate=True`).
+2. Cấu hình khóa API Google Gemini ở phía máy chủ bằng `User Secrets` *(nếu bỏ qua bước này, hệ thống vẫn chạy đầy đủ và Chatbot hoạt động ở chế độ Dự phòng FAQ nội bộ)*:
+   ```powershell
+   dotnet user-secrets set "Gemini:ApiKey" "<NHAP_GEMINI_API_KEY_CUA_BAN>" --project src/MotoRent.Web
+   ```
+
+### Bước 2: Khởi tạo Cơ sở dữ liệu & Chạy ứng dụng
+```powershell
+dotnet ef database update --project src/MotoRent.Web
+dotnet run --project src/MotoRent.Web
+```
+- **Cài đặt cấu trúc bằng SQL Script:** Tạo/chọn CSDL đích trong SSMS rồi chạy [`scripts/schema-and-seed.sql`](scripts/schema-and-seed.sql). Sau đó chạy ứng dụng để `DbInitializer` nạp dữ liệu mẫu; script không tự nạp 60 đơn thuê.
+- Khi khởi tạo CSDL demo mới, `DbInitializer` nạp bộ dữ liệu mẫu **theo ngày tương đối (`VietnamTime.Today ± n`)**: **01 Admin + 30 Khách hàng, 04 Loại xe + 20 Xe máy, 60 Đơn thuê đủ 6 trạng thái (kèm sẵn cặp đơn chồng lịch, đơn `No-show` quá hẹn trên 2 giờ, đơn đang thuê trả trễ trên 4 giờ) và 20 cặp FAQ**.
+
+---
+
+## 4. Lệnh Chạy Kiểm thử Tự động & Kiểm thử Đồng thời (`xUnit`)
+
+Chạy bộ kiểm thử tự động trong Solution (bao gồm test dùng SQL Server thật; không thay thế toàn bộ 30 kịch bản UI và 20 câu Gemini):
+```powershell
+dotnet test MotoRent.sln
+```
+
+Chạy riêng bài kiểm thử chịu tải **xác nhận đồng thời đa luồng (`ConcurrencyConfirmTests` – 5 luồng song song trên SQL Server thật)** để kiểm chứng cơ chế chống trùng lịch `BR-09`:
+```powershell
+dotnet test tests/MotoRent.Tests --filter "FullyQualifiedName~ConcurrencyConfirmTests"
+```
+
+---
+
+Xem trạng thái xác minh tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS LAN, kiểm tra điện thoại và đánh giá Gemini trực tuyến chưa được nghiệm thu đầy đủ.
+
+**Kết quả tiếp nhận ngày 27/11/2026:** Build đạt; **28/28 test tự động** và **21 kiểm tra HTTP bản Release** đạt. Minh chứng: [bản ghi xác minh](docs/verification/2026-11-27.json). Gói Release hiện có tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
+
+```powershell
+dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o publish/MotoRent
+pwsh -File scripts/smoke-release.ps1
+```
+
+Script smoke dùng PowerShell 7 và `sqlcmd`, tạo CSDL thử nghiệm `MotoRent_Smoke_<GUID>` rồi dọn khi kết thúc; cần quyền tạo/xóa CSDL trên `.\SQLEXPRESS01`. Script cố ý kiểm tra FAQ fallback bằng endpoint AI cục bộ không khả dụng, không gọi Gemini thật.
+
+## 5. Bảng Tài khoản Mẫu Dùng Thử Ngay (Seed Accounts)
+
+| Vai trò | Email đăng nhập | Mật khẩu | Kịch bản kiểm thử / Trình diễn gợi ý |
+| --- | --- | --- | --- |
+| **Quản trị viên (`Admin`)** | `admin@motorent.vn` | `Admin@123` | Toàn quyền quản trị xe, xác nhận chống trùng lịch, hủy `No-show`, giao/trả xe, cấn trừ `DepositOffset`, xem thống kê Thực thu & quản trị FAQ |
+| **Khách hàng 1 (`Customer`)** | `nguyenvana@gmail.com` | `Khach@123` | Xem huy hiệu thông báo *Đơn của tôi*, đặt xe AJAX, tự hủy ngay đơn `Pending`, gửi yêu cầu hủy đơn `Confirmed` |
+| **Khách hàng 2 (`Customer`)** | `tranthib@gmail.com` | `Khach@123` | Có sẵn đơn `Pending` chồng khung giờ với Khách hàng 1 để trình diễn chặn xác nhận trùng lịch và đơn `InProgress` trả trễ |
+| **Khách hàng 3 – 30** | `khach03@motorent.vn` → `khach30@motorent.vn` | `Khach@123` | Bộ tài khoản khách hàng phân tải cho 60 đơn thuê lịch sử và hiện tại |
+
+---
+
+## 6. Thiết kế Giao diện Figma (`PI 2.3`)
+
+- **Hồ sơ thiết kế Figma trực tuyến:** https://www.figma.com/design/iLc45YxPtqc8qCMpRASNxB
+- **Bộ 04 ảnh Mockup xuất sẵn trong dự án (`docs/mockups/`):**
+  - [01-tra-cuu-va-lich-xe.png](docs/mockups/01-tra-cuu-va-lich-xe.png) — Tra cứu xe trống & Thanh lịch mini 14 ngày (`M02`, `M03`)
   - [02-dat-thue-va-don-cua-toi.png](docs/mockups/02-dat-thue-va-don-cua-toi.png) — Đặt thuê kiểm tra AJAX, tính giá 24h & Đơn của tôi tách 2 luồng hủy (`M05`, `M06`, `M07`)
-  - [03-quan-tri-xe-don-va-quyet-toan.png](docs/mockups/03-quan-tri-xe-don-va-quyet-toan.png) — Quản trị xe/đơn, xử lý No-show & Quyết toán cấn trừ cọc (`A01`, `A03`, `A05`)
+  - [03-quan-tri-xe-don-va-quyet-toan.png](docs/mockups/03-quan-tri-xe-don-va-quyet-toan.png) — Quản trị đội xe/đơn, xử lý `No-show` & Quyết toán cấn trừ cọc (`A01`, `A03`, `A05`)
   - [04-chatbot-ai-va-mobile.png](docs/mockups/04-chatbot-ai-va-mobile.png) — Chatbot AI (Online, Chặn vượt quyền, Fallback Offline) & Mobile `390px` (`UC06`)
 
 ---
 
-## 3. Danh mục Trọn bộ 9 Tài liệu Dự án Đã Đồng Bộ (`v1.2`)
+## 7. Danh mục Trọn bộ Hồ sơ Tài liệu Kỹ thuật & Báo cáo Đồ án
 
-| STT | Tài liệu | Nội dung trọng tâm | Ánh xạ Báo cáo Đồ án |
+| Mã số | Tài liệu | Nội dung trọng tâm | Ánh xạ Chuẩn đầu ra & Báo cáo |
 | :---: | --- | --- | --- |
-| **00** | [PRD.md](PRD.md) | Tài liệu yêu cầu sản phẩm gốc (Product Requirements Document) | Đề cương & Tổng quan |
-| **01** | [01-Quy-Trinh-Nghiep-Vu-Va-Quy-Tac.md](docs/01-Quy-Trinh-Nghiep-Vu-Va-Quy-Tac.md) | Đề xuất chuẩn hóa (chờ GVHD xác nhận); 3 sơ đồ BPMN; Vòng đời 6 trạng thái + `No-show`/`Expired`; `BR-01`..`BR-23` | **Chương 2** (PI 1.1, PI 1.2) |
-| **02** | [02-Dac-Ta-Use-Case-Va-Yeu-Cau.md](docs/02-Dac-Ta-Use-Case-Va-Yeu-Cau.md) | Sơ đồ Use Case; Đặc tả chi tiết đủ 6 Use Case (`UC01`–`UC06`); Ma trận truy vết đầy đủ `FR-01..36` & `NFR-01..14` | **Chương 2** (PI 1.2, PI 1.3) |
-| **03** | [03-Thiet-Ke-Co-So-Du-Lieu.md](docs/03-Thiet-Ke-Co-So-Du-Lieu.md) | ERD 10 bảng; Bảng Từ điển dữ liệu đầy đủ cả 10 thực thể; Hạch toán `DepositOffset`; Khóa đồng thời & Deadlock `1205` | **Chương 3** (PI 2.1, PI 3.1) |
-| **04** | [04-Thiet-Ke-Kien-Truc-Va-Chatbot.md](docs/04-Thiet-Ke-Kien-Truc-Va-Chatbot.md) | Kiến trúc MVC phân tầng; Class Diagram; Sequence Diagrams; Offline `wwwroot`; Thiết kế Chatbot `gemini-3.5-flash-lite` | **Chương 1 & 3** (PI 2.2, PI 3.2, PI 3.4) |
-| **05** | [05-Thiet-Ke-Giao-Dien-UI-UX.md](docs/05-Thiet-Ke-Giao-Dien-UI-UX.md) | Link Figma & 4 ảnh Mockup; Site Map `M01..M08` / `A01..A07`; Design System WCAG; Đủ 11 tiêu chuẩn UI/UX | **Chương 3** (PI 2.3) |
-| **06** | [06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md) | **30 ca kiểm thử chi tiết** (`TC-01..30`); **20 câu hỏi kiểm thử Chatbot** (`CHAT-01..20`); Seed Data ngày tương đối | **Chương 4** (PI 4.2) |
-| **07** | [07-Ke-Hoach-Trien-Khai-Chi-Tiet.md](docs/07-Ke-Hoach-Trien-Khai-Chi-Tiet.md) | **Kế hoạch triển khai chi tiết 8 Giai đoạn (`G1` → `G8`)** cấp độ File/Task/CLI/Test Gate + Kế hoạch cắt giảm P2 an toàn | **Lộ trình thi công toàn dự án** |
-| **08** | [08-Dac-Ta-Endpoints-AJAX-Va-API.md](docs/08-Dac-Ta-Endpoints-AJAX-Va-API.md) | Đặc tả JSON Schema cho 3 Internal AJAX APIs, Bảng 34 MVC Routes/Actions (Khách & Admin) & Gemini REST API Contract | **Chương 3** (PI 2.2, PI 3.2) |
-| **09** | [09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) | Hướng dẫn cài đặt Dev & IIS LAN, xuất Script SQL, lệnh Backup/Restore `.bak`, HDSD & Danh sách tài khoản thử | **Chương 4 & Phụ lục** (PI 4.1) |
+| **00** | [PRD.md](PRD.md) | Tài liệu yêu cầu sản phẩm gốc (Product Requirements Document) | Đề cương & Phạm vi tổng thể |
+| **01** | [01-Quy-Trinh-Nghiep-Vu-Va-Quy-Tac.md](docs/01-Quy-Trinh-Nghiep-Vu-Va-Quy-Tac.md) | Chuẩn hóa nghiệp vụ; 3 sơ đồ BPMN; Vòng đời 6 trạng thái + `No-show`/`Expired`; `BR-01`..`BR-23` | **Chương 2** (`CLO 1` – `PI 1.1, 1.2`) |
+| **02** | [02-Dac-Ta-Use-Case-Va-Yeu-Cau.md](docs/02-Dac-Ta-Use-Case-Va-Yeu-Cau.md) | Sơ đồ Use Case; Đặc tả chi tiết 6 Use Case (`UC01`–`UC06`); Ma trận truy vết `FR-01..36` & `NFR-01..14` | **Chương 2** (`CLO 1` – `PI 1.2, 1.3`) |
+| **03** | [03-Thiet-Ke-Co-So-Du-Lieu.md](docs/03-Thiet-Ke-Co-So-Du-Lieu.md) | Sơ đồ ERD & Từ điển dữ liệu 10 bảng; 7 Composite Indexes; Hạch toán `DepositOffset` & Khóa đồng thời | **Chương 3** (`CLO 2, 3` – `PI 2.1, 3.1`) |
+| **04** | [04-Thiet-Ke-Kien-Truc-Va-Chatbot.md](docs/04-Thiet-Ke-Kien-Truc-Va-Chatbot.md) | Kiến trúc Layered MVC; Class Diagram; Sequence Diagrams; Thiết kế Chatbot `gemini-3.5-flash-lite` | **Chương 1 & 3** (`PI 2.2, 3.2, 3.4`) |
+| **05** | [05-Thiet-Ke-Giao-Dien-UI-UX.md](docs/05-Thiet-Ke-Giao-Dien-UI-UX.md) | Link Figma & 4 ảnh Mockup; Site Map `M01..M08` / `A01..A07`; Design System WCAG AA & 11 tiêu chuẩn UX | **Chương 3** (`CLO 2` – `PI 2.3`) |
+| **06** | [06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md) | Ánh xạ `xUnit`, trạng thái 30 ca hệ thống & 20 câu Chatbot; đặc tả seed ngày tương đối | **Chương 4** (`CLO 4` – `PI 4.2`) |
+| **07** | [07-Ke-Hoach-Trien-Khai-Chi-Tiet.md](docs/07-Ke-Hoach-Trien-Khai-Chi-Tiet.md) | Lộ trình 8 giai đoạn; giai đoạn 7–8 đang xác minh & kịch bản demo 15 phút | Quản lý tiến độ toàn dự án |
+| **08** | [08-Dac-Ta-Endpoints-AJAX-Va-API.md](docs/08-Dac-Ta-Endpoints-AJAX-Va-API.md) | Đặc tả JSON Schema cho 3 Internal AJAX APIs, 34 MVC Routes/Actions & Hợp đồng Gemini REST API | **Chương 3** (`PI 2.2, 3.2`) |
+| **09** | [09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) | Hướng dẫn cài đặt Dev, triển khai IIS mạng LAN, lệnh Backup/Restore `.bak` & Hướng dẫn sử dụng | **Chương 4 & Phụ lục** (`PI 4.1`) |
+| **10** | [**10-Bao-Cao-Do-An-4-Chuong.md**](docs/10-Bao-Cao-Do-An-4-Chuong.md) | **Bản thảo Báo cáo Đồ án 4 chương, chờ bổ sung minh chứng nghiệm thu** | **Quyển Báo cáo Tổng hợp** |

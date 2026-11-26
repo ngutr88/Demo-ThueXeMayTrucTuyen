@@ -42,7 +42,7 @@
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole(nameof(UserRole.Customer)))
                         {
                             <li class="nav-item">
-                                <a class="nav-link fw-semibold text-primary d-inline-flex align-items-center" href="/MyOrders">
+                                <a class="nav-link fw-semibold text-primary d-inline-flex align-items-center" asp-area="" asp-controller="MyOrders" asp-action="Index">
                                     <span>Đơn của tôi</span>
                                     @await Component.InvokeAsync("UnreadOrderBadge")
                                 </a>
@@ -127,8 +127,11 @@
         </div>
     </footer>
 
+    <partial name="_ChatWidget" />
+
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/chatbot.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

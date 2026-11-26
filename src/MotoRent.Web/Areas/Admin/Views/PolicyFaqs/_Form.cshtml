@@ -1,0 +1,54 @@
+@model PolicyFaqFormVm
+
+<div class="row g-3 mb-3">
+    <div class="col-md-8">
+        <label asp-for="Category" class="form-label fw-semibold">Nhóm chủ đề chính sách <span class="text-danger">*</span></label>
+        <select asp-for="Category" class="form-select">
+            @foreach (var cat in PolicyFaqCategories.All)
+            {
+                <option value="@cat.Code">@cat.Label (@cat.Code)</option>
+            }
+        </select>
+        <span asp-validation-for="Category" class="text-danger small"></span>
+    </div>
+
+    <div class="col-md-4">
+        <label asp-for="DisplayOrder" class="form-label fw-semibold">Thứ tự ưu tiên hiển thị</label>
+        <input asp-for="DisplayOrder" type="number" min="0" max="9999" class="form-control" />
+        <span asp-validation-for="DisplayOrder" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Question" class="form-label fw-semibold">Câu hỏi thường gặp <span class="text-danger">*</span></label>
+    <input asp-for="Question" class="form-control" maxlength="300"
+           placeholder="VD: Thuê xe máy tại MotoRent cần chuẩn bị những giấy tờ gì?" />
+    <span asp-validation-for="Question" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Answer" class="form-label fw-semibold">Nội dung câu trả lời chuẩn (Văn bản thuần) <span class="text-danger">*</span></label>
+    <textarea asp-for="Answer" rows="5" class="form-control" maxlength="1500"
+              placeholder="Nhập câu trả lời chính xác, rõ ràng bằng văn bản thuần (không dùng ký tự Markdown **, ##)..."></textarea>
+    <div class="form-text">
+        Trợ lý AI sẽ trích xuất trực tiếp nội dung này để trả lời khách hàng và làm dữ liệu dự phòng khi mất kết nối mạng.
+    </div>
+    <span asp-validation-for="Answer" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Keywords" class="form-label fw-semibold">Từ khóa dò nhanh cho chế độ Dự phòng (Fallback)</label>
+    <input asp-for="Keywords" class="form-control" maxlength="300"
+           placeholder="Phân cách bằng dấu phẩy, VD: cccd, căn cước, gplx, bằng lái, hộ chiếu, giấy tờ" />
+    <div class="form-text">
+        Giúp hệ thống tự động bắt đúng câu hỏi tiếng Việt có dấu / không dấu ngay cả khi dịch vụ AI tạm ngừng hoạt động (NFR-08).
+    </div>
+    <span asp-validation-for="Keywords" class="text-danger small"></span>
+</div>
+
+<div class="form-check form-switch mb-4">
+    <input asp-for="IsActive" class="form-check-input" role="switch" />
+    <label asp-for="IsActive" class="form-check-label fw-medium">
+        Kích hoạt đưa vào ngữ cảnh Trợ lý Chatbot AI và hiển thị trên trang Chính sách thuê xe
+    </label>
+</div>

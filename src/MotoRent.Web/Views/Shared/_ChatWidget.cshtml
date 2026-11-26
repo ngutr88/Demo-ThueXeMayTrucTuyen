@@ -1,0 +1,213 @@
+@using Microsoft.Extensions.Options
+@using MotoRent.Web.Models.Options
+@inject IOptions<RentalPolicyOptions> PolicyOpts
+@inject IOptions<GeminiOptions> GeminiOpts
+@{
+    var policy = PolicyOpts.Value;
+    var maxQuestionLen = GeminiOpts.Value.MaxQuestionLength > 0 ? GeminiOpts.Value.MaxQuestionLength : 500;
+}
+
+<style>
+    .mr-chat-toggle-btn {
+        height: 48px;
+        min-width: 48px;
+        padding: 0 1.15rem;
+        border-radius: 999px;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    @@media (max-width: 767.98px) {
+        .mr-chat-toggle-btn {
+            width: 48px;
+            height: 48px;
+            padding: 0;
+        }
+    }
+
+    .mr-chat-panel {
+        width: 380px;
+        max-width: calc(100vw - 1.5rem);
+        height: 530px;
+        max-height: calc(100vh - 7rem);
+        background-color: #FFFFFF;
+        border: 1px solid var(--mr-border);
+        border-radius: 16px;
+        box-shadow: 0 16px 38px rgba(15, 23, 42, 0.22);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    @@media (max-width: 767.98px) {
+        .mr-chat-panel {
+            width: calc(100vw - 1.5rem);
+            max-height: calc(100vh - 8.25rem);
+        }
+    }
+
+    .mr-chat-header {
+        background: linear-gradient(135deg, #1E40AF 0%, #1E3A8A 100%);
+        color: #FFFFFF;
+        padding: 0.8rem 1rem;
+    }
+
+    .mr-chat-messages {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        padding: 0.85rem;
+        background-color: #F8FAFC;
+        display: flex;
+        flex-direction: column;
+        gap: 0.65rem;
+    }
+
+    .mr-chat-bubble {
+        max-width: 88%;
+        padding: 0.6rem 0.8rem;
+        border-radius: 12px;
+        font-size: 0.875rem;
+        line-height: 1.48;
+        word-wrap: break-word;
+    }
+
+    .mr-chat-bubble-bot {
+        align-self: flex-start;
+        background-color: #FFFFFF;
+        color: #0F172A;
+        border: 1px solid #CBD5E1;
+        border-bottom-left-radius: 4px;
+    }
+
+    .mr-chat-bubble-user {
+        align-self: flex-end;
+        background-color: #1E40AF;
+        color: #FFFFFF;
+        border-bottom-right-radius: 4px;
+    }
+
+    .mr-chat-fallback-box {
+        align-self: stretch;
+        background-color: #FEF3C7;
+        color: #92400E;
+        border: 1px solid #FDE68A;
+        border-radius: 12px;
+        padding: 0.7rem 0.8rem;
+        font-size: 0.84rem;
+        line-height: 1.45;
+    }
+
+    .mr-chat-fallback-card {
+        background-color: #FFFBEB;
+        border: 1px solid #FDE68A;
+        border-radius: 8px;
+        padding: 0.5rem 0.65rem;
+        margin-top: 0.45rem;
+        color: #78350F;
+    }
+
+    .mr-chat-chip {
+        font-size: 0.76rem;
+        border-radius: 999px;
+        padding: 0.25rem 0.65rem;
+        background-color: #EFF6FF;
+        color: #1E40AF;
+        border: 1px solid #BFDBFE;
+        font-weight: 500;
+        transition: background-color 0.15s ease;
+    }
+
+    .mr-chat-chip:hover:not(:disabled) {
+        background-color: #DBEAFE;
+        color: #1E3A8A;
+    }
+
+    .mr-chat-chip:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="mr-chat-fab"
+     id="mrChatWidget"
+     data-ask-url="@Url.Action("Ask", "Chat", new { area = "" })"
+     data-max-length="@maxQuestionLen">
+
+    <!-- Khung hội thoại Chatbot (z-index: 1030 kế thừa từ .mr-chat-fab, nằm dưới Bootstrap Modal 1050) -->
+    <section id="mrChatPanel"
+             class="mr-chat-panel d-none mb-2"
+             aria-label="Trợ lý tư vấn thuê xe MotoRent">
+        <div class="mr-chat-header d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white text-primary"
+                      style="width: 34px; height: 34px;">
+                    <i class="bi bi-robot fs-5"></i>
+                </span>
+                <div>
+                    <div class="fw-bold small lh-sm">Trợ lý Tư vấn @policy.StoreName</div>
+                    <div style="font-size: 0.73rem; opacity: 0.9;">
+                        Hỗ trợ chính sách &amp; gợi ý xe • @($"{policy.OpenHour:00}:00–{policy.CloseHour:00}:00")
+                    </div>
+                </div>
+            </div>
+            <button type="button"
+                    id="mrChatCloseBtn"
+                    class="btn btn-sm text-white p-1 border-0"
+                    aria-label="Thu gọn cửa sổ chat"
+                    title="Thu gọn">
+                <i class="bi bi-dash-lg fs-5"></i>
+            </button>
+        </div>
+
+        <div id="mrChatMessages" class="mr-chat-messages" role="log" aria-live="polite">
+            <div class="mr-chat-bubble mr-chat-bubble-bot">
+                Xin chào! Mình là Trợ lý tư vấn của @policy.StoreName. Mình có thể giải đáp nhanh về giấy tờ, tiền cọc, cách tính ngày 24 giờ và gợi ý mẫu xe sẵn sàng theo ngân sách của bạn.
+            </div>
+        </div>
+
+        <!-- 4 Nút gợi ý hỏi nhanh -->
+        <div class="px-2 py-2 bg-white border-top d-flex flex-wrap gap-1" id="mrChatQuickPrompts">
+            <button type="button" class="mr-chat-chip" data-chat-prompt="Cần giấy tờ gì?">Cần giấy tờ gì?</button>
+            <button type="button" class="mr-chat-chip" data-chat-prompt="Tiền cọc bao nhiêu?">Tiền cọc bao nhiêu?</button>
+            <button type="button" class="mr-chat-chip" data-chat-prompt="Tính ngày thuê thế nào?">Tính ngày thuê thế nào?</button>
+            <button type="button" class="mr-chat-chip" data-chat-prompt="Tư vấn xe dưới 130k">Tư vấn xe dưới 130k</button>
+        </div>
+
+        <form id="mrChatForm" class="p-2 bg-white border-top" autocomplete="off" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="input-group input-group-sm">
+                <input type="text"
+                       id="mrChatInput"
+                       class="form-control"
+                       maxlength="@maxQuestionLen"
+                       placeholder="Nhập câu hỏi về xe, giá, tiền cọc..."
+                       aria-label="Nội dung câu hỏi" />
+                <button type="submit"
+                        id="mrChatSendBtn"
+                        class="btn btn-mr-primary px-3"
+                        aria-label="Gửi câu hỏi">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-1 px-1" style="font-size: 0.7rem;">
+                <span class="text-secondary">Hotline quầy: <strong>@policy.StoreHotline</strong></span>
+                <span id="mrChatCharCount" class="text-secondary">0/@maxQuestionLen</span>
+            </div>
+        </form>
+    </section>
+
+    <!-- Nút mở Chatbot nổi (trên Mobile <768px tự thu gọn thành nút tròn 48x48px tại bottom: 5.25rem) -->
+    <div class="d-flex justify-content-end">
+        <button type="button"
+                id="mrChatToggleBtn"
+                class="btn btn-mr-accent mr-chat-toggle-btn"
+                aria-expanded="false"
+                aria-controls="mrChatPanel"
+                aria-label="Mở trợ lý tư vấn thuê xe">
+            <i class="bi bi-robot fs-5"></i>
+            <span class="d-none d-md-inline ms-2 fw-bold">Hỏi Trợ lý AI</span>
+        </button>
+    </div>
+</div>

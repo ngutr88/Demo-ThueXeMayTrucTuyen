@@ -421,7 +421,9 @@ namespace MotoRent.Web.Data.Migrations
                 column: "Name",
                 unique: true);
 
-            migrationBuilder.Sql(@"
+            // EXEC keeps CREATE TRIGGER in its own batch when EF wraps this operation
+            // in IF NOT EXISTS for an idempotent deployment script.
+            migrationBuilder.Sql(@"EXEC(N'
 CREATE OR ALTER TRIGGER [dbo].[TRG_RentalOrders_PreventOverlap]
 ON [dbo].[RentalOrders]
 AFTER INSERT, UPDATE
@@ -441,10 +443,10 @@ BEGIN
           AND i.[ReturnExpectedAt] > existing.[PickupExpectedAt]
     )
     BEGIN
-        THROW 50001, N'Xung đột lịch thuê xe: Đã có đơn Đã xác nhận hoặc Đang thuê trùng khoảng thời gian trên xe này.', 1;
+        THROW 50001, N''Xung đột lịch thuê xe: Đã có đơn Đã xác nhận hoặc Đang thuê trùng khoảng thời gian trên xe này.'', 1;
     END
 END;
-");
+');");
         }
 
         /// <inheritdoc />

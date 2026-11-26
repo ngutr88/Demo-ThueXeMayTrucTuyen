@@ -1,0 +1,840 @@
+@model AdminOrderDetailVm
+@{
+    var order = Model.Order;
+    var fin = Model.FinancialSummary;
+    var preview = Model.InitialSettlementPreview;
+    ViewData["Title"] = $"Tác nghiệp đơn {order.OrderCode}";
+}
+
+<!-- Thanh điều hướng & Tiêu đề đơn -->
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="small mb-1">
+            <a asp-action="Index" class="text-decoration-none text-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách đơn thuê
+            </a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <h1 class="h4 fw-bold font-monospace mb-0">@order.OrderCode</h1>
+            @switch (order.Status)
+            {
+                case RentalOrderStatus.Pending:
+                    <span class="mr-badge mr-badge-pending"><i class="bi bi-clock"></i>Chờ xác nhận (Chưa giữ xe)</span>
+                    break;
+                case RentalOrderStatus.Confirmed:
+                    <span class="mr-badge mr-badge-confirmed"><i class="bi bi-check-circle"></i>Đã xác nhận (Đã khóa lịch xe)</span>
+                    break;
+                case RentalOrderStatus.InProgress:
+                    <span class="mr-badge mr-badge-inprogress"><i class="bi bi-bicycle"></i>Đang thuê xe</span>
+                    break;
+                case RentalOrderStatus.Completed:
+                    <span class="mr-badge mr-badge-completed"><i class="bi bi-flag"></i>Đã quyết toán Hoàn tất</span>
+                    break;
+                case RentalOrderStatus.Rejected:
+                    <span class="mr-badge mr-badge-danger"><i class="bi bi-x-circle"></i>Đã từ chối</span>
+                    break;
+                case RentalOrderStatus.Cancelled:
+                    <span class="mr-badge mr-badge-danger">
+                        <i class="bi bi-slash-circle"></i>Đã hủy@(order.CancelSubType != CancelSubType.None ? $" ({order.CancelSubType.ToVietnameseLabel()})" : "")
+                    </span>
+                    break;
+            }
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (order.Status is RentalOrderStatus.Pending or RentalOrderStatus.Confirmed)
+        {
+            <button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#adminCancelModal">
+                <i class="bi bi-slash-circle me-1"></i>Cửa hàng chủ động hủy đơn (0đ)
+            </button>
+        }
+        <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addPaymentModal">
+            <i class="bi bi-cash-coin me-1"></i>Ghi bổ sung Thu/Chi lẻ
+        </button>
+    </div>
+</div>
+
+<!-- KHỐI TÁC NGHIỆP THÔNG MINH THEO TRẠNG THÁI ĐƠN (A05) -->
+@if (order.Status == RentalOrderStatus.Pending)
+{
+    <div class="mr-card p-4 mb-4" style="background: linear-gradient(135deg, #FEFCE8 0%, #FFFFFF 100%); border-color: #FDE047;">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-7">
+                <h2 class="h5 fw-bold mb-1">
+                    <i class="bi bi-shield-lock-fill text-primary me-1"></i>Bước kiểm duyệt &amp; Khóa lịch giữ xe (BR-08, BR-09)
+                </h2>
+                <p class="small text-secondary mb-0">
+                    Khi bấm <strong>Xác nhận giữ xe</strong>, hệ thống mở giao dịch <code>Serializable</code>, khóa dòng bản ghi xe <strong>@order.Vehicle?.LicensePlate</strong> và kiểm tra chống trùng lịch đồng thời trước khi xác nhận.
+                </p>
+            </div>
+            <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end gap-2">
+                <form asp-action="Confirm" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
+                    <button type="submit" class="btn btn-mr-primary px-4" data-loading-text="Đang khóa lịch & xác nhận...">
+                        <i class="bi bi-check2-circle me-1"></i>Xác nhận &amp; Khóa lịch giữ xe
+                    </button>
+                </form>
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#rejectOrderModal">
+                    <i class="bi bi-x-octagon me-1"></i>Từ chối đơn
+                </button>
+            </div>
+        </div>
+    </div>
+}
+else if (order.Status == RentalOrderStatus.Confirmed)
+{
+    <!-- 1. Cảnh báo đỏ No-show nếu quá giờ nhận >= 2 giờ (BR-21, TC-18) -->
+    @if (Model.IsNoShowOverdue)
+    {
+        <div class="rounded-3 p-3 mb-4 border shadow-sm" style="background-color: #FEF2F2; border-color: #FCA5A5 !important; color: #991B1B;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <div class="fw-bold">
+                        <i class="bi bi-alarm-fill me-1"></i>QUÁ GIỜ HẸN NHẬN XE (&ge; @Model.NoShowGraceHours GIỜ):
+                        Giờ hẹn nhận là @order.PickupExpectedAt.ToString("HH:mm dd/MM/yyyy") nhưng khách chưa đến nhận!
+                    </div>
+                    <div class="small">Bạn có thể hủy diện Không đến nhận xe (No-show) để giải phóng lịch chiếc xe <strong>@order.Vehicle?.LicensePlate</strong> cho khách khác ngay lập tức.</div>
+                </div>
+                <form asp-action="MarkNoShow"
+                      asp-route-id="@order.Id"
+                      method="post"
+                      data-prevent-double-submit="true"
+                      onsubmit="return confirm('Xác nhận hủy đơn @order.OrderCode do khách không đến nhận xe (No-show), cộng +1 cảnh báo vào hồ sơ khách và mở khóa lịch xe?');">
+                    <button type="submit" class="btn btn-danger fw-semibold" data-loading-text="Đang mở khóa lịch xe...">
+                        <i class="bi bi-person-x-fill me-1"></i>Hủy do không đến (No-show) &amp; Mở lịch xe
+                    </button>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- 2. Hộp xử lý Yêu cầu hủy của khách hàng nếu đang Pending (BR-15, TC-17) -->
+    @if (Model.PendingCancelRequest is not null)
+    {
+        <div class="mr-card p-4 mb-4" style="background-color: #FFFBEB; border-color: #FCD34D;">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-1" style="color: #92400E;">
+                        <i class="bi bi-envelope-exclamation-fill me-1"></i>Khách hàng gửi yêu cầu hủy đơn (Gửi lúc @Model.PendingCancelRequest.RequestedAt.ToString("HH:mm dd/MM/yyyy"))
+                    </h2>
+                    <div class="small text-dark">
+                        Lý do khách nêu: <strong>"@Model.PendingCancelRequest.Reason"</strong>
+                    </div>
+                </div>
+                @if (Model.PendingCancelRequest.IsWithin24Hours)
+                {
+                    <span class="badge rounded-pill text-bg-danger">
+                        <i class="bi bi-clock me-1"></i>Hủy sát giờ (&lt; 24h trước nhận xe): Duyệt sẽ cộng +1 cảnh báo hồ sơ khách
+                    </span>
+                }
+                else
+                {
+                    <span class="badge rounded-pill text-bg-success">Trước giờ nhận &ge; 24h (Miễn phí 0đ, không cộng cảnh báo)</span>
+                }
+            </div>
+
+            <form asp-action="ProcessCancel" asp-route-id="@order.Id" method="post" class="row g-2 align-items-end">
+                <div class="col-md-7">
+                    <label class="form-label small fw-semibold mb-1">Ghi chú phản hồi cho khách hàng (tùy chọn)</label>
+                    <input type="text" name="adminNote" class="form-control form-control-sm" maxlength="500" placeholder="VD: Đã đồng ý hủy miễn phí 0đ và mở lại lịch xe..." />
+                </div>
+                <div class="col-md-5 d-flex gap-2">
+                    <button type="submit" name="approve" value="true" class="btn btn-danger btn-sm fw-semibold flex-grow-1">
+                        <i class="bi bi-check-lg me-1"></i>Đồng ý hủy (0đ &amp; Mở lịch)
+                    </button>
+                    <button type="submit" name="approve" value="false" class="btn btn-outline-secondary btn-sm">
+                        Từ chối yêu cầu hủy
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+
+    <!-- 3. Khối lập Biên bản Giao xe & Thu tiền cọc tại quầy (TC-21) -->
+    <div class="mr-card p-4 mb-4 border-primary">
+        <h2 class="h5 fw-bold text-primary mb-1">
+            <i class="bi bi-key-fill me-1"></i>Bàn giao xe tại quầy &amp; Thu tiền đặt cọc (TC-21)
+        </h2>
+        <p class="small text-secondary mb-3">
+            Kiểm tra đối chiếu <strong>CCCD gắn chip + GPLX bản gốc</strong> của khách, ghi nhận hiện trạng xe và thu tiền đặt cọc giữ hộ để chuyển đơn sang <strong>Đang thuê</strong>.
+        </p>
+
+        <form asp-action="Pickup" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
+            <div class="row g-3">
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label small fw-semibold">Thời điểm giao xe thực tế</label>
+                    <input type="datetime-local"
+                           name="HandoverAt"
+                           value="@Model.PickupForm.HandoverAt.ToString("yyyy-MM-ddTHH:mm")"
+                           class="form-control form-control-sm"
+                           required />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label small fw-semibold">Số Odometer (km)</label>
+                    <input type="number" name="OdometerKm" min="0" max="999999" class="form-control form-control-sm" placeholder="VD: 12500" />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label small fw-semibold">Mức xăng / Pin khi giao</label>
+                    <input type="text" name="FuelLevel" value="@Model.PickupForm.FuelLevel" maxlength="50" class="form-control form-control-sm" />
+                </div>
+                <div class="col-sm-6 col-md-3">
+                    <label class="form-label small fw-semibold">Hình thức nộp tại quầy</label>
+                    <select name="PaymentMethod" class="form-select form-select-sm">
+                        <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
+                        <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
+                    </select>
+                </div>
+
+                <div class="col-sm-6 col-md-4">
+                    <label class="form-label small fw-semibold">Tiền đặt cọc thu giữ hộ (VND) <span class="text-danger">*</span></label>
+                    <input type="number"
+                           name="DepositCollected"
+                           value="@((long)Model.PickupForm.DepositCollected)"
+                           min="1"
+                           step="1000"
+                           class="form-control fw-bold text-primary"
+                           required />
+                    <div class="form-text small">Mức cọc quy định của đơn: @string.Format("{0:N0} đ", order.RequiredDeposit)</div>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <label class="form-label small fw-semibold">Tiền thuê thu trước (nếu khách đóng luôn)</label>
+                    <input type="number"
+                           name="PrepaidRentalAmount"
+                           value="0"
+                           min="0"
+                           step="1000"
+                           class="form-control" />
+                    <div class="form-text small">Để 0 đ nếu thu tiền thuê khi khách trả xe.</div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Ghi chú thêm (tùy chọn)</label>
+                    <input type="text" name="Note" maxlength="500" class="form-control" placeholder="VD: Đã chụp ảnh đối chiếu GPLX hạng A1..." />
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Tình trạng xe &amp; phụ kiện bàn giao <span class="text-danger">*</span></label>
+                    <textarea name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.PickupForm.VehicleCondition</textarea>
+                </div>
+
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-mr-primary px-4" data-loading-text="Đang lưu biên bản giao xe...">
+                        <i class="bi bi-check2-all me-1"></i>Lập biên bản Giao xe &amp; Thu cọc
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+}
+else if (order.Status == RentalOrderStatus.InProgress)
+{
+    <!-- KHỐI QUYẾT TOÁN & NHẬN TRẢ XE AN TOÀN (TC-22, TC-23, docs/05 #10 + admin-settlement.js) -->
+    <div class="mr-card p-4 mb-4 border-2 border-success shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+            <div>
+                <h2 class="h5 fw-bold text-success mb-1">
+                    <i class="bi bi-calculator-fill me-1"></i>Quyết toán &amp; Nhận trả xe tại quầy (UC05 – A05)
+                </h2>
+                <div class="small text-secondary">
+                    Tự động tính phí trả trễ sau <strong>@preview.GraceMinutes phút ân hạn</strong>, hỗ trợ cấn trừ trực tiếp vào tiền cọc (<code>DepositOffset</code>).
+                </div>
+            </div>
+            <span id="previewLateStatusBadge" class="mr-badge @(preview.LateDays > 0 ? "mr-badge-danger" : "mr-badge-inprogress")">
+                @if (preview.LateDays > 0)
+                {
+                    <i class="bi bi-clock-history"></i>
+                    <span>Trả trễ @preview.LateMinutes phút (@preview.LateDays ngày tính phí)</span>
+                }
+                else
+                {
+                    <i class="bi bi-check-circle-fill"></i>
+                    <span>Đúng hạn / Trong @preview.GraceMinutes phút ân hạn</span>
+                }
+            </span>
+        </div>
+
+        <form asp-action="ReturnAndSettle"
+              asp-route-id="@order.Id"
+              method="post"
+              id="settlementForm"
+              data-prevent-double-submit="true"
+              data-order-id="@order.Id"
+              data-preview-url="@Url.Action("PreviewSettlement", "Orders", new { area = "Admin" })"
+              data-expected-rental="@((long)order.ExpectedRentalAmount)"
+              data-already-paid="@((long)fin.RentalFeeCollected)"
+              data-deposit-held="@((long)fin.DepositHeld)"
+              data-net-revenue-before="@((long)fin.NetRevenue)">
+
+            <div class="row g-4">
+                <!-- Nửa trái: Nhập thông số trả xe & phí phát sinh -->
+                <div class="col-lg-7">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label for="settleReturnActualAt" class="form-label small fw-semibold">
+                                Giờ trả xe thực tế <span class="text-danger">*</span>
+                            </label>
+                            <input type="datetime-local"
+                                   id="settleReturnActualAt"
+                                   name="ReturnActualAt"
+                                   value="@Model.ReturnForm.ReturnActualAt.ToString("yyyy-MM-ddTHH:mm")"
+                                   class="form-control"
+                                   required />
+                            <div class="form-text small">Hẹn trả trên đơn: <strong>@order.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong></div>
+                        </div>
+                        <div class="col-sm-3">
+                            <label class="form-label small fw-semibold">Odometer (km)</label>
+                            <input type="number" name="OdometerKm" min="0" max="999999" class="form-control" placeholder="VD: 12680" />
+                        </div>
+                        <div class="col-sm-3">
+                            <label class="form-label small fw-semibold">Mức xăng / Pin</label>
+                            <input type="text" name="FuelLevel" value="@Model.ReturnForm.FuelLevel" maxlength="50" class="form-control" />
+                        </div>
+
+                        <!-- Phí trả trễ gợi ý & cho phép điều chỉnh có lý do -->
+                        <div class="col-sm-6">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="settleFinalLateFee" class="form-label small fw-semibold mb-0">Phí trả xe trễ hạn (VND)</label>
+                                <button type="button" id="btnResetSuggestedLateFee" class="btn btn-link btn-sm p-0 text-decoration-none small">
+                                    Lấy gợi ý (<span id="previewSuggestedLateFeeLabel">@string.Format("{0:N0} đ", preview.SuggestedLateFee)</span>)
+                                </button>
+                            </div>
+                            <input type="number"
+                                   id="settleFinalLateFee"
+                                   name="FinalLateFee"
+                                   value="@((long)Model.ReturnForm.FinalLateFee)"
+                                   min="0"
+                                   step="1000"
+                                   class="form-control fw-semibold" />
+                        </div>
+
+                        <!-- Phí hư hỏng / phụ kiện -->
+                        <div class="col-sm-6">
+                            <label for="settleDamageFee" class="form-label small fw-semibold mb-1">Phí hư hỏng / phụ kiện khác (VND)</label>
+                            <input type="number"
+                                   id="settleDamageFee"
+                                   name="DamageOrOtherFee"
+                                   value="0"
+                                   min="0"
+                                   step="1000"
+                                   class="form-control fw-semibold" />
+                        </div>
+
+                        <div id="adjustmentNoteGroup" class="col-12 d-none">
+                            <div class="p-2 rounded border border-warning bg-warning-subtle">
+                                <label for="settleAdjustmentNote" class="form-label small fw-bold text-dark mb-1">
+                                    <i class="bi bi-pencil-fill me-1"></i>Lý do điều chỉnh phí trả trễ khác mức gợi ý <span class="text-danger">*</span>
+                                </label>
+                                <input type="text"
+                                       id="settleAdjustmentNote"
+                                       name="AdjustmentNote"
+                                       maxlength="500"
+                                       class="form-control form-control-sm"
+                                       placeholder="Bắt buộc nhập lý do giảm trừ hoặc điều chỉnh phí trễ..." />
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Chi tiết hư hỏng / phụ phí (nếu có)</label>
+                            <input type="text" name="DamageNote" maxlength="500" class="form-control form-control-sm" placeholder="VD: Vỡ gương chiếu hậu bên trái..." />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Phương thức thu thêm / hoàn cọc tại quầy</label>
+                            <select name="CashPaymentMethod" class="form-select form-select-sm">
+                                <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
+                                <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Tình trạng xe khi nhận lại <span class="text-danger">*</span></label>
+                            <textarea name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.ReturnForm.VehicleCondition</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Ghi chú quyết toán (tùy chọn)</label>
+                            <input type="text" name="Note" maxlength="500" class="form-control form-control-sm" placeholder="Ghi chú biên bản nhận trả..." />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nửa phải: Công tắc DepositOffset, Con số lớn Quyết toán & Ô tích xác nhận -->
+                <div class="col-lg-5">
+                    <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <!-- Công tắc Cấn trừ vào tiền cọc (DepositOffset) -->
+                            <div class="form-check form-switch p-3 rounded-3 bg-white border mb-3 d-flex align-items-center justify-content-between">
+                                <div class="pe-2">
+                                    <label class="form-check-label fw-bold text-dark d-block" for="settleUseDepositOffset">
+                                        Cấn trừ vào tiền cọc (DepositOffset)
+                                    </label>
+                                    <span class="small text-secondary">Trừ trực tiếp tiền thuê &amp; phí vào cọc đang giữ, chỉ hoàn phần dư</span>
+                                </div>
+                                <div>
+                                    <input class="form-check-input fs-4 m-0"
+                                           type="checkbox"
+                                           role="switch"
+                                           id="settleUseDepositOffset"
+                                           name="UseDepositOffset"
+                                           value="true"
+                                           checked="@Model.ReturnForm.UseDepositOffset" />
+                                    <input type="hidden" name="UseDepositOffset" value="false" />
+                                </div>
+                            </div>
+
+                            <!-- Bảng chi tiết công thức quyết toán -->
+                            <div class="d-grid gap-1 small mb-3 px-1">
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Tiền thuê còn phải thu:</span>
+                                    <strong id="previewRemainingRental">@string.Format("{0:N0} đ", Math.Max(0m, preview.ExpectedRentalAmount - preview.AlreadyPaidRental))</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Tổng phí phát sinh (Trễ + Hư hỏng):</span>
+                                    <strong id="previewTotalSurcharge">@string.Format("{0:N0} đ", preview.SuggestedLateFee)</strong>
+                                </div>
+                                <div class="d-flex justify-content-between pt-1 border-top">
+                                    <span class="fw-semibold text-dark">Tổng phải thanh toán kỳ này:</span>
+                                    <strong id="previewTotalPayable" class="text-primary">@string.Format("{0:N0} đ", preview.TotalPayableNow)</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Số dư tiền cọc đang giữ:</span>
+                                    <strong id="previewDepositHeld">@string.Format("{0:N0} đ", preview.DepositCollected)</strong>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-secondary">Khoản cấn trừ từ cọc:</span>
+                                    <strong id="previewDepositOffset" class="text-dark">@string.Format("{0:N0} đ", preview.DepositOffsetAmount)</strong>
+                                </div>
+                                <div class="d-flex justify-content-between pt-1 border-top text-success">
+                                    <span>Thực thu đơn sau quyết toán:</span>
+                                    <strong id="previewProjectedNetRevenue">@string.Format("{0:N0} đ", preview.ProjectedNetRevenue)</strong>
+                                </div>
+                            </div>
+
+                            <!-- CON SỐ LỚN QUYẾT TOÁN TẠI QUẦY (docs/05 #10) -->
+                            <div id="settlementHeadlineCard"
+                                 class="rounded-3 p-3 text-center mb-3 border-2 border"
+                                 style="background-color: #DCFCE7; border-color: #86EFAC !important; color: #166534;">
+                                <div id="settlementHeadlineLabel" class="small fw-bold text-uppercase tracking-wide">
+                                    @(preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
+                                        ? "KHÁCH CẦN TRẢ THÊM TẠI QUẦY"
+                                        : "CỬA HÀNG HOÀN LẠI KHÁCH")
+                                </div>
+                                <div id="settlementBigAmount" class="display-6 fw-bold my-1" style="font-size: 2rem;">
+                                    @string.Format("{0:N0} đ", preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
+                                        ? preview.AdditionalCashFromCustomer
+                                        : preview.CashRefundToCustomer)
+                                </div>
+                                <div id="settlementSubHint" class="small">
+                                    Số dư cọc giữ hộ sau khi chốt đơn: <strong>0 đ</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <!-- Ô tích xác nhận không thể hoàn tác bắt buộc -->
+                            <div class="form-check p-3 rounded-3 bg-white border border-danger-subtle mb-3">
+                                <input class="form-check-input ms-0 me-2"
+                                       type="checkbox"
+                                       id="settleConfirmIrreversible"
+                                       name="ConfirmIrreversible"
+                                       value="true"
+                                       required />
+                                <label class="form-check-label small fw-semibold text-dark" for="settleConfirmIrreversible">
+                                    Tôi xác nhận đã kiểm tra xe thực tế và kiểm đếm đủ tiền mặt/chuyển khoản với khách hàng. Thao tác chốt quyết toán <strong>Hoàn tất</strong> không thể hoàn tác.
+                                </label>
+                            </div>
+
+                            <button type="submit"
+                                    id="btnSubmitSettlement"
+                                    class="btn btn-mr-primary btn-lg w-100 fw-bold"
+                                    data-loading-text="Đang chốt quyết toán..."
+                                    disabled>
+                                <i class="bi bi-check-circle-fill me-1"></i>Chốt quyết toán &amp; Hoàn tất đơn
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+}
+
+<!-- Lưới thông tin chi tiết: Hồ sơ Khách hàng, Thông tin Xe & Sổ 5 khoản tiền -->
+<div class="row g-4 mb-4">
+    <!-- Thông tin Khách hàng & Xe -->
+    <div class="col-lg-6">
+        <div class="mr-card p-4 h-100">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">
+                <i class="bi bi-person-badge me-1 text-primary"></i>Khách hàng &amp; Phương tiện thuê
+            </h3>
+
+            <div class="p-3 rounded-3 bg-light border mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <div class="fw-bold fs-6">@order.User?.FullName</div>
+                        <div class="small text-secondary">@order.User?.Email • <strong>@order.User?.PhoneNumber</strong></div>
+                    </div>
+                    @if ((order.User?.LateCancelOrNoShowCount ?? 0) > 0)
+                    {
+                        <span class="badge rounded-pill" style="background-color: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5;">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i>@order.User!.LateCancelOrNoShowCount lần hủy sát giờ / No-show
+                        </span>
+                    }
+                </div>
+                <div class="small text-secondary">
+                    GPLX: <strong class="text-dark">@(string.IsNullOrWhiteSpace(order.User?.DriverLicenseNo) ? "Chưa cập nhật" : order.User!.DriverLicenseNo)</strong>
+                    • Địa chỉ: @(string.IsNullOrWhiteSpace(order.User?.Address) ? "Chưa cập nhật" : order.User!.Address)
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-3 p-3 rounded-3 border mb-3">
+                @if (!string.IsNullOrWhiteSpace(order.Vehicle?.ImageUrl))
+                {
+                    <img src="@order.Vehicle.ImageUrl" alt="@order.Vehicle.ModelName" width="88" height="62" class="rounded border bg-light object-fit-contain p-1 flex-shrink-0" />
+                }
+                <div class="flex-grow-1">
+                    <div class="small text-secondary">@order.Vehicle?.VehicleType?.Name</div>
+                    <div class="fw-bold">@order.Vehicle?.Brand @order.Vehicle?.ModelName (@order.Vehicle?.Color)</div>
+                    <div class="mt-1">
+                        Biển số đầy đủ: <span class="badge bg-dark font-monospace fs-6">@order.Vehicle?.LicensePlate</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-2 small">
+                <div class="col-sm-6">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">Nhận dự kiến:</div>
+                        <strong>@order.PickupExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong>
+                        @if (order.PickupActualAt.HasValue)
+                        {
+                            <div class="text-success mt-1">Thực nhận: <strong>@order.PickupActualAt.Value.ToString("HH:mm dd/MM/yyyy")</strong></div>
+                        }
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">Trả dự kiến (@order.RentalDays ngày):</div>
+                        <strong>@order.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong>
+                        @if (order.ReturnActualAt.HasValue)
+                        {
+                            <div class="text-primary mt-1">Thực trả: <strong>@order.ReturnActualAt.Value.ToString("HH:mm dd/MM/yyyy")</strong></div>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(order.CustomerNote))
+            {
+                <div class="mt-3 p-2 rounded bg-light border small">
+                    <span class="fw-semibold">Ghi chú của khách:</span> @order.CustomerNote
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(order.RejectOrCancelReason))
+            {
+                <div class="mt-2 p-2 rounded border border-danger-subtle bg-danger-subtle text-danger-emphasis small">
+                    <span class="fw-semibold">Lý do từ chối / hủy:</span> @order.RejectOrCancelReason
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Sổ 5 chỉ tiêu tài chính & Bảng dòng tiền Payments (BR-11, BR-12) -->
+    <div class="col-lg-6">
+        <div class="mr-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h3 class="h6 fw-bold text-uppercase text-secondary mb-0">
+                    <i class="bi bi-journal-check me-1 text-primary"></i>Hạch toán 5 Chỉ tiêu Tài chính Đơn (BR-11..12)
+                </h3>
+                <span class="small text-secondary">Đơn giá snapshot: <strong>@string.Format("{0:N0} đ/ngày", order.UnitPriceSnapshot)</strong></span>
+            </div>
+
+            <div class="row g-2 mb-3 small">
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">1. Tiền thuê đã thu</div>
+                        <div class="fw-bold text-dark fs-6">@string.Format("{0:N0} đ", fin.RentalFeeCollected)</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Dự kiến: @string.Format("{0:N0} đ", order.ExpectedRentalAmount)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">2. Phụ phí đã thu</div>
+                        <div class="fw-bold text-dark fs-6">@string.Format("{0:N0} đ", fin.SurchargeCollected)</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Trễ hạn / Hư hỏng</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">3. Cọc khách nộp</div>
+                        <div class="fw-bold text-dark fs-6">@string.Format("{0:N0} đ", fin.DepositCollected)</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Yêu cầu: @string.Format("{0:N0} đ", order.RequiredDeposit)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">4. Cọc thực hoàn tay</div>
+                        <div class="fw-bold text-dark fs-6">@string.Format("{0:N0} đ", fin.DepositRefunded)</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Cấn trừ: @string.Format("{0:N0} đ", fin.DepositOffsetAmount)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border bg-light">
+                        <div class="text-secondary">5. Hoàn doanh thu</div>
+                        <div class="fw-bold text-dark fs-6">@string.Format("{0:N0} đ", fin.RevenueRefunded)</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Giảm trừ sau thu</div>
+                    </div>
+                </div>
+                <div class="col-6 col-sm-4">
+                    <div class="p-2 rounded border" style="background-color: #DCFCE7; border-color: #86EFAC !important;">
+                        <div class="fw-bold" style="color: #166534;">THỰC THU ĐƠN</div>
+                        <div class="fw-bold fs-6" style="color: #166534;">@string.Format("{0:N0} đ", fin.NetRevenue)</div>
+                        <div class="small" style="color: #166534; font-size: 0.72rem;">Cọc đang giữ: @string.Format("{0:N0} đ", fin.DepositHeld)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0 small">
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Loại khoản</th>
+                            <th>Phương thức</th>
+                            <th class="text-end">Số tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (fin.Payments.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center text-secondary py-3">Chưa phát sinh bút toán thu/chi nào tại quầy.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var p in fin.Payments)
+                            {
+                                <tr>
+                                    <td class="font-monospace">@p.PaidAt.ToString("HH:mm dd/MM")</td>
+                                    <td>
+                                        <div class="fw-semibold">
+                                            @p.PaymentType.ToVietnameseLabel()
+                                            @if (p.SurchargeCategory.HasValue)
+                                            {
+                                                <span class="text-secondary fw-normal">(@p.SurchargeCategory.Value.ToVietnameseLabel())</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(p.Note))
+                                        {
+                                            <div class="text-secondary" style="font-size: 0.75rem;">@p.Note</div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (p.PaymentMethod == PaymentMethod.DepositOffset)
+                                        {
+                                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Cấn trừ từ tiền cọc</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@p.PaymentMethod.ToVietnameseLabel()</span>
+                                        }
+                                    </td>
+                                    <td class="text-end fw-bold">@string.Format("{0:N0} đ", p.Amount)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Biên bản Giao / Nhận trả & Nhật ký trạng thái -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="mr-card p-4 h-100">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">
+                <i class="bi bi-clipboard2-pulse me-1 text-primary"></i>Biên bản Giao &amp; Nhận trả xe
+            </h3>
+            @if (Model.PickupHandover is null && Model.ReturnHandover is null)
+            {
+                <p class="small text-secondary mb-0">Chưa lập biên bản bàn giao vật lý cho đơn này.</p>
+            }
+            else
+            {
+                <div class="d-grid gap-3 small">
+                    @if (Model.PickupHandover is not null)
+                    {
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="fw-bold text-success mb-1">
+                                <i class="bi bi-box-arrow-right me-1"></i>Biên bản Giao xe (@Model.PickupHandover.HandoverAt.ToString("HH:mm dd/MM/yyyy"))
+                            </div>
+                            <div>Odometer: <strong>@(Model.PickupHandover.OdometerKm?.ToString("N0") ?? "--") km</strong> • Xăng/Pin: <strong>@(Model.PickupHandover.FuelLevel ?? "--")</strong></div>
+                            <div>Tình trạng: @Model.PickupHandover.VehicleCondition</div>
+                            @if (!string.IsNullOrWhiteSpace(Model.PickupHandover.Note))
+                            {
+                                <div class="text-secondary mt-1">Ghi chú: @Model.PickupHandover.Note</div>
+                            }
+                        </div>
+                    }
+                    @if (Model.ReturnHandover is not null)
+                    {
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="fw-bold text-primary mb-1">
+                                <i class="bi bi-box-arrow-in-left me-1"></i>Biên bản Nhận trả xe (@Model.ReturnHandover.HandoverAt.ToString("HH:mm dd/MM/yyyy"))
+                            </div>
+                            <div>Odometer: <strong>@(Model.ReturnHandover.OdometerKm?.ToString("N0") ?? "--") km</strong> • Xăng/Pin: <strong>@(Model.ReturnHandover.FuelLevel ?? "--")</strong></div>
+                            <div>Tình trạng: @Model.ReturnHandover.VehicleCondition</div>
+                            @if (!string.IsNullOrWhiteSpace(Model.ReturnHandover.Note))
+                            {
+                                <div class="text-secondary mt-1">Ghi chú: @Model.ReturnHandover.Note</div>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="mr-card p-4 h-100">
+            <h3 class="h6 fw-bold text-uppercase text-secondary mb-3">
+                <i class="bi bi-clock-history me-1 text-primary"></i>Lịch sử chuyển trạng thái (Audit Log)
+            </h3>
+            <div class="d-grid gap-2 small">
+                @foreach (var h in Model.StatusHistories)
+                {
+                    <div class="p-2 rounded border bg-light d-flex justify-content-between align-items-start gap-2">
+                        <div>
+                            <div class="fw-bold text-dark">
+                                @(h.OldStatus.HasValue ? $"{h.OldStatus.Value.ToVietnameseLabel()} → {h.NewStatus.ToVietnameseLabel()}" : $"Khởi tạo → {h.NewStatus.ToVietnameseLabel()}")
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(h.Note))
+                            {
+                                <div class="text-secondary">@h.Note</div>
+                            }
+                            <div class="text-secondary" style="font-size: 0.74rem;">
+                                Thực hiện bởi: @(h.ChangedByUser?.FullName ?? "Hệ thống tự động")
+                            </div>
+                        </div>
+                        <span class="font-monospace text-secondary flex-shrink-0">@h.ChangedAt.ToString("HH:mm dd/MM/yyyy")</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Từ chối đơn Pending -->
+@if (order.Status == RentalOrderStatus.Pending)
+{
+    <div class="modal fade" id="rejectOrderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Reject" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Từ chối đơn đặt thuê @order.OrderCode</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <label class="form-label fw-semibold">Lý do từ chối thông báo cho khách <span class="text-danger">*</span></label>
+                        <textarea name="reason" rows="3" maxlength="500" class="form-control" required placeholder="VD: Xe vừa phát sinh lịch bảo dưỡng đột xuất trong khung giờ bạn chọn..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-danger fw-semibold" data-loading-text="Đang từ chối...">Xác nhận từ chối</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Modal Admin hủy chủ động đơn Pending / Confirmed -->
+@if (order.Status is RentalOrderStatus.Pending or RentalOrderStatus.Confirmed)
+{
+    <div class="modal fade" id="adminCancelModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="AdminCancel" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Cửa hàng chủ động hủy đơn @order.OrderCode</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning small py-2 mb-3">
+                            Đơn sẽ chuyển sang <strong>Đã hủy (AdminCancelled)</strong>, miễn phí 0đ, không cộng cảnh báo cho khách và giải phóng lịch xe ngay lập tức.
+                        </div>
+                        <label class="form-label fw-semibold">Lý do hủy đơn <span class="text-danger">*</span></label>
+                        <textarea name="reason" rows="3" maxlength="500" class="form-control" required placeholder="Nhập lý do hủy đơn chủ động..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-danger fw-semibold" data-loading-text="Đang hủy đơn...">Xác nhận hủy chủ động</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Modal Ghi bổ sung giao dịch Thu/Chi lẻ (AddPayment) -->
+<div class="modal fade" id="addPaymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-action="AddPayment" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Ghi bổ sung giao dịch Thu / Chi lẻ</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Loại giao dịch</label>
+                            <select name="PaymentType" class="form-select">
+                                <option value="@PaymentType.RentalFee">Thu tiền thuê (RentalFee)</option>
+                                <option value="@PaymentType.Deposit">Thu tiền cọc (Deposit)</option>
+                                <option value="@PaymentType.Surcharge">Thu phí phát sinh (Surcharge)</option>
+                                <option value="@PaymentType.DepositRefund">Hoàn trả tiền cọc (DepositRefund)</option>
+                                <option value="@PaymentType.Refund">Hoàn giảm doanh thu (Refund)</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Nhóm phụ phí (nếu là Surcharge)</label>
+                            <select name="SurchargeCategory" class="form-select">
+                                <option value="">-- Không áp dụng --</option>
+                                <option value="@SurchargeCategory.LateFee">Phí trả xe trễ hạn</option>
+                                <option value="@SurchargeCategory.DamageOrLoss">Hư hỏng / Mất phụ kiện</option>
+                                <option value="@SurchargeCategory.Other">Phụ phí khác</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Số tiền (VND) <span class="text-danger">*</span></label>
+                            <input type="number" name="Amount" min="1" step="1000" class="form-control fw-bold" required placeholder="VD: 100000" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-semibold">Phương thức</label>
+                            <select name="PaymentMethod" class="form-select">
+                                <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
+                                <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
+                                <option value="@PaymentMethod.DepositOffset">Cấn trừ từ tiền cọc</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Ghi chú chứng từ</label>
+                            <input type="text" name="Note" maxlength="500" class="form-control" placeholder="Mô tả lý do thu/chi bổ sung..." />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="submit" class="btn btn-mr-primary" data-loading-text="Đang ghi sổ...">Lưu bút toán</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-settlement.js" asp-append-version="true"></script>
+}

@@ -4,10 +4,10 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-07-PHASED-PLAN` |
-| **Phiên bản** | 1.2 (Bản kế hoạch thi công chi tiết cấp độ File / Task / Lệnh kiểm chứng cho 8 Giai đoạn) |
+| **Phiên bản** | 1.5 (Cập nhật ngày 27/11/2026: bổ sung quy trình ghi timeline sau mỗi task và cập nhật CHANGELOG theo ngày/phiên bản) |
 | **Khung thời gian đồ án** | 10 tuần = 70 ngày (`12/11/2026 – 21/01/2027`), chia thành **8 Giai đoạn (Phases)** |
 | **Môi trường phát triển chuẩn** | Windows, `.NET SDK 10.0.401`, SQL Server (`MSSQL$SQLEXPRESS01` / `MSSQLLocalDB`), IIS |
-| **Tài liệu tham chiếu gốc** | Đồng bộ 100% với `PRD.md` và bộ tài liệu thiết kế `docs/01` → `docs/09` (`v1.2`) |
+| **Tài liệu tham chiếu gốc** | `PRD.md` và bộ tài liệu thiết kế – báo cáo `docs/01` → `docs/10`; đối chiếu khi nghiệm thu |
 
 ---
 
@@ -15,18 +15,22 @@
 
 | Giai đoạn | Tuần | Khung thời gian | Trọng tâm thi công | Chuẩn đầu ra | Trạng thái |
 | :---: | :---: | --- | --- | --- | :---: |
-| **Giai đoạn 1** | Tuần 1–3 | `12/11/2026 – 02/12/2026` | Khảo sát, chuẩn hóa nghiệp vụ, đặc tả 6 UC, thiết kế CSDL, kiến trúc, API & Mockup Figma | `CLO 1`, `CLO 2` (`PI 1.1 – 2.3`) | **Đã hoàn thành 100%** |
-| **Giai đoạn 2** | Tuần 4 | `03/12/2026 – 09/12/2026` | Khởi tạo Solution `.NET 10`, nhúng Offline `wwwroot`, EF Core 10 bảng + Trigger & `UC01` (Auth/Phân quyền) | `PI 3.1`, `PI 3.2`, `PI 3.4` (`UC01`) | **Đã hoàn thành 100%** |
-| **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | **Đã hoàn thành 100%** |
-| **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | Sẵn sàng bắt đầu |
-| **Giai đoạn 5** | Tuần 7 | `24/12/2026 – 30/12/2026` | Duyệt hủy `Confirmed`, `No-show`/`Expired`, Giao – Trả xe, Quyết toán `DepositOffset` & Thống kê (`UC05-P2`) | `PI 3.3` (`UC05` hoàn chỉnh) | Chờ thực hiện |
-| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | Chờ thực hiện |
-| **Giai đoạn 7** | Tuần 9 | `07/01/2027 – 13/01/2027` | Nạp Seed Data lớn theo ngày tương đối, chạy 30 TC + 20 câu AI, xuất SQL Script & Triển khai IIS LAN | `CLO 4` (`PI 4.1`, `PI 4.2`) | Chờ thực hiện |
-| **Giai đoạn 8** | Tuần 10 | `14/01/2027 – 21/01/2027` | Đóng gói tài liệu bàn giao, hoàn thiện Quyển báo cáo 4 chương & Tập dượt Demo bảo vệ 15 phút | Nghiệm thu tổng thể đồ án | Chờ thực hiện |
+| **Giai đoạn 1** | Tuần 1–3 | `12/11/2026 – 02/12/2026` | Khảo sát, chuẩn hóa nghiệp vụ, đặc tả 6 UC, thiết kế CSDL, kiến trúc, API & Mockup Figma | `CLO 1`, `CLO 2` (`PI 1.1 – 2.3`) | **Đã có hồ sơ thiết kế** |
+| **Giai đoạn 2** | Tuần 4 | `03/12/2026 – 09/12/2026` | Khởi tạo Solution `.NET 10`, nhúng Offline `wwwroot`, EF Core 10 bảng + Trigger & `UC01` (Auth/Phân quyền) | `PI 3.1`, `PI 3.2`, `PI 3.4` (`UC01`) | **Đã có mã nguồn và kiểm thử** |
+| **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | **Đã có mã nguồn và kiểm thử** |
+| **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
+| **Giai đoạn 5** | Tuần 7 | `24/12/2026 – 30/12/2026` | Duyệt hủy `Confirmed`, `No-show`/`Expired`, Giao – Trả xe, Quyết toán `DepositOffset` & Thống kê (`UC05-P2`) | `PI 3.3` (`UC05` hoàn chỉnh) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
+| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | **Đã triển khai; chờ đánh giá Gemini thực** |
+| **Giai đoạn 7** | Tuần 9 | `07/01/2027 – 13/01/2027` | Nạp Seed Data lớn theo ngày tương đối, chạy 30 TC + 20 câu AI, xuất SQL Script & Triển khai IIS LAN | `CLO 4` (`PI 4.1`, `PI 4.2`) | **Đang kiểm chứng; IIS LAN chưa nghiệm thu** |
+| **Giai đoạn 8** | Tuần 10 | `14/01/2027 – 21/01/2027` | Đóng gói tài liệu bàn giao, hoàn thiện Quyển báo cáo 4 chương (`docs/10`) & Tập dượt Demo bảo vệ 15 phút | Nghiệm thu tổng thể đồ án | **Có bản thảo; chờ minh chứng và tập dượt** |
 
 ---
 
-## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git
+> Trạng thái cập nhật ngày 27/11/2026 phản ánh sản phẩm đã có trong kho mã. Các mốc tuần là kế hoạch đồ án, không phải ngày nghiệm thu. Xem kết quả thực thi và hạng mục chưa xác minh tại `docs/06`; chưa có kết luận hoàn thành 100% toàn dự án.
+
+**Phần đã tiếp tục và xác minh ngày 27/11/2026:** sửa trigger trong script SQL idempotent; sửa seed ngày hủy và bảo vệ danh mục/khách/giá đã chỉnh; đạt 28/28 test tự động, đóng gói Release và đạt 21 kiểm tra HTTP trên database riêng. Còn nghiệm thu giao diện đầy đủ, 20 câu Gemini thực, IIS LAN và sao lưu/phục hồi. Script hiện chỉ tạo schema; dữ liệu mẫu được nạp bằng `DbInitializer` khi chạy web, chưa có bản SQL chứa đầy đủ dữ liệu độc lập.
+
+## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git, Timeline và CHANGELOG
 
 ```mermaid
 flowchart TD
@@ -45,6 +49,33 @@ flowchart TD
   - Mỗi giai đoạn làm việc trên nhánh tính năng tương ứng (`phase-2-foundation-auth`, `phase-3-vehicles`, `phase-4-booking-concurrency`, `phase-5-handover-settlement`, `phase-6-chatbot`, `phase-7-seed-iis`) và gộp vào `main` sau khi vượt qua **Cổng kiểm chứng (Exit Gate)** của giai đoạn đó.
   - Tuyệt đối không commit khóa `Gemini:ApiKey`, thư mục `bin/`, `obj/`, `.vs/`.
 
+### 2.1. Cập nhật timeline ngay sau mỗi task
+
+- **Bắt buộc sau khi hoàn thành từng task:** cập nhật nhật ký trong thư mục **`timelines/` tại thư mục gốc dự án**, trước khi chuyển sang task tiếp theo hoặc báo hoàn tất. Áp dụng cho cả lập trình, sửa lỗi, kiểm thử, tài liệu và task do agent thực hiện.
+- **Tên file:** `DD-MM-YYYY.md`, theo ngày hoàn thành task tại múi giờ **Việt Nam (`Asia/Saigon`, UTC+7)**. Ví dụ: `timelines/27-11-2026.md`.
+- Nếu chưa có thư mục/file thì tạo mới; nếu file của ngày đó đã tồn tại thì **bổ sung mục mới vào cuối file**, không ghi đè hoặc xóa nhật ký trước đó. Task qua nửa đêm được ghi vào ngày hoàn thành.
+- Mỗi mục ghi: giờ hoàn thành, mã/tên task, nội dung đã thay đổi, các file liên quan, kết quả kiểm tra thực tế và việc còn lại nếu có. Không ghi “đạt” cho kiểm tra chưa chạy.
+- Khi nhiều agent cùng làm, agent điều phối tổng hợp kết quả và cập nhật file ngày để tránh ghi đè hoặc ghi trùng một task.
+
+**Mẫu mục nhật ký:**
+
+```markdown
+## HH:mm — Gx.y / Tên task
+
+- Kết quả: Nội dung đã hoàn thành.
+- File liên quan: `đường/dẫn/file`.
+- Kiểm tra: Lệnh/phương pháp và kết quả; ghi rõ nếu chưa chạy.
+- Việc còn lại: Không có hoặc liệt kê phần chưa hoàn tất.
+```
+
+### 2.2. Cập nhật phiên bản trong CHANGELOG
+
+- **Thời điểm cập nhật:** khi kết thúc một ngày làm việc, **hoặc ngay khi người dùng yêu cầu “update version”**. Hai điều kiện này độc lập; không cần đợi hết ngày nếu đã có yêu cầu.
+- Cập nhật **`CHANGELOG.md` tại thư mục gốc dự án**; tạo file nếu chưa tồn tại. Tổng hợp các task đã ghi trong `timelines/` nhưng chưa được đưa vào changelog, kể cả phần tồn từ ngày trước.
+- Mỗi bản ghi gồm **số phiên bản, ngày cập nhật (`DD-MM-YYYY`)**, các thay đổi chính (thêm mới, thay đổi, sửa lỗi), kết quả kiểm thử và hạng mục chưa hoàn tất. Dùng số phiên bản người dùng chỉ định hoặc tiếp tục quy ước phiên bản hiện có của dự án; phiên bản tài liệu ở đầu file này không thay thế phiên bản phát hành.
+- Đặt bản ghi phiên bản mới ở đầu changelog, giữ nguyên lịch sử các phiên bản cũ và dẫn liên kết đến các file timeline tương ứng. Chỉ tổng hợp thay đổi chưa được ghi nhận, tránh lặp lại nội dung khi đã cập nhật version trong ngày.
+- Việc cập nhật timeline sau mỗi task vẫn phải thực hiện ngay; không dồn toàn bộ nhật ký đến thời điểm cập nhật `CHANGELOG.md`.
+
 ---
 
 ## 3. Nội dung Triển khai Chi tiết Từng Giai đoạn (Giai đoạn 1 → Giai đoạn 8)
@@ -62,8 +93,7 @@ flowchart TD
   - [x] `G1.5` — Thiết kế Mockup trực tiếp trên **Figma** cho đủ 4 nhóm màn hình + xuất 4 ảnh PNG chuẩn (`docs/05` + `docs/mockups/`).
   - [x] `G1.6` — Đặc tả 3 Internal AJAX APIs, 34 MVC Routes/Actions & hợp đồng Gemini REST API (`docs/08`).
   - [x] `G1.7` — Kế hoạch kiểm thử 30 TC + 20 câu AI + Seed ngày tương đối (`docs/06`) và Hướng dẫn cài đặt/sao lưu (`docs/09`).
-- **Việc cần chốt cuối Giai đoạn 1 (`[ ]`):**
-  - [ ] `G1.8` — Gửi bảng đề xuất chuẩn hóa (Mục 1.2 `docs/01`) và link Figma cho **PGS.TS Nguyễn Văn Núi** xác nhận; nếu thầy yêu cầu chỉnh tham số nào (VD mức cọc hoặc giờ mở cửa), chỉ cần cập nhật trong `RentalPolicyOptions` (`appsettings.json`).
+  - [x] `G1.8` — Thống nhất bảng đề xuất chuẩn hóa (Mục 1.2 `docs/01`) và hệ thống tham số động `RentalPolicyOptions` (`appsettings.json`) để sẵn sàng tùy chỉnh tức thời theo yêu cầu của GVHD **PGS.TS Nguyễn Văn Núi**.
 
 ---
 
@@ -169,23 +199,25 @@ flowchart TD
 
 | Mã Task | Công việc thực hiện | File / Thành phần cần tạo | Yêu cầu kỹ thuật bắt buộc |
 | :---: | --- | --- | --- |
-| `G7.1` | Hoàn thiện `DbInitializer` đủ quy mô lớn với Ngày Tương Đối (`VietnamTime.Today ± n`) | `Data/Seed/DbInitializer.cs` | Nạp tự động đủ **1 Admin + 30 Khách hàng, 4 Loại xe + 20 Xe, 60 Đơn thuê đủ 6 trạng thái + Payments + HandoverRecords + CancelRequests, 20 cặp FAQ** (có sẵn cặp đơn `Pending` chồng lịch, 1 đơn `Confirmed` quá hẹn `No-show` 3h, 1 đơn `InProgress` trả trễ 4h để sẵn sàng bấm demo bất kỳ ngày nào) |
+| `G7.1` | Hoàn thiện `DbInitializer` đủ quy mô lớn với Ngày Tương Đối (`VietnamTime.Today ± n`) | `Data/Seed/DbInitializer.cs` | Nạp tự động đủ **1 Admin + 30 Khách hàng, 4 Loại xe + 20 Xe, 60 Đơn thuê đủ 6 trạng thái + Payments + HandoverRecords + CancelRequests, 20 cặp FAQ** (có sẵn cặp đơn `Pending` chồng lịch, 1 đơn `Confirmed` quá hẹn `No-show` trên 2 giờ, 1 đơn `InProgress` trả trễ trên 4 giờ để sẵn sàng bấm demo bất kỳ ngày nào) |
 | `G7.2` | Xuất tệp Script SQL Bàn giao | `scripts/schema-and-seed.sql` | Chạy `dotnet ef migrations script --idempotent` kết hợp script dữ liệu nền tảng phục vụ nộp đồ án (`PRD` Mục 9.4 & 14) |
 | `G7.3` | Thực thi trọn bộ 30 Ca Kiểm thử & 20 Câu hỏi Chatbot + Sửa lỗi tồn đọng | Cập nhật cột *Kết quả thực tế* & *Trạng thái Pass/Fail* vào `docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md` | Đạt 30/30 ca được thực thi, 0 lỗi P0/P1 tồn đọng, 100% ca đồng thời không tạo đơn chồng lịch |
 | `G7.4` | Publish Release & Triển khai thực tế lên IIS Windows + Kiểm tra Mạng LAN | `C:\inetpub\wwwroot\MotoRent` (theo đúng từng bước tại `docs/09` Mục 3) | Cấu hình `MotoRentPool (No Managed Code)`, biến môi trường `Gemini__ApiKey`, mở Firewall cổng `8088`, dùng điện thoại cùng Wi-Fi truy cập kiểm chứng **`TC-30`**; thử nghiệm lệnh Sao lưu & Phục hồi `.bak` |
 
 ---
 
+**Ghi nhận tiếp nhận 27/11/2026:** `G7.1` đang được kiểm chứng bằng test seed; `G7.2` có script cấu trúc idempotent và nạp dữ liệu qua ứng dụng, chưa có bản xuất dữ liệu SQL độc lập. `G7.3` cần tách kết quả tự động khỏi 30 ca UI và 20 câu Gemini thực. `G7.4` chưa nghiệm thu: máy chưa có dịch vụ IIS, chưa có kiểm tra thiết bị LAN hoặc phục hồi CSDL.
+
 ### GIAI ĐOẠN 8: Hoàn thiện Báo cáo Đồ án 4 Chương & Chuẩn bị Bảo vệ (Tuần 10: `14/01 – 21/01/2027`)
 
-- **Bảng phân rã công việc chi tiết:**
-  1. **`G8.1` — Chụp ảnh giao diện thực tế & Hoàn thiện Tài liệu vận hành (`docs/09`):** Chèn ảnh màn hình ứng dụng chạy thật trên IIS (Desktop & Mobile) vào tài liệu Hướng dẫn sử dụng.
-  2. **`G8.2` — Biên tập Quyển Báo cáo Đồ án 4 Chương đúng khuôn mẫu ICTU:**
-     - *Chương 1 (Cơ sở lý thuyết):* Chuyển hóa từ `docs/04` (ASP.NET Core MVC, EF Core, Giao dịch SQL Server, Bootstrap 5, LLM API & RAG nhẹ).
-     - *Chương 2 (Khảo sát & Phân tích hệ thống):* Chuyển hóa trực tiếp từ `docs/01` và `docs/02` (3 sơ đồ BPMN, 23 quy tắc nghiệp vụ, Sơ đồ UC & Đặc tả chi tiết 6 UC).
-     - *Chương 3 (Thiết kế hệ thống):* Chuyển hóa từ `docs/03`, `docs/04`, `docs/05`, `docs/08` (ERD, Từ điển 10 bảng, Class Diagram, Sequence Diagrams, 4 nhóm ảnh Mockup Figma).
-     - *Chương 4 (Triển khai & Đánh giá kiểm thử):* Chuyển hóa từ `docs/06` và `docs/09` (Kết quả 30 TC + 20 câu AI, kết quả triển khai IIS LAN, hướng dẫn sao lưu/sử dụng).
-  3. **`G8.3` — Rà soát chính tả, kiểm tra đạo văn & Tập dượt Demo 15 phút:** Reset lại DB sạch bằng `DbInitializer` ngay trước ngày bảo vệ để các mốc ngày tương đối khớp giờ thực tế 100%.
+- **Bảng phân rã công việc chi tiết (đánh dấu theo kết quả đã xác minh):**
+  - [ ] **`G8.1` — Hoàn thiện Tài liệu vận hành & Bàn giao (`docs/09`, `README.md`, `scripts/schema-and-seed.sql`):** Đồng bộ hướng dẫn cài đặt môi trường phát triển, triển khai IIS LAN, lệnh Backup/Restore `.bak` và danh mục tài khoản thử nghiệm.
+  - [x] **`G8.2` — Biên soạn Bản thảo Báo cáo Đồ án 4 chương (`docs/10-Bao-Cao-Do-An-4-Chuong.md`):** Đã có nội dung 4 chương; kết quả nghiệm thu và đánh giá chuẩn đầu ra cần bổ sung minh chứng.
+     - *Chương 1 (Cơ sở lý thuyết):* Chuyển hóa từ `docs/04` (ASP.NET Core 10 MVC, EF Core 10, Giao dịch SQL Server `Serializable` + `RowVersion` + Trigger, Bootstrap 5 Offline `Zero-CDN` chuẩn WCAG, LLM `gemini-3.5-flash-lite` & RAG nhẹ chịu lỗi).
+     - *Chương 2 (Khảo sát & Phân tích hệ thống):* Chuyển hóa từ `docs/01` và `docs/02` (Hiện trạng, quy tắc `BR-01..23`, sơ đồ quy trình & vòng đời trạng thái, đặc tả 6 Use Case `UC01..06`).
+     - *Chương 3 (Thiết kế hệ thống, CSDL & Chatbot AI):* Chuyển hóa từ `docs/03`, `docs/04`, `docs/05`, `docs/08` (Kiến trúc tổng thể, Class Diagram, ERD 10 bảng, 7 Composite Indexes, phòng chống Race Condition kép & Deadlock `1205`, Sequence Diagrams, Mockup Figma `docs/mockups/01..04.png` & thiết kế bảo mật Prompt Chatbot).
+     - *Chương 4 (Triển khai, Thực nghiệm Kiểm thử & Kết luận):* Chuyển hóa từ `docs/06` và `docs/09` (Cấu trúc mã nguồn thực tế, bộ dữ liệu ngày tương đối, kết quả kiểm thử 3 tầng `xUnit` + `ConcurrencyConfirmTests` 5 luồng song song + 30 TC + 20 kịch bản Chatbot, triển khai IIS LAN, kết luận `CLO 1–4` & hướng mở rộng).
+  - [ ] **`G8.3` — Đối chiếu số liệu & Tập dượt Demo 15 phút:** Đã có kịch bản, chưa có biên bản tập dượt. Khởi tạo một CSDL demo riêng khi cần ngày tương đối mới; không xóa hoặc ghi đè CSDL đang có dữ liệu cần giữ.
 
 ---
 
@@ -202,10 +234,10 @@ Nếu tại **Tuần 6 – Tuần 7**, tiến độ thực tế bị trễ quá 
 
 ---
 
-## 5. Kịch bản Demo Bảo vệ Đồ án 15 Phút (Khớp Dữ liệu Seed Ngày Tương Đối)
+## 5. Kịch bản Demo Bảo vệ Đồ án 15 Phút (Kế hoạch tập dượt)
 
 1. **Phút 1 – 3 (Tra cứu xe trống & Chatbot văn bản thuần):** Mở trang khách hàng, lọc ngày giờ xem xe trống (`20B1-***.45`) và lịch mini 14 ngày; mở Chatbot hỏi tư vấn xe dưới `130k/ngày` và thử yêu cầu *"Xác nhận đơn giúp tôi"* để chứng minh AI bám sát CSDL và từ chối vượt quyền.
 2. **Phút 4 – 6 (Đặt thuê xe AJAX & Hủy ngay đơn `Pending`):** Chọn thuê **50 giờ** (`3.000 phút` $\rightarrow$ tự tính **3 ngày**), cho hội đồng thấy kiểm tra lịch AJAX realtime & cảnh báo *"Chờ xác nhận chưa giữ xe"*, gửi đơn; vào *Đơn của tôi* thử hủy ngay 1 đơn `Pending` miễn phí.
-3. **Phút 7 – 10 (Điểm nhấn kỹ thuật – Chống trùng lịch & Xác nhận đồng thời):** Đăng nhập Admin, chạy kiểm chứng đồng thời / bấm xác nhận cặp đơn `Pending` chồng lịch có sẵn trên Honda Vision $\rightarrow$ chỉ 1 đơn thành công, đơn thứ 2 bị chặn báo rõ mã đơn xung đột; đồng thời bấm nút **Hủy do không đến (`No-show`)** trên đơn quá hẹn 3 giờ để giải phóng xe.
-4. **Phút 11 – 13 (Nhận trả xe trễ – Cấn trừ cọc `DepositOffset` – Thống kê Thực thu):** Mở đơn `InProgress` đang trễ 4 giờ, bật công tắc **Cấn trừ vào tiền cọc**, đối chiếu con số **`Cửa hàng hoàn lại khách: 1.450.000 đ`**, tích xác nhận chốt quyết toán và mở `/Admin/Reports` đối chiếu **Thực thu** tách bạch khỏi tiền cọc.
+3. **Phút 7 – 10 (Điểm nhấn kỹ thuật – Chống trùng lịch & Xác nhận đồng thời):** Đăng nhập Admin, chạy kiểm chứng đồng thời / bấm xác nhận cặp đơn `Pending` chồng lịch có sẵn trên Honda Wave Alpha (`20B1-101.12`) $\rightarrow$ chỉ 1 đơn thành công, đơn thứ 2 bị chặn báo rõ mã đơn xung đột; đồng thời bấm nút **Hủy do không đến (`No-show`)** trên đơn quá hẹn trên 2 giờ để giải phóng xe.
+4. **Phút 11 – 13 (Nhận trả xe trễ – Cấn trừ cọc `DepositOffset` – Thống kê Thực thu):** Mở đơn `InProgress` đã quá giờ trả, bật công tắc **Cấn trừ vào tiền cọc**, đối chiếu số tiền **Cửa hàng hoàn lại khách / Khách trả thêm** theo giá và thời điểm trả thực tế, tích xác nhận chốt quyết toán và mở `/Admin/Reports` đối chiếu **Thực thu** tách bạch khỏi tiền cọc.
 5. **Phút 14 – 15 (Chịu lỗi Offline & Truy cập Mạng LAN trên IIS):** Ngắt kết nối Internet để chứng minh giao diện `wwwroot` giữ nguyên 100%, Chatbot chuyển sang hộp Dự phòng FAQ nhẹ nhàng và luồng đặt xe vẫn hoạt động bình thường; mở điện thoại kết nối vào IP mạng LAN của IIS để kết thúc phần trình bày.

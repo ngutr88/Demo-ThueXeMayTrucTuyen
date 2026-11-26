@@ -1,0 +1,231 @@
+{
+  "verifiedAt": "2026-11-27T01:30:59.705592+07:00",
+  "environment": {
+    "os": "Windows",
+    "databaseScope": "Separate GUID-named temporary databases; MotoRentDb unchanged",
+    "sqlServer": ".\\SQLEXPRESS01",
+    "dotnetSdk": "10.0.401"
+  },
+  "automatedTests": {
+    "failed": 0,
+    "passed": 28,
+    "results": [
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.EditedSamplePrices_SkipInvalidDemoPaymentsWithoutChangingExistingData(deposit: 1000000, dailyPrice: 2000000)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SqlScriptTests.IdempotentScript_InstallsTwice_SeedsOnce_AndRejectsOverlaps(useDeliveredScript: False)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC03_ValidateLogin_LocksAccountAfter5FailedAttempts"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.VehicleCatalogAndAdminTests.PublicCatalogAndDetailsEndpoints_RenderSeededVehiclesWithMaskedPlates"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.EditedSamplePrices_SkipInvalidDemoPaymentsWithoutChangingExistingData(deposit: 0, dailyPrice: 150000)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.ExistingPartialCatalog_InitializesWithoutReplacingVehicles(hasExistingVehicle: True)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.VehicleCatalogAndAdminTests.TC19_TC20_AdminCrud_EnforcesUniquePlate_BlocksHardDeleteWithOrders_AndWarnsOnMaintenance"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.BookingSettlementAndChatbotTests.TC21_TC22_TC23_TC24_FullLifecycle_Handover_DepositOffset_AndRevenueReconciliation"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.EditedSamplePrices_SkipInvalidDemoPaymentsWithoutChangingExistingData(deposit: 100000, dailyPrice: 150000)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.BookingSettlementAndChatbotTests.TC10_TC11_TC12_CheckAvailability_PriceSnapshot_AndMultiplePendingRules"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SqlScriptTests.IdempotentScript_InstallsTwice_SeedsOnce_AndRejectsOverlaps(useDeliveredScript: True)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.BookingSettlementAndChatbotTests.DbInitializer_SeedsExactCounts_ZeroCompletedDepositHeld_AndIsIdempotent"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC01_TC02_RegisterCustomer_HashesPasswordAndBlocksDuplicates"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.VehicleCatalogAndAdminTests.TC07_VehicleDetail_MasksPlate_Builds14DayMiniCalendar_AndHidesRetired"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC08_TC09_RentalPriceCalculator_UsesIntegerMinutesWithoutFloatDrift"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC15_IsOverlapping_HalfOpenIntervalAllowsTouchingBoundary"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.VehicleCatalogAndAdminTests.TC06_CatalogAvailabilityFilter_HidesConfirmedOverlap_KeepsPendingAndTouchingBoundary"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC04_UpdateProfileAndChangePassword_WorksEndToEnd"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC25_AdminDashboard_RedirectsAnonymousToLogin"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.VehicleCatalogAndAdminTests.TC05_CatalogFilterByTypePriceAndPagination_ExcludesMaintenanceAndRetired"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.ExistingPartialCatalog_InitializesWithoutReplacingVehicles(hasExistingVehicle: False)"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.BookingSettlementAndChatbotTests.TC13_TC15_TC16_TC17_TC18_Confirm_TouchingBoundary_Cancellations_AndExpirations"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.TC07_LicensePlateMasker_PreservesDotForGuestAndShowsFullWhenAuthorized"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.ConcurrencyConfirmTests.TC14_BR09_ConcurrentConfirmOrdersOnSameVehicle_AllowsExactlyOneConfirmed_OnRealSqlServer"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.FoundationAndAuthTests.BR13_LateReturnFee_Respects30MinuteGraceAndRounds24h"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.ExistingCustomer_DoesNotReceiveDemoOrdersOrWarnings"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.SeedRegressionTests.CancellationSamples_HaveConsistentTimingAndBothNoticePeriods"
+      },
+      {
+        "outcome": "Passed",
+        "name": "MotoRent.Tests.BookingSettlementAndChatbotTests.TC26_TC27_TC28_TC29_Authorization_Csrf_ChatbotPlainText_Fallback_AndRateLimit"
+      }
+    ],
+    "total": 28
+  },
+  "releasePublish": {
+    "succeeded": true,
+    "webConfigPresent": true,
+    "directory": "publish/MotoRent"
+  },
+  "httpSmoke": {
+    "temporaryDatabaseRemoved": true,
+    "aiMode": "Local unreachable endpoint to verify fallback; no live Gemini call",
+    "script": "scripts/smoke-release.ps1",
+    "checks": [
+      {
+        "Name": "Release server starts with SQL migrations and demo seed",
+        "Passed": true
+      },
+      {
+        "Name": "GET / renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Vehicles renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Vehicles/Details/1 renders",
+        "Passed": true
+      },
+      {
+        "Name": "Login nguyenvana@gmail.com",
+        "Passed": true
+      },
+      {
+        "Name": "GET /MyOrders renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Booking/Create?vehicleId=1 renders",
+        "Passed": true
+      },
+      {
+        "Name": "Availability API calculates two rental days",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Booking/Create?vehicleId=1 renders",
+        "Passed": true
+      },
+      {
+        "Name": "Booking POST creates an order and redirects to its details",
+        "Passed": true
+      },
+      {
+        "Name": "GET /MyOrders/Details/61 renders",
+        "Passed": true
+      },
+      {
+        "Name": "Customer cancellation persists Cancelled status",
+        "Passed": true
+      },
+      {
+        "Name": "GET / renders",
+        "Passed": true
+      },
+      {
+        "Name": "Chatbot falls back with FAQ content when AI is unavailable",
+        "Passed": true
+      },
+      {
+        "Name": "Login admin@motorent.vn",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin/Vehicles renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin/Orders renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin/Orders/Details/61 renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin/Reports renders",
+        "Passed": true
+      },
+      {
+        "Name": "GET /Admin/PolicyFaqs renders",
+        "Passed": true
+      }
+    ]
+  },
+  "pending": [
+    "Full browser/mobile acceptance scenarios",
+    "20 live Gemini evaluation questions",
+    "IIS LAN deployment",
+    "Database backup/restore validation",
+    "Standalone SQL export including seed data"
+  ]
+}

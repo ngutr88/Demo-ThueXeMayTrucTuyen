@@ -33,7 +33,7 @@
                 <a class="nav-link @(currentCtrl == "Dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
                     <span><i class="bi bi-grid-1x2-fill me-2"></i>Tổng quan</span>
                 </a>
-                <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" href="/Admin/Orders">
+                <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" asp-area="Admin" asp-controller="Orders" asp-action="Index">
                     <span><i class="bi bi-receipt me-2"></i>Quản lý Đơn thuê</span>
                 </a>
                 <a class="nav-link @(currentCtrl == "Vehicles" ? "active" : "")" asp-area="Admin" asp-controller="Vehicles" asp-action="Index">
@@ -42,10 +42,10 @@
                 <a class="nav-link @(currentCtrl == "VehicleTypes" ? "active" : "")" asp-area="Admin" asp-controller="VehicleTypes" asp-action="Index">
                     <span><i class="bi bi-tags me-2"></i>Loại xe</span>
                 </a>
-                <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" href="/Admin/Reports">
+                <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" asp-area="Admin" asp-controller="Reports" asp-action="Index">
                     <span><i class="bi bi-bar-chart-line me-2"></i>Thống kê Thực thu</span>
                 </a>
-                <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" href="/Admin/PolicyFaqs">
+                <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" asp-area="Admin" asp-controller="PolicyFaqs" asp-action="Index">
                     <span><i class="bi bi-robot me-2"></i>FAQ Chatbot</span>
                 </a>
             </nav>
@@ -72,7 +72,7 @@
                     <a class="nav-link @(currentCtrl == "Dashboard" ? "active" : "")" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">
                         <span><i class="bi bi-grid-1x2-fill me-2"></i>Tổng quan</span>
                     </a>
-                    <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" href="/Admin/Orders">
+                    <a class="nav-link @(currentCtrl == "Orders" ? "active" : "")" asp-area="Admin" asp-controller="Orders" asp-action="Index">
                         <span><i class="bi bi-receipt me-2"></i>Quản lý Đơn thuê</span>
                     </a>
                     <a class="nav-link @(currentCtrl == "Vehicles" ? "active" : "")" asp-area="Admin" asp-controller="Vehicles" asp-action="Index">
@@ -81,10 +81,10 @@
                     <a class="nav-link @(currentCtrl == "VehicleTypes" ? "active" : "")" asp-area="Admin" asp-controller="VehicleTypes" asp-action="Index">
                         <span><i class="bi bi-tags me-2"></i>Loại xe</span>
                     </a>
-                    <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" href="/Admin/Reports">
+                    <a class="nav-link @(currentCtrl == "Reports" ? "active" : "")" asp-area="Admin" asp-controller="Reports" asp-action="Index">
                         <span><i class="bi bi-bar-chart-line me-2"></i>Thống kê Thực thu</span>
                     </a>
-                    <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" href="/Admin/PolicyFaqs">
+                    <a class="nav-link @(currentCtrl == "PolicyFaqs" ? "active" : "")" asp-area="Admin" asp-controller="PolicyFaqs" asp-action="Index">
                         <span><i class="bi bi-robot me-2"></i>FAQ Chatbot</span>
                     </a>
                 </nav>

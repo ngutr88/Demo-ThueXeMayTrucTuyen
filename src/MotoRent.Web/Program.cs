@@ -25,9 +25,19 @@ if (!builder.Environment.IsEnvironment("Testing"))
         options.UseSqlServer(connectionString));
 }
 
-// 3. Application Business Services
+// 3. Application Business Services & Caching
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
+builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddHttpClient<ILlmClient, GeminiLlmClient>((sp, client) =>
+{
+    var geminiOpts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<GeminiOptions>>().Value;
+    client.Timeout = TimeSpan.FromSeconds(Math.Max(3, geminiOpts.TimeoutSeconds));
+});
+builder.Services.AddScoped<IChatbotService, ChatbotService>();
 
 // 4. Cookie Authentication & Role-based Authorization (NFR-01, NFR-02)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
