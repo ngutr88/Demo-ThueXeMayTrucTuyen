@@ -191,7 +191,7 @@ else if (order.Status == RentalOrderStatus.Confirmed)
                            name="DepositCollected"
                            value="@((long)Model.PickupForm.DepositCollected)"
                            min="1"
-                           step="1000"
+                           step="1"
                            class="form-control fw-bold text-primary"
                            required />
                     <div class="form-text small">Mức cọc quy định của đơn: @string.Format("{0:N0} đ", order.RequiredDeposit)</div>
@@ -810,7 +810,7 @@ else if (order.Status == RentalOrderStatus.InProgress)
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold">Số tiền (VND) <span class="text-danger">*</span></label>
-                            <input type="number" name="Amount" min="1" step="1000" class="form-control fw-bold" required placeholder="VD: 100000" />
+                            <input type="number" name="Amount" min="1" step="1" class="form-control fw-bold" required placeholder="VD: 100000" />
                         </div>
                         <div class="col-sm-6">
                             <label class="form-label small fw-semibold">Phương thức</label>
