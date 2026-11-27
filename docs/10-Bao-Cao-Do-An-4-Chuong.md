@@ -22,7 +22,7 @@
 
 ---
 
-> **Trạng thái bản thảo:** Các chương mô tả thiết kế và mã nguồn hiện có. Kết quả kiểm thử chỉ được kết luận theo bằng chứng tại mục 4.3 và `docs/06`; chưa nghiệm thu đầy đủ 30 ca hệ thống, 20 câu Gemini trực tuyến, IIS LAN hoặc sao lưu/phục hồi.
+> **Trạng thái bản thảo:** Các chương mô tả thiết kế và mã nguồn hiện có. Kết quả kiểm thử theo bằng chứng tại mục 4.3 và `docs/06`: Chromium đạt 30 mục (gồm mobile mô phỏng), backup/restore đã kiểm chứng. Còn nghiệm thu Gemini trực tuyến, điện thoại thật trên IIS LAN và tập dượt demo.
 
 ## MỤC LỤC
 
@@ -762,7 +762,7 @@ Minh họa cửa sổ Chatbot nổi (`z-index: 1030`) trả lời văn bản thu
 
 # CHƯƠNG 4: TRIỂN KHAI, THỰC NGHIỆM KIỂM THỬ VÀ KẾT LUẬN
 
-Chương 4 mô tả mã nguồn hệ thống **MotoRent**, bộ dữ liệu mẫu theo ngày tương đối, phương pháp kiểm thử 3 tầng và trạng thái xác minh khi bàn giao. Quy trình IIS LAN và sao lưu/phục hồi được trình bày như kế hoạch vận hành cần thực nghiệm; việc đối chiếu chuẩn đầu ra `CLO 1–4` chưa thay thế đánh giá của giảng viên.
+Chương 4 mô tả mã nguồn hệ thống **MotoRent**, bộ dữ liệu mẫu theo ngày tương đối, kiểm thử 3 tầng và trạng thái bàn giao. Sao lưu/phục hồi đã có thực nghiệm đối chiếu dữ liệu; IIS LAN còn chờ triển khai và kiểm tra thiết bị thật. Việc đối chiếu chuẩn đầu ra `CLO 1–4` không thay thế đánh giá của giảng viên.
 
 ## 4.1. Tổ chức mã nguồn thực tế và hiện thực hóa hệ thống
 
@@ -800,7 +800,7 @@ Ba tầng kiểm thử được theo dõi độc lập tại `docs/06-Ke-Hoach-K
 2. **Xác nhận đồng thời (`ConcurrencyConfirmTests`):** Tạo 05 đơn `Pending` chồng khoảng thời gian trên cùng xe trong CSDL SQL Server tạm riêng, gọi `ConfirmOrderAsync` bằng các `DbContext` độc lập. Hậu điều kiện cần đạt là đúng 01 lần thành công và đúng 01 đơn `Confirmed`, không có ngoại lệ không được xử lý.
 3. **Triển khai cấu trúc và dữ liệu mẫu:** Kiểm tra script SQL idempotent, các ràng buộc lịch thuê và chạy `DbInitializer` lặp lại để phát hiện dữ liệu trùng. CSDL vận hành không được dùng làm nơi reset test.
 
-**Kết quả ngày 27/11/2026:** Build Debug đạt (0 lỗi, 0 cảnh báo); **28/28 test tự động đạt**, gồm 5 tác vụ xác nhận đồng thời trên SQL Server, script SQL idempotent và seed lặp lại. Publish Release thành công và **21 kiểm tra HTTP bản Release đạt**, gồm đăng nhập khách/admin, tạo–hủy đơn, các trang chính và FAQ fallback. Chi tiết phạm vi, lệnh tái lập và minh chứng tại `docs/06`, mục 1.3 và [verification/2026-11-27.json](verification/2026-11-27.json). Đây là kết quả của lần chạy ghi nhận, không phải bảo đảm cho mọi lịch thực thi hoặc nghiệm thu đầy đủ giao diện.
+**Kết quả ngày 27/11/2026:** Full suite gần nhất **48/48 test đạt**, gồm 5 tác vụ xác nhận đồng thời trên SQL Server, 7 ca SQL và hồi quy seed/chatbot. Sau bổ sung biến thể dấu phẩy giờ–phút, bộ hồi quy chatbot chạy riêng **16/16 đạt**. Hai lần chạy này là bằng chứng riêng, không cộng thành số ca duy nhất. Publish Release thành công và **23 kiểm tra HTTP đạt**, gồm bootstrap CSDL rồi thoát, khởi động web khi tắt initialization, đăng nhập, tạo–hủy đơn và fallback. Kết quả ban đầu 28 test/21 HTTP được giữ tại [bản ghi tiếp nhận](verification/2026-11-27.json); kết quả bổ sung và phạm vi tại `docs/06`, mục 1.4. Đây là kết quả của lần chạy ghi nhận, không phải bảo đảm cho mọi lịch thực thi.
 
 Các test Chatbot dùng `FakeLlmClient` xác minh rate limit, xử lý văn bản và fallback. Chúng không gọi Google Gemini thật, vì vậy không được tính thành kết quả của bộ 20 câu đánh giá chất lượng mô hình.
 
@@ -808,21 +808,21 @@ Các test Chatbot dùng `FakeLlmClient` xác minh rate limit, xử lý văn bả
 
 | Hạng mục | Kịch bản dự kiến | Trạng thái nghiệm thu | Bằng chứng còn cần |
 | --- | --- | --- | --- |
-| Tài khoản và bảo mật | 07 ca (`TC-01..04`, `TC-25..27`) | Chưa xác minh đầy đủ từng kịch bản UI | Thao tác trình duyệt, phản hồi lỗi, phân quyền, XSS và CSRF. |
-| Tra cứu và quản trị xe | 05 ca (`TC-05..07`, `TC-19..20`) | Chưa xác minh đầy đủ từng kịch bản UI | Bộ lọc, phân trang, biển số, thêm/sửa/xóa mềm. |
-| Đặt thuê và xử lý đơn | 15 ca (`TC-08..18`, `TC-21..24`) | Chưa xác minh đầy đủ từng kịch bản UI | AJAX, thông báo và đối chiếu bút toán qua vòng đời đơn. |
-| Offline, FAQ và mobile IIS LAN | 03 ca (`TC-28..30`) | Chưa nghiệm thu | Kiểm tra mất mạng, FAQ vừa cập nhật, điện thoại qua IIS LAN. |
-| Chatbot trực tuyến | 20 câu (`CHAT-01..20`) | Chưa có bộ câu trả lời Gemini thực để chấm | Lưu câu hỏi, phản hồi, cấu hình mô hình, thời điểm và nhận xét đạt/chưa đạt cho từng câu. |
+| Tài khoản và bảo mật | 07 ca (`TC-01..04`, `TC-25..27`) | Đạt trên Chromium headless | Đã kiểm tra tài khoản, phản hồi lỗi, phân quyền, XSS và CSRF; JSON từng ca tại docs/06. |
+| Tra cứu và quản trị xe | 05 ca (`TC-05..07`, `TC-19..20`) | Đạt trên Chromium headless | Đã kiểm tra bộ lọc, phân trang, biển số, thêm/sửa/xóa mềm, đối chiếu SQL. |
+| Đặt thuê và xử lý đơn | 15 ca (`TC-08..18`, `TC-21..24`) | Đạt trên Chromium headless | AJAX, 5 POST xác nhận song song, giao/trả và đối chiếu bút toán; thu 300k/hoàn 2tr hoặc cấn trừ 550k/hoàn 1,45tr. |
+| Offline, FAQ và mobile IIS LAN | 03 ca (`TC-28..30`) | Đạt phần chặn mạng ngoài, FAQ và mobile mô phỏng; còn IIS LAN | TC-28 dùng routing chặn request ngoài và endpoint AI lỗi; TC-30 cần điện thoại thật, kiểm tra modal/CTA và IIS. |
+| Chatbot trực tuyến | 20 câu (`CHAT-01..20`) | Chưa có API key để chạy Gemini thật | Fallback riêng: 20 HTTP đạt, review độc lập 16 đủ/4 một phần; không suy ra chất lượng mô hình trực tuyến. |
 
-Danh mục và kết quả kỳ vọng được giữ tại `docs/06`. Khi thực thi cần ghi kết quả thực tế, ảnh/log và lỗi phát sinh; không sao chép kết quả kỳ vọng vào cột “Đạt” khi chưa chạy.
+Danh mục và kết quả thực tế được ghi tại `docs/06`. [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json) có 30 mục đạt, 0 lỗi JavaScript, cleanup thành công. [Review 20 câu fallback](verification/chatbot-fallback-review-2026-11-27.json) lưu nhận xét và SHA-256 của phản hồi gốc. Không đồng nhất mô phỏng mobile với nghiệm thu điện thoại/IIS LAN.
 
 ## 4.4. Kế hoạch triển khai IIS LAN và sao lưu – phục hồi
 
 Quy trình ở `docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md` là hướng dẫn triển khai. Máy đang kiểm tra chưa có dịch vụ IIS (`W3SVC`/`WAS`), nên chưa có bằng chứng triển khai IIS hoặc truy cập từ điện thoại trong LAN.
 
-1. **Đóng gói:** Đã publish Release vào `publish/MotoRent`, có `web.config`, và chạy 21 kiểm tra HTTP trên Kestrel tại localhost với CSDL riêng. Chưa chứng minh IIS đã phục vụ được trang web.
-2. **IIS và LAN:** Cần cài thành phần IIS/Hosting Bundle phù hợp, cấu hình Application Pool, quyền truy cập CSDL và cổng truy cập theo hướng dẫn vận hành. Sau đó kiểm tra từ thiết bị khác và ghi lại URL, môi trường cùng kết quả `TC-30`.
-3. **Sao lưu/phục hồi:** Chưa có biên bản thực thi. Khi kiểm tra, tạo bản sao lưu rồi phục hồi sang một CSDL thử nghiệm riêng; đối chiếu số lượng bản ghi và dữ liệu liên quan. Không phục hồi ghi đè lên CSDL đang dùng để làm bằng chứng nghiệm thu.
+1. **Đóng gói:** Đã publish Release vào `publish/MotoRent`, có `web.config`, và chạy 23 kiểm tra HTTP trên Kestrel tại localhost với CSDL riêng. Chưa chứng minh IIS đã phục vụ được trang web.
+2. **IIS và LAN:** Đã chuẩn bị `scripts/deploy-iis.ps1` và Hosting Bundle đã xác minh SHA-512/chữ ký Microsoft. Script được review giữ cấu hình/ảnh upload khi cập nhật, khởi tạo CSDL một lần, pool dùng quyền đọc/ghi, firewall giới hạn mạng nội bộ. Còn chạy Apply trong Windows Administrator rồi kiểm tra thiết bị khác và ghi kết quả `TC-30`.
+3. **Sao lưu/phục hồi:** Đã chạy COPY_ONLY/CHECKSUM, RESTORE VERIFYONLY, phục hồi vào CSDL mới, DBCC CHECKDB và đối chiếu SHA-256 của 10 bảng. [Biên bản kiểm chứng](verification/database-backup-restore-2026-11-27.json) xác nhận dữ liệu khớp và dọn CSDL/tệp `.bak` tạm. Công cụ đã được sửa theo review để không báo xóa thành công khi thiếu quyền đọc tệp; không phục hồi ghi đè CSDL đang dùng.
 
 ## 4.5. Đối chiếu chuẩn đầu ra (CLO 1–4) và hướng phát triển
 
@@ -833,7 +833,7 @@ Quy trình ở `docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md` là hướng d�
 | **CLO 1 (20%) – Khảo sát & Phân tích** | `PI 1.1..1.3` | Quy trình, vòng đời đơn, 23 quy tắc, 36 FR, 14 NFR và đặc tả 6 Use Case. | Có hồ sơ; chờ đánh giá theo tiêu chí môn học. |
 | **CLO 2 (30%) – Thiết kế** | `PI 2.1..2.3` | ERD, từ điển 10 bảng, chỉ mục, kiến trúc MVC, sơ đồ và mockup. | Có hồ sơ; đánh giá khả năng tiếp cận và tính nhất quán cần minh chứng. |
 | **CLO 3 (40%) – Thi công** | `PI 3.1..3.4` | Mã nguồn 6 Use Case, chống chồng lịch, quyết toán, Chatbot và fallback. | Có triển khai; đối chiếu bằng kiểm thử tự động và nghiệm thu UI. |
-| **CLO 4 (10%) – Kiểm thử & Triển khai** | `PI 4.1..4.2` | Bộ seed, test tự động, 30 kịch bản hệ thống, 20 câu Chatbot và tài liệu vận hành. | Chưa hoàn tất nghiệm thu hệ thống, Gemini thực, IIS LAN và sao lưu/phục hồi. |
+| **CLO 4 (10%) – Kiểm thử & Triển khai** | `PI 4.1..4.2` | Bộ seed, SQL độc lập, kiểm thử tự động/trình duyệt, bộ 20 câu Chatbot, backup/restore đã kiểm chứng và tài liệu vận hành. | Còn nghiệm thu Gemini thực, IIS LAN và tập dượt 15 phút trên thiết bị thật; không suy rộng từ kết quả localhost. |
 
 ### 4.5.2. Hướng phát triển mở rộng trong tương lai
 Từ nền tảng kiến trúc phân tầng vững chắc đã xây dựng, hệ thống **MotoRent** có thể mở rộng thuận lợi theo ba hướng thực tiễn mà không phải thay đổi lõi nghiệp vụ hiện tại:

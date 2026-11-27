@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-09-DEPLOY-OPS` |
-| **Phiên bản** | 1.2 (Chuẩn hóa Connection String an toàn cho `Serializable Transaction` & bổ sung xuất Script SQL) |
+| **Phiên bản** | 1.3 (27/11/2026: công cụ SQL độc lập, triển khai có kiểm tra điều kiện và phục hồi vào CSDL riêng) |
 | **Chuẩn đầu ra đáp ứng** | CLO 4 – PI 4.1 (Triển khai môi trường thực tế, tài liệu cài đặt, sao lưu/phục hồi, HDSD & tài khoản thử) |
 | **Phục vụ Báo cáo đồ án** | Chương 4 & Phụ lục bàn giao (Đáp ứng trọn vẹn 5 mục tài liệu tại Mục 14 PRD) |
 
@@ -41,72 +41,133 @@ dotnet user-secrets set "Gemini:ApiKey" "<NHAP_GEMINI_API_KEY_CUA_BAN>"
 ```
 
 ### Bước 3: Khởi tạo CSDL, Xuất Script SQL Bàn giao & Chạy ứng dụng
+Trở về thư mục gốc dự án trước khi chạy các lệnh bên dưới:
+
 ```powershell
+Set-Location D:\Demo-ThueXeMayTrucTuyen
 dotnet ef database update --project src/MotoRent.Web
-dotnet ef migrations script --idempotent --project src/MotoRent.Web --output scripts/schema-and-seed.sql
 dotnet run --project src/MotoRent.Web
 ```
-Khi khởi động lần đầu, `DbInitializer` tự động nạp đủ **1 Admin, 30 Khách hàng, 4 Loại xe, 20 Xe, 60 Đơn thuê (theo ngày tương đối) và 20 cặp FAQ**. Nếu cài đặt mới trên máy chủ chỉ có SSMS, có thể chạy trực tiếp tệp `scripts/schema-and-seed.sql` rồi khởi động web để tự nạp dữ liệu mẫu.
+Khi khởi động lần đầu trên CSDL demo mới, `DbInitializer` nạp **1 Admin, 30 Khách hàng, 4 Loại xe, 20 Xe, 60 Đơn thuê (ngày tương đối) và 20 FAQ**. Công cụ xuất SQL lấy dữ liệu trực tiếp từ initializer trên CSDL tạm, không đọc CSDL đang sử dụng:
+
+```powershell
+dotnet run --project tools/MotoRent.DbTools -- export
+```
+
+Công cụ mặc định kết nối `.\SQLEXPRESS01`, không đọc connection string trong appsettings. Nếu dùng instance khác, thêm `--server TEN_MAY\INSTANCE` cho lệnh `export` hoặc `verify-backup`.
+
+Tệp `scripts/schema-and-seed.sql` gồm migration idempotent và dữ liệu mẫu độc lập. Chọn một CSDL mới trong SSMS rồi chạy script; không cần khởi động ứng dụng để nạp dữ liệu. Khối dữ liệu chỉ chạy khi cả 10 bảng ứng dụng đều trống. Nếu đã có dữ liệu, script giữ nguyên và bỏ qua seed. Không xuất riêng migration đè lên tệp này vì sẽ mất phần dữ liệu mẫu.
 
 ---
 
 ## 3. Hướng dẫn Triển khai Thực tế trên IIS Windows & Mạng LAN (`PI 4.1`)
 
-### Bước 1: Bật IIS và cài đặt .NET Hosting Bundle
+### Quy trình bằng script có kiểm tra điều kiện
+
+Tại thư mục gốc dự án:
+
+```powershell
+dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o publish/MotoRent
+powershell -NoProfile -File scripts/deploy-iis.ps1
+```
+
+Lệnh thứ hai chỉ in kế hoạch, không thay đổi máy. Để thực thi, mở **Windows PowerShell với Run as Administrator**, chọn đúng IPv4 của máy chủ và đường dẫn Hosting Bundle đã tải từ Microsoft:
+
+```powershell
+powershell -NoProfile -File scripts/deploy-iis.ps1 -Apply `
+  -LanAddress 192.168.1.25 `
+  -HostingBundleInstaller 'D:\Demo-ThueXeMayTrucTuyen\TestResults\installers\dotnet-hosting-10.0.15-win.exe'
+```
+
+Thay `192.168.1.25` bằng IP thực tế. Script kiểm tra chữ ký Microsoft trước khi cài; không tự khởi động lại Windows. Mặc định triển khai vào `C:\inetpub\wwwroot\MotoRent`, dùng CSDL riêng `MotoRentIisDemo`, site `MotoRent`, pool `MotoRentPool`, cổng `8088`. Chạy `-LanAddress 127.0.0.1` nếu chỉ muốn kiểm tra tại máy và chưa mở truy cập LAN.
+
+Script khởi tạo CSDL một lần bằng tài khoản triển khai (`Database__InitializeOnly=true`), sau đó đặt `Database__InitializeOnStartup=false` cho IIS. Pool chỉ nhận `db_datareader` và `db_datawriter`; không chạy migration khi khởi động web. Khi cập nhật, giữ `web.config`, `appsettings*.json` và các ảnh đã có trong thư mục uploads. Firewall chỉ mở cổng đã chọn cho `LocalSubnet`, profile `Private/Domain`. Nếu cài đặt yêu cầu restart, thực hiện restart rồi chạy lại script.
+
+Cấu hình `Gemini__ApiKey` trong IIS Configuration Editor ở `system.webServer/aspNetCore/environmentVariables`, không lưu khóa vào Git. User Secrets của môi trường Development không tự được IIS Production đọc. Sau triển khai, mở URL từ điện thoại cùng mạng để ghi nhận TC-30; HTTP 200 tại máy chủ chưa chứng minh truy cập được từ thiết bị khác.
+
+**Trạng thái 27/11/2026:** Đã chuẩn bị script; máy hiện chưa bật IIS/Hosting Module và tiến trình không có quyền Windows Administrator. Chưa ghi nhận triển khai IIS hoặc truy cập từ điện thoại thành công.
+
+### Các bước cấu hình thủ công tương đương
+
+#### Bước 1: Bật IIS và cài đặt .NET Hosting Bundle
 1. Mở **Turn Windows features on or off** $\rightarrow$ tích bật **Internet Information Services (IIS)**.
 2. Cài đặt gói **ASP.NET Core 10.0 Windows Hosting Bundle**, sau đó chạy `iisreset` trong PowerShell (Administrator).
 
-### Bước 2: Đóng gói ứng dụng (Publish Release)
+#### Bước 2: Đóng gói ứng dụng (Publish Release)
 ```powershell
-dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o C:\inetpub\wwwroot\MotoRent
+dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o publish/MotoRent
 ```
+Sao chép bản publish vào thư mục site; giữ cấu hình máy chủ và ảnh upload khi cập nhật. Dùng tài khoản triển khai để tạo/migrate/seed CSDL trước khi chạy pool giới hạn quyền.
 
-### Bước 3: Cấp quyền SQL Server & Thư mục Upload cho IIS Application Pool
+#### Bước 3: Cấp quyền SQL Server & Thư mục Upload cho IIS Application Pool
 1. Mở **IIS Manager** $\rightarrow$ **Application Pools** $\rightarrow$ tạo Pool tên `MotoRentPool`, chọn **.NET CLR version = `No Managed Code`**.
 2. Cấp quyền **Modify/Write** trên thư mục `C:\inetpub\wwwroot\MotoRent\wwwroot\uploads` cho tài khoản `IIS AppPool\MotoRentPool`.
 3. Mở **SSMS** kết nối vào `.\SQLEXPRESS01`, chạy lệnh cấp quyền truy cập CSDL cho IIS Pool:
    ```sql
    USE [master];
    CREATE LOGIN [IIS AppPool\MotoRentPool] FROM WINDOWS;
-   USE [MotoRentDb];
+   USE [MotoRentIisDemo];
    CREATE USER [IIS AppPool\MotoRentPool] FOR LOGIN [IIS AppPool\MotoRentPool];
    ALTER ROLE [db_datareader] ADD MEMBER [IIS AppPool\MotoRentPool];
    ALTER ROLE [db_datawriter] ADD MEMBER [IIS AppPool\MotoRentPool];
    ```
 
-### Bước 4: Tạo Website trên IIS, Cấu hình Khóa API & Mở Cổng Mạng LAN
+#### Bước 4: Tạo Website trên IIS, Cấu hình Khóa API & Mở Cổng Mạng LAN
 1. Trong **IIS Manager** $\rightarrow$ **Sites** $\rightarrow$ **Add Website**:
    - **Site name:** `MotoRent` | **Application pool:** `MotoRentPool` | **Physical path:** `C:\inetpub\wwwroot\MotoRent`
-   - **Binding:** `http`, IP address = `All Unassigned`, Port = `8088` *(khi đưa lên Internet, thêm Binding `https` cổng `443` với chứng chỉ SSL/TLS theo `NFR-12`)*.
+   - **Binding:** `http`, IP address = IPv4 LAN cụ thể của máy chủ, Port = `8088` *(khi đưa lên Internet, dùng `https` với chứng chỉ SSL/TLS theo `NFR-12`)*.
 2. Cấu hình biến môi trường khóa AI: Chọn site `MotoRent` $\rightarrow$ **Configuration Editor** $\rightarrow$ `system.webServer/aspNetCore` $\rightarrow$ `environmentVariables` $\rightarrow$ thêm `Name = Gemini__ApiKey`, `Value = <API_KEY>`.
 3. Mở cổng `8088` trên Windows Firewall để điện thoại/laptop khác cùng mạng Wi-Fi/LAN truy cập:
    ```powershell
-   New-NetFirewallRule -DisplayName "MotoRent IIS Port 8088" -Direction Inbound -LocalPort 8088 -Protocol TCP -Action Allow
+   New-NetFirewallRule -DisplayName "MotoRent IIS Port 8088" -Direction Inbound -LocalPort 8088 -Protocol TCP -RemoteAddress LocalSubnet -Profile Private,Domain -Action Allow
    ```
 4. Xem IPv4 máy chủ bằng `ipconfig` (ví dụ `192.168.1.25`), mở `http://192.168.1.25:8088` từ điện thoại cùng Wi-Fi để kiểm chứng.
+5. Đặt `ConnectionStrings__DefaultConnection` trỏ đúng CSDL đã khởi tạo, `Database__InitializeOnStartup=false`, `Database__InitializeOnly=false`; bật `Load User Profile` cho pool để lưu khóa bảo vệ dữ liệu của ASP.NET Core.
 
 ---
 
 ## 4. Hướng dẫn Sao lưu (Backup) và Phục hồi (Restore) CSDL SQL Server
 
 ### 4.1. Sao lưu CSDL ra tệp `.bak`
+Tạo thư mục sao lưu và cấp quyền ghi cho tài khoản dịch vụ SQL Server. Đổi tên CSDL/path cho đúng môi trường; dùng tên tệp mới theo thời điểm sao lưu:
+
 ```sql
 BACKUP DATABASE [MotoRentDb]
-TO DISK = N'D:\Backup\MotoRentDb_Backup.bak'
-WITH FORMAT, INIT, NAME = N'MotoRentDb Full Backup', STATS = 10;
+TO DISK = N'D:\Backup\MotoRentDb_20261127_120000.bak'
+WITH COPY_ONLY, CHECKSUM, NAME = N'MotoRentDb Full Backup', STATS = 10;
+RESTORE VERIFYONLY
+FROM DISK = N'D:\Backup\MotoRentDb_20261127_120000.bak'
+WITH CHECKSUM;
 ```
 
 ### 4.2. Phục hồi CSDL từ tệp `.bak`
+Phục hồi kiểm chứng vào **CSDL mới**, giữ CSDL đang phục vụ. Lấy tên logic của data/log từ `RESTORE FILELISTONLY`; thay các tên/path mẫu dưới đây bằng giá trị thực tế. Tài khoản SQL Server phải có quyền ghi thư mục đích.
+
 ```sql
 USE [master];
-ALTER DATABASE [MotoRentDb] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-
-RESTORE DATABASE [MotoRentDb]
-FROM DISK = N'D:\Backup\MotoRentDb_Backup.bak'
-WITH REPLACE, STATS = 10;
-
-ALTER DATABASE [MotoRentDb] SET MULTI_USER;
+RESTORE FILELISTONLY FROM DISK = N'D:\Backup\MotoRentDb_20261127_120000.bak';
+IF DB_ID(N'MotoRent_RestoreCheck') IS NOT NULL
+    THROW 50002, 'Choose a new restore database name.', 1;
+RESTORE DATABASE [MotoRent_RestoreCheck]
+FROM DISK = N'D:\Backup\MotoRentDb_20261127_120000.bak'
+WITH CHECKSUM,
+MOVE N'MotoRentDb' TO N'D:\SqlData\MotoRent_RestoreCheck.mdf',
+MOVE N'MotoRentDb_log' TO N'D:\SqlData\MotoRent_RestoreCheck_log.ldf',
+RECOVERY, STATS = 10;
+DBCC CHECKDB ([MotoRent_RestoreCheck]) WITH NO_INFOMSGS, ALL_ERRORMSGS;
 ```
+
+Đối chiếu số dòng, tài khoản, xe, đơn và thanh toán trước khi chuyển chuỗi kết nối ứng dụng sang bản phục hồi. Không dùng `WITH REPLACE` để thử nghiệm trên CSDL đang sử dụng. Sao lưu thêm `wwwroot/uploads` và cấu hình máy chủ ở nơi bảo mật; tệp `.bak` chỉ chứa dữ liệu SQL.
+
+### 4.3. Kiểm chứng backup/restore tự động trên CSDL dùng một lần
+
+```powershell
+dotnet run --project tools/MotoRent.DbTools -- verify-backup
+```
+
+Công cụ tạo hai CSDL có tên `MotoRent_Backup_<GUID>` / `MotoRent_Restore_<GUID>`, sao lưu với checksum, phục hồi sang tên mới, chạy `DBCC CHECKDB` rồi so sánh SHA-256 dữ liệu của cả 10 bảng. Tệp backup tạm mặc định nằm tại `TestResults/database-backups`; cả tài khoản chạy lệnh và dịch vụ SQL Server phải truy cập được thư mục này. Có thể chỉ định thư mục phù hợp khác bằng `--backup-directory D:\ThuMucKiemThu`.
+
+Sau đó công cụ dọn và xác minh đã xóa CSDL/tệp backup tạm, lưu minh chứng tại `TestResults/database-backup-restore.json` (hoặc đường dẫn `--output`). Nếu bất kỳ kiểm tra hay cleanup nào lỗi, công cụ trả mã lỗi và lưu bằng chứng thất bại. Cần SQL Server tại máy và quyền tạo/backup/restore/xóa CSDL tạm. Đây là kiểm chứng kỹ thuật, không thay thế sao lưu CSDL đang vận hành.
 
 ---
 

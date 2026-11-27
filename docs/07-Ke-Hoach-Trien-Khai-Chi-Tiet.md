@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-07-PHASED-PLAN` |
-| **Phiên bản** | 1.5 (Cập nhật ngày 27/11/2026: bổ sung quy trình ghi timeline sau mỗi task và cập nhật CHANGELOG theo ngày/phiên bản) |
+| **Phiên bản** | 1.6 (27/11/2026: điều phối agent, review chéo, commit theo task và cập nhật minh chứng triển khai) |
 | **Khung thời gian đồ án** | 10 tuần = 70 ngày (`12/11/2026 – 21/01/2027`), chia thành **8 Giai đoạn (Phases)** |
 | **Môi trường phát triển chuẩn** | Windows, `.NET SDK 10.0.401`, SQL Server (`MSSQL$SQLEXPRESS01` / `MSSQLLocalDB`), IIS |
 | **Tài liệu tham chiếu gốc** | `PRD.md` và bộ tài liệu thiết kế – báo cáo `docs/01` → `docs/10`; đối chiếu khi nghiệm thu |
@@ -28,7 +28,7 @@
 
 > Trạng thái cập nhật ngày 27/11/2026 phản ánh sản phẩm đã có trong kho mã. Các mốc tuần là kế hoạch đồ án, không phải ngày nghiệm thu. Xem kết quả thực thi và hạng mục chưa xác minh tại `docs/06`; chưa có kết luận hoàn thành 100% toàn dự án.
 
-**Phần đã tiếp tục và xác minh ngày 27/11/2026:** sửa trigger trong script SQL idempotent; sửa seed ngày hủy và bảo vệ danh mục/khách/giá đã chỉnh; đạt 28/28 test tự động, đóng gói Release và đạt 21 kiểm tra HTTP trên database riêng. Còn nghiệm thu giao diện đầy đủ, 20 câu Gemini thực, IIS LAN và sao lưu/phục hồi. Script hiện chỉ tạo schema; dữ liệu mẫu được nạp bằng `DbInitializer` khi chạy web, chưa có bản SQL chứa đầy đủ dữ liệu độc lập.
+**Kết quả bổ sung ngày 27/11/2026:** full suite 48/48 đạt; bộ hồi quy chatbot cuối 16/16 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 là mô phỏng mobile). SQL chứa cấu trúc và 472 dòng dữ liệu mẫu độc lập; backup/restore đã đối chiếu 10 bảng và xác minh cleanup. Fallback có 20 phản hồi được review: 16 đủ, 4 một phần. Còn Gemini thật (thiếu API key), triển khai IIS bằng Windows Administrator, điện thoại LAN và tập dượt demo 15 phút. Chi tiết bằng chứng tại `docs/06` và `timelines/27-11-2026.md`.
 
 ## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git, Timeline và CHANGELOG
 
@@ -75,6 +75,17 @@ flowchart TD
 - Mỗi bản ghi gồm **số phiên bản, ngày cập nhật (`DD-MM-YYYY`)**, các thay đổi chính (thêm mới, thay đổi, sửa lỗi), kết quả kiểm thử và hạng mục chưa hoàn tất. Dùng số phiên bản người dùng chỉ định hoặc tiếp tục quy ước phiên bản hiện có của dự án; phiên bản tài liệu ở đầu file này không thay thế phiên bản phát hành.
 - Đặt bản ghi phiên bản mới ở đầu changelog, giữ nguyên lịch sử các phiên bản cũ và dẫn liên kết đến các file timeline tương ứng. Chỉ tổng hợp thay đổi chưa được ghi nhận, tránh lặp lại nội dung khi đã cập nhật version trong ngày.
 - Việc cập nhật timeline sau mỗi task vẫn phải thực hiện ngay; không dồn toàn bộ nhật ký đến thời điểm cập nhật `CHANGELOG.md`.
+
+---
+
+### 2.3. Điều phối agent và review độc lập
+
+- Theo ủy quyền của chủ dự án, tiếp tục toàn bộ kế hoạch này mà không cần xin phê duyệt lại từng task. Khi thiếu quyền hệ điều hành, khóa dịch vụ hoặc thiết bị thật, ghi rõ trở ngại và tiếp tục các phần có thể thực hiện.
+- Agent điều phối phân task theo phạm vi file/thành phần, tránh hai agent cùng sửa một file. Mỗi task phải có kết quả cụ thể và bằng chứng kiểm tra phù hợp.
+- Sau khi agent thực hiện hoàn tất, giao **một agent khác** review; sửa các lỗi được phát hiện rồi kiểm tra lại trước khi ghi “đã review”. Agent tự kiểm tra không thay thế review độc lập.
+- Nếu dịch vụ agent bị giới hạn, lưu công việc và trạng thái “chờ review”; không đánh dấu hoàn tất nghiệm thu khi chưa có đủ bằng chứng.
+- Agent điều phối tổng hợp timeline, kết quả review và trạng thái nghiệm thu; các kiểm tra trên Gemini thật, IIS và thiết bị LAN phải được ghi tách biệt với kiểm thử mô phỏng.
+- **Commit theo từng task, viết thông điệp commit bằng tiếng Việt.** Chỉ đưa các file thuộc task vào commit; nêu rõ công việc đã thực hiện, tránh gom nhiều task độc lập thành một commit. Không đưa khóa API, cấu hình bí mật, bản publish hoặc dữ liệu thử nghiệm tạm vào Git.
 
 ---
 
@@ -206,12 +217,12 @@ flowchart TD
 
 ---
 
-**Ghi nhận tiếp nhận 27/11/2026:** `G7.1` đang được kiểm chứng bằng test seed; `G7.2` có script cấu trúc idempotent và nạp dữ liệu qua ứng dụng, chưa có bản xuất dữ liệu SQL độc lập. `G7.3` cần tách kết quả tự động khỏi 30 ca UI và 20 câu Gemini thực. `G7.4` chưa nghiệm thu: máy chưa có dịch vụ IIS, chưa có kiểm tra thiết bị LAN hoặc phục hồi CSDL.
+**Cập nhật triển khai và review 27/11/2026:** `G7.1` đã qua 7 ca seed hồi quy. `G7.2` hoàn thành SQL độc lập (472 dòng / 10 bảng), 7 ca SQL đạt, có review độc lập và sửa tình huống hủy sát giờ theo thời điểm chạy. `G7.3` có full suite 48/48 đạt và lần chạy hồi quy chatbot cuối 16/16 đạt; kết quả trình duyệt/fallback ghi riêng trong `docs/06`, Gemini thật chưa chạy do thiếu khóa API. `G7.4` đã kiểm chứng backup/restore, đối chiếu dữ liệu 10 bảng và cleanup; đã chuẩn bị script IIS và Hosting Bundle có SHA-512/chữ ký Microsoft hợp lệ. Còn cài IIS bằng Windows Administrator và kiểm tra điện thoại trên LAN; chưa nghiệm thu phần này.
 
 ### GIAI ĐOẠN 8: Hoàn thiện Báo cáo Đồ án 4 Chương & Chuẩn bị Bảo vệ (Tuần 10: `14/01 – 21/01/2027`)
 
 - **Bảng phân rã công việc chi tiết (đánh dấu theo kết quả đã xác minh):**
-  - [ ] **`G8.1` — Hoàn thiện Tài liệu vận hành & Bàn giao (`docs/09`, `README.md`, `scripts/schema-and-seed.sql`):** Đồng bộ hướng dẫn cài đặt môi trường phát triển, triển khai IIS LAN, lệnh Backup/Restore `.bak` và danh mục tài khoản thử nghiệm.
+  - [x] **`G8.1` — Hoàn thiện Tài liệu vận hành & Bàn giao (`docs/09`, `README.md`, `scripts/schema-and-seed.sql`):** Đã bổ sung SQL độc lập, hướng dẫn script triển khai, quyền SQL giới hạn, backup/restore vào CSDL riêng và tài khoản thử. Trạng thái triển khai thực tế và bằng chứng được ghi tách biệt, không coi hướng dẫn là nghiệm thu IIS.
   - [x] **`G8.2` — Biên soạn Bản thảo Báo cáo Đồ án 4 chương (`docs/10-Bao-Cao-Do-An-4-Chuong.md`):** Đã có nội dung 4 chương; kết quả nghiệm thu và đánh giá chuẩn đầu ra cần bổ sung minh chứng.
      - *Chương 1 (Cơ sở lý thuyết):* Chuyển hóa từ `docs/04` (ASP.NET Core 10 MVC, EF Core 10, Giao dịch SQL Server `Serializable` + `RowVersion` + Trigger, Bootstrap 5 Offline `Zero-CDN` chuẩn WCAG, LLM `gemini-3.5-flash-lite` & RAG nhẹ chịu lỗi).
      - *Chương 2 (Khảo sát & Phân tích hệ thống):* Chuyển hóa từ `docs/01` và `docs/02` (Hiện trạng, quy tắc `BR-01..23`, sơ đồ quy trình & vòng đời trạng thái, đặc tả 6 Use Case `UC01..06`).

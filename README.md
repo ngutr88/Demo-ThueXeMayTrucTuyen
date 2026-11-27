@@ -33,7 +33,9 @@ Demo-ThueXeMayTrucTuyen/
 │   ├── mockups/                               # 04 ảnh PNG độ phân giải cao xuất từ hồ sơ Figma
 │   └── 10-Bao-Cao-Do-An-4-Chuong.md           # Bản thảo Báo cáo Đồ án 4 chương, đang bổ sung minh chứng
 ├── scripts/
-│   └── schema-and-seed.sql                    # Script SQL tạo cấu trúc, chỉ mục và Trigger; dữ liệu mẫu qua DbInitializer
+│   └── schema-and-seed.sql                    # SQL độc lập: cấu trúc, chỉ mục, Trigger và dữ liệu mẫu ngày tương đối
+├── tools/MotoRent.DbTools/                    # Xuất SQL và kiểm chứng backup/restore trên CSDL tạm
+├── timelines/                                # Nhật ký theo ngày DD-MM-YYYY.md, cập nhật sau từng task
 ├── src/
 │   └── MotoRent.Web/                          # Ứng dụng chính ASP.NET Core 10 MVC
 │       ├── Areas/Admin/                       # Khu vực Quản trị (Dashboard, VehicleTypes, Vehicles, Orders, Reports, PolicyFaqs)
@@ -69,7 +71,7 @@ Demo-ThueXeMayTrucTuyen/
 dotnet ef database update --project src/MotoRent.Web
 dotnet run --project src/MotoRent.Web
 ```
-- **Cài đặt cấu trúc bằng SQL Script:** Tạo/chọn CSDL đích trong SSMS rồi chạy [`scripts/schema-and-seed.sql`](scripts/schema-and-seed.sql). Sau đó chạy ứng dụng để `DbInitializer` nạp dữ liệu mẫu; script không tự nạp 60 đơn thuê.
+- **Cài đặt bằng SQL Script:** Tạo/chọn CSDL demo mới trong SSMS rồi chạy [`scripts/schema-and-seed.sql`](scripts/schema-and-seed.sql). Script tự nạp đủ dữ liệu mẫu khi cả 10 bảng ứng dụng trống; nếu đã có dữ liệu thì bỏ qua seed, giữ dữ liệu hiện có. Chạy lại không dịch ngày hoặc nhân đôi dữ liệu. Tái xuất bằng `dotnet run --project tools/MotoRent.DbTools -- export`.
 - Khi khởi tạo CSDL demo mới, `DbInitializer` nạp bộ dữ liệu mẫu **theo ngày tương đối (`VietnamTime.Today ± n`)**: **01 Admin + 30 Khách hàng, 04 Loại xe + 20 Xe máy, 60 Đơn thuê đủ 6 trạng thái (kèm sẵn cặp đơn chồng lịch, đơn `No-show` quá hẹn trên 2 giờ, đơn đang thuê trả trễ trên 4 giờ) và 20 cặp FAQ**.
 
 ---
@@ -90,7 +92,7 @@ dotnet test tests/MotoRent.Tests --filter "FullyQualifiedName~ConcurrencyConfirm
 
 Xem trạng thái xác minh tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS LAN, kiểm tra điện thoại và đánh giá Gemini trực tuyến chưa được nghiệm thu đầy đủ.
 
-**Kết quả tiếp nhận ngày 27/11/2026:** Build đạt; **28/28 test tự động** và **21 kiểm tra HTTP bản Release** đạt. Minh chứng: [bản ghi xác minh](docs/verification/2026-11-27.json). Gói Release hiện có tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
+**Kết quả ngày 27/11/2026:** Full suite gần nhất **48/48 đạt**; sau bổ sung biến thể giờ–phút, bộ hồi quy chatbot **16/16 đạt**. Bản Release có **23 kiểm tra HTTP** đạt với khởi tạo CSDL tách riêng. SQL bàn giao nạp độc lập 472 dòng mẫu; [backup/restore](docs/verification/database-backup-restore-2026-11-27.json) đã đối chiếu đủ 10 bảng và xác minh cleanup. Kết quả tiếp nhận ban đầu 28 test/21 HTTP được giữ tại [bản ghi ban đầu](docs/verification/2026-11-27.json); xem kết quả bổ sung tại [docs/06, mục 1.4](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Gói Release tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
 
 ```powershell
 dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o publish/MotoRent
@@ -98,6 +100,21 @@ pwsh -File scripts/smoke-release.ps1
 ```
 
 Script smoke dùng PowerShell 7 và `sqlcmd`, tạo CSDL thử nghiệm `MotoRent_Smoke_<GUID>` rồi dọn khi kết thúc; cần quyền tạo/xóa CSDL trên `.\SQLEXPRESS01`. Script cố ý kiểm tra FAQ fallback bằng endpoint AI cục bộ không khả dụng, không gọi Gemini thật.
+
+Các bộ kiểm chứng bổ sung dùng CSDL tạm riêng:
+
+```powershell
+pwsh -File scripts/smoke-release.ps1 -InitializeSeparately
+pwsh -File scripts/browser-acceptance.ps1 -PlaywrightModule '<duong-dan-playwright/index.mjs>'
+pwsh -File scripts/evaluate-chatbot.ps1 -Mode Fallback
+pwsh -File scripts/evaluate-chatbot.ps1 -Mode Live
+dotnet run --project tools/MotoRent.DbTools -- verify-backup
+powershell -File scripts/deploy-iis.ps1
+```
+
+Kiểm thử trình duyệt cần Node.js, Playwright và Chromium đã cài; có thể bỏ `-PlaywrightModule` nếu module có trong môi trường Node hoặc runtime Codex tại máy. `Live` yêu cầu khóa Gemini hợp lệ và giữ nguyên model cấu hình. Lệnh IIS trên chỉ xem kế hoạch; xem [hướng dẫn vận hành](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) để thực thi trong Windows PowerShell Administrator và kiểm tra điện thoại LAN. Chế độ `-InitializeSeparately` kiểm tra khởi tạo CSDL một lần rồi chạy web khi `Database__InitializeOnStartup=false`.
+
+Sau mỗi task, ghi vào `timelines/DD-MM-YYYY.md`. Khi kết thúc ngày hoặc có yêu cầu “update version”, tổng hợp phiên bản vào `CHANGELOG.md`. Mỗi task triển khai được giao agent khác review theo mục 2.3 của [kế hoạch](docs/07-Ke-Hoach-Trien-Khai-Chi-Tiet.md).
 
 ## 5. Bảng Tài khoản Mẫu Dùng Thử Ngay (Seed Accounts)
 
