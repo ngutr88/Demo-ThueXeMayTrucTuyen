@@ -45,7 +45,6 @@
         return valid;
     }
     slots.forEach(slot => {
-        slot.picker.addEventListener('click', () => slot.picker.showPicker?.());
         slot.picker.addEventListener('change', () => {
             slot.date.value = slot.picker.value.split('-').reverse().join('/');
             validate();
