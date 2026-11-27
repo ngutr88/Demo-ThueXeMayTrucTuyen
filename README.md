@@ -90,9 +90,9 @@ dotnet test tests/MotoRent.Tests --filter "FullyQualifiedName~ConcurrencyConfirm
 
 ---
 
-Xem trạng thái tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS trả HTTP 200 tại máy chủ. Gemini Live đạt 20/20 HTTP 200, không fallback; review độc lập 16 đạt / 4 một phần. Lần Live chạy Kestrel với User Secrets; cấu hình khóa cho IIS app pool và điện thoại LAN còn chờ.
+Xem trạng thái tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS trả HTTP 200 tại máy chủ. Gemini Live đạt 20/20 HTTP 200, không fallback; review nội dung độc lập mới nhất đạt 20/20 theo rubric. Lần Live chạy Kestrel với User Secrets; cấu hình khóa cho IIS app pool và điện thoại LAN còn chờ.
 
-**Kết quả ngày 27/11/2026:** Full suite gần nhất **48/48 đạt**; sau bổ sung biến thể giờ–phút, bộ hồi quy chatbot **16/16 đạt**. Bản Release có **23 kiểm tra HTTP** đạt với khởi tạo CSDL tách riêng. SQL bàn giao nạp độc lập 472 dòng mẫu; [backup/restore](docs/verification/database-backup-restore-2026-11-27.json) đã đối chiếu đủ 10 bảng và xác minh cleanup. Kết quả tiếp nhận ban đầu 28 test/21 HTTP được giữ tại [bản ghi ban đầu](docs/verification/2026-11-27.json); xem kết quả bổ sung tại [docs/06, mục 1.4](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Gói Release tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
+**Kết quả ngày 27/11/2026:** Full suite Release gần nhất **56/56 đạt**; bộ hồi quy chatbot tập trung **23/23 đạt**. Gemini Live đạt 20/20 HTTP 200, không fallback; đánh giá độc lập nội dung đạt 20/20 theo rubric. Bản Release có **23 kiểm tra HTTP** đạt với khởi tạo CSDL tách riêng. SQL bàn giao nạp độc lập 472 dòng mẫu; [backup/restore](docs/verification/database-backup-restore-2026-11-27.json) đã đối chiếu đủ 10 bảng và xác minh cleanup. Kết quả tiếp nhận ban đầu 28 test/21 HTTP được giữ tại [bản ghi ban đầu](docs/verification/2026-11-27.json); xem kết quả bổ sung tại [docs/06, mục 1.4](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Gói Release tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
 
 ```powershell
 dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release -o publish/MotoRent
