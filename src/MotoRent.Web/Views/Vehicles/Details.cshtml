@@ -31,8 +31,12 @@
     <!-- Cột trái: Hình ảnh, Thông số, Biển số che & Thanh lịch mini 14 ngày -->
     <div class="col-lg-7">
         <div class="mr-card overflow-hidden mb-4">
-            <div class="p-4 text-center border-bottom" style="background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%); min-height: 280px; display: flex; align-items: center; justify-content: center;">
+            <div class="p-4 text-center border-bottom position-relative" style="background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%); min-height: 280px; display: flex; align-items: center; justify-content: center;">
                 <img src="@Model.ImageUrl" alt="@Model.Brand @Model.ModelName" style="max-height: 250px; max-width: 100%; object-fit: contain;" />
+        @if (Model.ImageUrl?.StartsWith("/images/model-photos/") == true)
+        {
+            <small class="badge bg-light text-dark position-absolute bottom-0 end-0 m-2">Ảnh mẫu Honda</small>
+        }
             </div>
 
             <div class="p-4">

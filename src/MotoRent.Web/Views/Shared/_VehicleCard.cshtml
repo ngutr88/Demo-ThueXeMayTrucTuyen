@@ -17,6 +17,10 @@
        asp-route-returnAt="@returnParam"
        class="mr-vehicle-img-wrap text-decoration-none position-relative">
         <img src="@v.ImageUrl" alt="@v.Brand @v.ModelName" loading="lazy" />
+        @if (v.ImageUrl?.StartsWith("/images/model-photos/") == true)
+        {
+            <small class="badge bg-light text-dark position-absolute bottom-0 end-0 m-2">Ảnh mẫu Honda</small>
+        }
         <span class="position-absolute top-0 start-0 m-2 badge rounded-pill bg-white text-dark border shadow-sm fw-medium">
             @v.VehicleTypeName
         </span>

@@ -68,7 +68,7 @@ public class VehicleService : IVehicleService
             MaskedPlate = LicensePlateMasker.Mask(v.LicensePlate, canViewFull: false),
             DailyPrice = v.DailyPrice,
             DepositAmount = v.DepositAmount,
-            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name),
+            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName),
             Description = v.Description,
             Status = v.Status,
             IsDateFiltered = false
@@ -174,7 +174,7 @@ public class VehicleService : IVehicleService
             MaskedPlate = LicensePlateMasker.Mask(v.LicensePlate, canViewFull: false),
             DailyPrice = v.DailyPrice,
             DepositAmount = v.DepositAmount,
-            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name),
+            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName),
             Description = v.Description,
             Status = v.Status,
             IsDateFiltered = hasValidDates,
@@ -286,7 +286,7 @@ public class VehicleService : IVehicleService
             IsPlateMasked = !canViewFullPlate,
             DailyPrice = vehicle.DailyPrice,
             DepositAmount = vehicle.DepositAmount,
-            ImageUrl = ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name),
+            ImageUrl = ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name, vehicle.Brand, vehicle.ModelName),
             Description = vehicle.Description,
             Status = vehicle.Status,
             ManufacturerSpecs = ManufacturerVehicleSpecCatalog.Find(vehicle.Brand, vehicle.ModelName),
@@ -794,8 +794,23 @@ public class VehicleService : IVehicleService
     private static string NormalizePlate(string plate) =>
         plate.Trim().ToUpperInvariant();
 
-    private static string ResolveImageUrl(string? currentUrl, string? vehicleTypeName)
+    private static string ResolveImageUrl(string? currentUrl, string? vehicleTypeName, string? brand = null, string? model = null)
     {
+        if (brand == "Honda" && (currentUrl is null or "" or "/uploads/vehicles/underbone.svg" or "/uploads/vehicles/scooter.svg"))
+        {
+            var photo = model?.Split(' ')[0] switch
+            {
+                "Wave" when model.StartsWith("Wave Alpha ") => "wave-alpha.png",
+                "Future" => "future.png",
+                "Vision" => "vision.jpg",
+                "Blade" => "blade.png",
+                "Air" when model.StartsWith("Air Blade ") => "air-blade.png",
+                "Lead" => "lead.png",
+                "SH" when model.StartsWith("SH Mode ") => "sh-mode.png",
+                _ => null
+            };
+            if (photo is not null) return "/images/model-photos/" + photo;
+        }
         if (!string.IsNullOrWhiteSpace(currentUrl))
         {
             return currentUrl;
