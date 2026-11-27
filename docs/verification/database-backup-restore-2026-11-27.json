@@ -1,0 +1,72 @@
+{
+  "completedAt": "2026-11-27T13:03:56.8297818+07:00",
+  "succeeded": true,
+  "verification": {
+    "verifiedAt": "2026-11-27T13:03:56.1116057+07:00",
+    "sourceDatabase": "MotoRent_Backup_9f872ad91a9841af99d4ce081eda1c87",
+    "restoredDatabase": "MotoRent_Restore_ba2b46863bd54b58973ab065e64d73ed",
+    "backupOptions": "COPY_ONLY, CHECKSUM",
+    "verifyOnly": true,
+    "checkDb": true,
+    "allTenTablesMatch": true,
+    "tables": [
+      {
+        "table": "Users",
+        "rows": 31,
+        "sha256": "C78C1E0601C5C0205CC1CAAA02CCB484ACDCB39C953E71FD78B7B997F9B72699"
+      },
+      {
+        "table": "VehicleTypes",
+        "rows": 4,
+        "sha256": "09D246C8707D2B08F59F37CC8A7989AD3B0E20C606274CFC79F6C8E3172A6444"
+      },
+      {
+        "table": "Vehicles",
+        "rows": 20,
+        "sha256": "31E2732EDDDEA35581F00A4B93282B31827DE6E5DCA22B5E42944F123E34D25A"
+      },
+      {
+        "table": "PolicyFaqs",
+        "rows": 20,
+        "sha256": "3D90333223BA802DCFA4F7D6A2CB3B2346111135B8CE653B93B6736C4C05A56B"
+      },
+      {
+        "table": "RentalOrders",
+        "rows": 60,
+        "sha256": "71907B2B5D33038C507A1C1C46ABF83B7B2F4520EAF73DBB339E5380A097D99D"
+      },
+      {
+        "table": "Payments",
+        "rows": 97,
+        "sha256": "0C30850D8673075E31B7498EB945A282DBFEFFFC82ABFE77B9F267D4802CC26B"
+      },
+      {
+        "table": "HandoverRecords",
+        "rows": 61,
+        "sha256": "8BDEAA0E6346D4A12CB3D5A19DC26840E51E5E081D4D0F3B256F5BEE166BC883"
+      },
+      {
+        "table": "CancelRequests",
+        "rows": 4,
+        "sha256": "D1A01A22A8EE15A10A543E12BC5872EEE9F9328856D0AFE577C40AC8546756C9"
+      },
+      {
+        "table": "OrderStatusHistories",
+        "rows": 175,
+        "sha256": "FE5F6D309801396E7598B88D68CB9AAB38096D31096A2F0C37C38D4C62BBF608"
+      },
+      {
+        "table": "ChatLogs",
+        "rows": 0,
+        "sha256": "4F53CDA18C2BAA0C0354BB5F9A3ECBE5ED12AB4D8E11BA873C2F11161202B945"
+      }
+    ],
+    "appliedMigrations": [
+      "20261126152516_InitialCreate"
+    ]
+  },
+  "temporaryDatabasesRemoved": true,
+  "temporaryBackupRemoved": true,
+  "temporaryBackupPath": "D:\\Demo-ThueXeMayTrucTuyen\\TestResults\\database-backups\\MotoRent_Backup_9f872ad91a9841af99d4ce081eda1c87.bak",
+  "failures": []
+}
