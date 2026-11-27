@@ -1,0 +1,230 @@
+{
+  "verifiedAt": "2026-11-27T06:23:23.631Z",
+  "browser": "Chromium headless",
+  "baseUrl": "http://127.0.0.1:5197",
+  "databaseScope": "New temporary MotoRent_Browser_GUID database",
+  "externalNetwork": "Blocked in browser; server Gemini endpoint deliberately unavailable",
+  "results": [
+    {
+      "code": "TC-01",
+      "name": "Registration creates a signed-in customer with a password hash",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 3644
+    },
+    {
+      "code": "TC-02",
+      "name": "Duplicate email and phone are rejected in registration",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 4916
+    },
+    {
+      "code": "TC-03",
+      "name": "Five invalid logins lock the account and a correct password remains blocked",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 11916
+    },
+    {
+      "code": "TC-04",
+      "name": "Profile and password changes work through the account UI",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 6775
+    },
+    {
+      "code": "TC-05",
+      "name": "Catalog filters and pagination preserve query parameters",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 5039
+    },
+    {
+      "code": "TC-06",
+      "name": "Date filtering hides a vehicle with a confirmed overlapping order",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 2035
+    },
+    {
+      "code": "TC-07",
+      "name": "Public plates are masked, confirmed owner sees the full plate",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 3774
+    },
+    {
+      "code": "TC-08",
+      "name": "Booking JS calculates 48 hours as 2 days",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 1873
+    },
+    {
+      "code": "TC-09",
+      "name": "Booking JS calculates 50 hours as 3 days",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 1489
+    },
+    {
+      "code": "TC-10",
+      "name": "Invalid hours and occupied times disable the booking button via AJAX",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 173
+    },
+    {
+      "code": "TC-11",
+      "name": "Changing vehicle price preserves the existing order price snapshot",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 9821
+    },
+    {
+      "code": "TC-12",
+      "name": "Different customers can request the same slot; duplicate and fourth pending are blocked",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 21987
+    },
+    {
+      "code": "TC-13",
+      "name": "Sequential admin confirmation rejects the overlapping second order",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 5327
+    },
+    {
+      "code": "TC-14",
+      "name": "Five concurrent authenticated HTTP confirmations allow exactly one",
+      "status": "passed",
+      "detail": "5 parallel authenticated HTTP POST requests; database has exactly one Confirmed row.",
+      "durationMs": 2649
+    },
+    {
+      "code": "TC-15",
+      "name": "Half-open adjacent slots both confirm through admin forms",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 4149
+    },
+    {
+      "code": "TC-16",
+      "name": "Pending cancellation is immediate, free and creates no cancel request",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 4236
+    },
+    {
+      "code": "TC-17",
+      "name": "Confirmed cancellation request is approved, with warning only below 24 hours",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 9700
+    },
+    {
+      "code": "TC-18",
+      "name": "Overdue pending expires and admin can cancel a no-show",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 4043
+    },
+    {
+      "code": "TC-19",
+      "name": "Admin creates vehicle/type, duplicate plate is rejected, and unused type can be removed",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 5974
+    },
+    {
+      "code": "TC-20",
+      "name": "Used vehicle cannot be deleted; retired vehicle disappears without losing orders",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 2769
+    },
+    {
+      "code": "TC-21",
+      "name": "Pickup form records handover and two-million deposit",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 3110
+    },
+    {
+      "code": "TC-22",
+      "name": "On-time cash settlement refunds all deposit and records rental revenue",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 3718
+    },
+    {
+      "code": "TC-23",
+      "name": "Late return plus damage offsets deposit and refunds 1,450,000",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 5989
+    },
+    {
+      "code": "TC-24",
+      "name": "Day/month reports reconcile to SQL payment revenue excluding deposits",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 2559
+    },
+    {
+      "code": "TC-25",
+      "name": "Anonymous and customer access to admin is blocked",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 1720
+    },
+    {
+      "code": "TC-26",
+      "name": "Customer cannot read or cancel another customer order",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 2415
+    },
+    {
+      "code": "TC-27",
+      "name": "Stored note/chat render script as text and missing CSRF receives400",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 7382
+    },
+    {
+      "code": "TC-28",
+      "name": "External network blocked: local CSS/JS/images and fallback booking still work",
+      "status": "passed",
+      "detail": "All non-local browser requests aborted; server AI endpoint forced unreachable locally; localhost/LAN preserved.",
+      "durationMs": 9763
+    },
+    {
+      "code": "TC-29",
+      "name": "FAQ added and edited in admin is immediately available to fallback chat",
+      "status": "passed",
+      "detail": "Browser actions and assertions passed.",
+      "durationMs": 7097
+    },
+    {
+      "code": "TC-30-mobile",
+      "name": "390px mobile viewport keeps layout, chat and admin navigation usable",
+      "status": "passed",
+      "detail": "Chromium device emulation390x844 only. Physical phone and IIS/LAN verification remain pending.",
+      "durationMs": 5844
+    }
+  ],
+  "consoleErrors": [],
+  "passed": 30,
+  "failed": 0,
+  "pending": [
+    "Physical phone on IIS/LAN (TC-30)",
+    "Live Gemini evaluation is a separate suite"
+  ],
+  "screenshots": "TestResults/browser-acceptance/*.png",
+  "databaseName": "MotoRent_Browser_a9614887e831499eb476209f68d0ad27",
+  "expectedCases": 30,
+  "temporaryDatabaseRemoved": true
+}
