@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-07-PHASED-PLAN` |
-| **Phiên bản** | 1.6 (27/11/2026: điều phối agent, review chéo, commit theo task và cập nhật minh chứng triển khai) |
+| **Phiên bản** | 1.7 (27/11/2026: bổ sung đánh giá Gemini Live và trạng thái cấu hình IIS) |
 | **Khung thời gian đồ án** | 10 tuần = 70 ngày (`12/11/2026 – 21/01/2027`), chia thành **8 Giai đoạn (Phases)** |
 | **Môi trường phát triển chuẩn** | Windows, `.NET SDK 10.0.401`, SQL Server (`MSSQL$SQLEXPRESS01` / `MSSQLLocalDB`), IIS |
 | **Tài liệu tham chiếu gốc** | `PRD.md` và bộ tài liệu thiết kế – báo cáo `docs/01` → `docs/10`; đối chiếu khi nghiệm thu |
@@ -20,7 +20,7 @@
 | **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | **Đã có mã nguồn và kiểm thử** |
 | **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
 | **Giai đoạn 5** | Tuần 7 | `24/12/2026 – 30/12/2026` | Duyệt hủy `Confirmed`, `No-show`/`Expired`, Giao – Trả xe, Quyết toán `DepositOffset` & Thống kê (`UC05-P2`) | `PI 3.3` (`UC05` hoàn chỉnh) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
-| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | **Đã triển khai; chờ đánh giá Gemini thực** |
+| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | **Gemini Live đã review: 16 đạt / 4 một phần; IIS app pool còn chờ khóa** |
 | **Giai đoạn 7** | Tuần 9 | `07/01/2027 – 13/01/2027` | Nạp Seed Data lớn theo ngày tương đối, chạy 30 TC + 20 câu AI, xuất SQL Script & Triển khai IIS LAN | `CLO 4` (`PI 4.1`, `PI 4.2`) | **Đang kiểm chứng; IIS chạy tại máy, TC-30 điện thoại còn chờ** |
 | **Giai đoạn 8** | Tuần 10 | `14/01/2027 – 21/01/2027` | Đóng gói tài liệu bàn giao, hoàn thiện Quyển báo cáo 4 chương (`docs/10`) & Tập dượt Demo bảo vệ 15 phút | Nghiệm thu tổng thể đồ án | **Có bản thảo; chờ minh chứng và tập dượt** |
 
@@ -28,7 +28,7 @@
 
 > Trạng thái cập nhật ngày 27/11/2026 phản ánh sản phẩm đã có trong kho mã. Các mốc tuần là kế hoạch đồ án, không phải ngày nghiệm thu. Xem kết quả thực thi và hạng mục chưa xác minh tại `docs/06`; chưa có kết luận hoàn thành 100% toàn dự án.
 
-**Kết quả bổ sung ngày 27/11/2026:** full suite 48/48 đạt; bộ hồi quy chatbot cuối 16/16 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 là mô phỏng mobile). SQL chứa cấu trúc và 472 dòng dữ liệu mẫu độc lập; backup/restore đã đối chiếu 10 bảng và xác minh cleanup. Fallback có 20 phản hồi được review: 16 đủ, 4 một phần. IIS đã Apply bằng Administrator; W3SVC/WAS chạy, URL `http://192.168.1.45:8088` trả HTTP 200 tại máy chủ và SHA-256 assembly nguồn/đích khớp. Còn Gemini thật (thiếu API key), kiểm tra điện thoại qua LAN và tập dượt demo 15 phút. Chi tiết bằng chứng tại `docs/06`, `docs/verification/iis-deployment-2026-11-27.json` và `timelines/27-11-2026.md`.
+**Kết quả bổ sung ngày 27/11/2026:** full suite 48/48 đạt; hồi quy chatbot 16/16 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 mô phỏng mobile). SQL độc lập có 472 dòng/10 bảng; backup/restore đối chiếu 10 bảng và cleanup đạt. Gemini Live trả 20/20 HTTP 200, không fallback; review độc lập 16 đạt, 4 một phần. Khóa nằm trong User Secrets của máy đánh giá, chưa được cấu hình cho IIS app pool vì phiên hiện tại không có quyền Administrator. IIS trả HTTP 200 tại máy chủ, W3SVC/WAS chạy, SHA-256 assembly nguồn/đích khớp. Còn cấu hình Gemini cho IIS, kiểm tra điện thoại LAN và tập dượt demo. Chi tiết tại docs/06 và docs/verification.
 
 ## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git, Timeline và CHANGELOG
 
@@ -217,7 +217,7 @@ flowchart TD
 
 ---
 
-**Cập nhật triển khai và review 27/11/2026:** `G7.1` đã qua 7 ca seed hồi quy. `G7.2` hoàn thành SQL độc lập (472 dòng / 10 bảng), 7 ca SQL đạt, có review độc lập và sửa tình huống hủy sát giờ theo thời điểm chạy. `G7.3` có full suite 48/48 đạt và lần chạy hồi quy chatbot cuối 16/16 đạt; kết quả trình duyệt/fallback ghi riêng trong `docs/06`, Gemini thật chưa chạy do thiếu khóa API. `G7.4` đã kiểm chứng backup/restore, đối chiếu dữ liệu 10 bảng và cleanup; IIS đã được Apply bằng Windows Administrator, URL máy chủ trả HTTP 200 và assembly nguồn/đích khớp. Còn xác minh truy cập từ điện thoại cùng LAN.
+**Cập nhật triển khai và review 27/11/2026:** G7.1, G7.2 đã qua kiểm thử/review độc lập. G7.3 có full suite 48/48, chatbot 16/16, trình duyệt 30/30; Gemini Live 20/20 HTTP 200 và review 16 đạt / 4 một phần. G7.4 backup/restore đối chiếu 10 bảng, IIS trả HTTP 200 tại máy chủ. Khóa Gemini chưa vào IIS app pool do cần PowerShell Administrator; còn xác minh điện thoại LAN và tập dượt demo.
 
 ### GIAI ĐOẠN 8: Hoàn thiện Báo cáo Đồ án 4 Chương & Chuẩn bị Bảo vệ (Tuần 10: `14/01 – 21/01/2027`)
 

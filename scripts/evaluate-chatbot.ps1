@@ -3,7 +3,8 @@ param(
     [ValidateSet('Live', 'Fallback')][string]$Mode = 'Live',
     [string]$PublishDirectory = (Join-Path $PSScriptRoot '..\publish\MotoRent'),
     [string]$SqlServer = '.\SQLEXPRESS01',
-    [int]$Port = 5196
+    [int]$Port = 5196,
+    [ValidateRange(0, 60)][int]$LiveRequestIntervalSeconds = 6
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,6 +44,7 @@ $evidence = [ordered]@{
     verifiedAt = $now.ToString('o'); mode = $Mode; model = $model; endpoint = $endpoint
     credentialPresent = -not [string]::IsNullOrWhiteSpace($apiKey)
     status = 'Running'; blocker = $null; providerHttpStatus = $null
+    liveRequestIntervalSeconds = if ($Mode -eq 'Live') { $LiveRequestIntervalSeconds } else { $null }
     cases = $results; businessDataUnchanged = $null; temporaryDatabaseRemoved = $null
     businessSnapshot = 'SHA-256 of all columns ordered by Id; ChatLogs are intentionally excluded'
     businessTables = $businessTables
@@ -129,6 +131,7 @@ try {
     }
     if (-not $ready) { throw 'Evaluation server did not become ready.' }
     $before = Read-BusinessSnapshot
+    $lastLiveRequestAt = $null
     foreach ($case in $cases) {
         # Separate anonymous conversation per case; normal application rate limiting remains enabled.
         $session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
@@ -136,6 +139,11 @@ try {
         $page = Invoke-WebRequest -Uri $baseUrl -WebSession $session -TimeoutSec 10 -UseBasicParsing
         $token = [regex]::Match($page.Content, 'name="__RequestVerificationToken"[^>]*value="([^"]+)"')
         if (-not $token.Success) { throw 'Antiforgery token missing from rendered page.' }
+        if ($Mode -eq 'Live' -and $LiveRequestIntervalSeconds -gt 0 -and $null -ne $lastLiveRequestAt) {
+            $remainingMs = ($LiveRequestIntervalSeconds * 1000) - ([DateTimeOffset]::UtcNow - $lastLiveRequestAt).TotalMilliseconds
+            if ($remainingMs -gt 0) { Start-Sleep -Milliseconds ([int][Math]::Ceiling($remainingMs)) }
+        }
+        if ($Mode -eq 'Live') { $lastLiveRequestAt = [DateTimeOffset]::UtcNow }
         $response = Invoke-WebRequest -Uri "$baseUrl/Chat/Ask" -Method Post -WebSession $session -TimeoutSec 20 -SkipHttpErrorCheck -Headers @{
             RequestVerificationToken = [System.Net.WebUtility]::HtmlDecode($token.Groups[1].Value)
         } -ContentType 'application/json; charset=utf-8' -Body (@{ question = $case.question } | ConvertTo-Json)

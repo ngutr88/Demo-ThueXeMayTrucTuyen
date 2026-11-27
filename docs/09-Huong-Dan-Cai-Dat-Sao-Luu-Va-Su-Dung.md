@@ -83,9 +83,9 @@ Thay `192.168.1.25` bằng IP thực tế. Script kiểm tra chữ ký Microsoft
 
 Script khởi tạo CSDL một lần bằng tài khoản triển khai (`Database__InitializeOnly=true`), sau đó đặt `Database__InitializeOnStartup=false` cho IIS. Pool chỉ nhận `db_datareader` và `db_datawriter`; không chạy migration khi khởi động web. Khi cập nhật, giữ `web.config`, `appsettings*.json` và các ảnh đã có trong thư mục uploads. Firewall chỉ mở cổng đã chọn cho `LocalSubnet`, profile `Private/Domain`. Nếu cài đặt yêu cầu restart, thực hiện restart rồi chạy lại script.
 
-Cấu hình `Gemini__ApiKey` trong IIS Configuration Editor ở `system.webServer/aspNetCore/environmentVariables`, không lưu khóa vào Git. User Secrets của môi trường Development không tự được IIS Production đọc. Sau triển khai, mở URL từ điện thoại cùng mạng để ghi nhận TC-30; HTTP 200 tại máy chủ chưa chứng minh truy cập được từ thiết bị khác.
+Cấu hình `Gemini__ApiKey` trong collection `environmentVariables` của Application Pool `MotoRentPool` tại `system.applicationHost/applicationPools/add`; cần Windows Administrator. Giá trị nằm trong `applicationHost.config`; không ghi khóa vào `web.config`, `appsettings*.json` hoặc Git. User Secrets của tài khoản phát triển không tự được IIS Production đọc. Sau khi cấu hình, recycle pool và xác nhận chatbot trên IIS không fallback. HTTP 200 tại máy chủ chưa chứng minh truy cập được từ điện thoại.
 
-**Trạng thái 27/11/2026:** Đã Apply bằng Windows Administrator. Site `MotoRent` trên `MotoRentPool` tại `http://192.168.1.45:8088` trả HTTP 200 từ máy chủ; dịch vụ W3SVC/WAS đang chạy và SHA-256 assembly ở thư mục publish/đích khớp. [Biên bản triển khai](verification/iis-deployment-2026-11-27.json). Chưa kiểm tra truy cập từ điện thoại hoặc thiết bị thứ hai trên LAN; HTTP 200 tại máy chủ không thay cho bước này.
+**Trạng thái 27/11/2026:** IIS site `MotoRent` trên `MotoRentPool` tại `http://192.168.1.45:8088` trả HTTP 200 tại máy chủ; W3SVC/WAS chạy và SHA-256 assembly nguồn/đích khớp. Gemini Live đã kiểm thử riêng bằng Kestrel cục bộ + User Secrets: 20/20 HTTP 200, review 16 đạt / 4 một phần. Khóa chưa cấu hình cho `MotoRentPool` vì phiên PowerShell hiện tại không có quyền Administrator; IIS sẽ tiếp tục dùng fallback cho đến khi app pool được cấu hình và recycle. Xem [bằng chứng triển khai](verification/iis-deployment-2026-11-27.json), [Gemini Live](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json). Điện thoại LAN chưa kiểm tra.
 
 ### Các bước cấu hình thủ công tương đương
 
@@ -116,7 +116,7 @@ Sao chép bản publish vào thư mục site; giữ cấu hình máy chủ và �
 1. Trong **IIS Manager** $\rightarrow$ **Sites** $\rightarrow$ **Add Website**:
    - **Site name:** `MotoRent` | **Application pool:** `MotoRentPool` | **Physical path:** `C:\inetpub\wwwroot\MotoRent`
    - **Binding:** `http`, IP address = IPv4 LAN cụ thể của máy chủ, Port = `8088` *(khi đưa lên Internet, dùng `https` với chứng chỉ SSL/TLS theo `NFR-12`)*.
-2. Cấu hình biến môi trường khóa AI: Chọn site `MotoRent` $\rightarrow$ **Configuration Editor** $\rightarrow$ `system.webServer/aspNetCore` $\rightarrow$ `environmentVariables` $\rightarrow$ thêm `Name = Gemini__ApiKey`, `Value = <API_KEY>`.
+2. Cấu hình khóa AI ở cấp app pool: mở **Configuration Editor** bằng Administrator tại `system.applicationHost/applicationPools`, chọn `MotoRentPool` và thêm `Gemini__ApiKey` vào collection `environmentVariables`. Sau khi lưu, recycle pool và kiểm tra chatbot gọi Gemini; không đặt khóa trong `web.config`/appsettings hoặc tài liệu/Git.
 3. Mở cổng `8088` trên Windows Firewall để điện thoại/laptop khác cùng mạng Wi-Fi/LAN truy cập:
    ```powershell
    New-NetFirewallRule -DisplayName "MotoRent IIS Port 8088" -Direction Inbound -LocalPort 8088 -Protocol TCP -RemoteAddress LocalSubnet -Profile Private,Domain -Action Allow

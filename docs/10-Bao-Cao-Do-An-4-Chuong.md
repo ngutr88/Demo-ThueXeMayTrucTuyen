@@ -812,9 +812,9 @@ Các test Chatbot dùng `FakeLlmClient` xác minh rate limit, xử lý văn bả
 | Tra cứu và quản trị xe | 05 ca (`TC-05..07`, `TC-19..20`) | Đạt trên Chromium headless | Đã kiểm tra bộ lọc, phân trang, biển số, thêm/sửa/xóa mềm, đối chiếu SQL. |
 | Đặt thuê và xử lý đơn | 15 ca (`TC-08..18`, `TC-21..24`) | Đạt trên Chromium headless | AJAX, 5 POST xác nhận song song, giao/trả và đối chiếu bút toán; thu 300k/hoàn 2tr hoặc cấn trừ 550k/hoàn 1,45tr. |
 | Offline, FAQ và mobile IIS LAN | 03 ca (`TC-28..30`) | Đạt phần chặn mạng ngoài, FAQ và mobile mô phỏng; IIS trả HTTP 200 tại máy chủ; còn điện thoại thật | TC-28 dùng routing chặn request ngoài và endpoint AI lỗi; TC-30 cần điện thoại thật để kiểm tra truy cập LAN, modal và CTA. |
-| Chatbot trực tuyến | 20 câu (`CHAT-01..20`) | Chưa có API key để chạy Gemini thật | Fallback riêng: 20 HTTP đạt, review độc lập 16 đủ/4 một phần; không suy ra chất lượng mô hình trực tuyến. |
+| Chatbot trực tuyến | 20 câu (`CHAT-01..20`) | Gemini Live: 20/20 HTTP 200, không fallback; review 16 đạt / 4 một phần | [Bằng chứng](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json). Chạy bằng Kestrel + User Secrets; khóa cho IIS app pool còn chờ quyền Administrator. |
 
-Danh mục và kết quả thực tế được ghi tại `docs/06`. [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json) có 30 mục đạt, 0 lỗi JavaScript, cleanup thành công. [Review 20 câu fallback](verification/chatbot-fallback-review-2026-11-27.json) lưu nhận xét và SHA-256 của phản hồi gốc. Không đồng nhất mô phỏng mobile với nghiệm thu điện thoại/IIS LAN.
+Danh mục và kết quả thực tế được ghi tại `docs/06`. [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json) có 30 mục đạt, 0 lỗi JavaScript, cleanup thành công. [Review fallback](verification/chatbot-fallback-review-2026-11-27.json) và [review Gemini Live](verification/chatbot-live-review-2026-11-27.json) lưu nhận xét cùng SHA-256 phản hồi gốc. Gemini Live dùng User Secrets trên Kestrel cục bộ, chưa xác minh API từ IIS. Không đồng nhất mobile mô phỏng với nghiệm thu điện thoại/IIS LAN.
 
 ## 4.4. Kế hoạch triển khai IIS LAN và sao lưu – phục hồi
 
@@ -833,7 +833,7 @@ Quy trình ở `docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md` là hướng d�
 | **CLO 1 (20%) – Khảo sát & Phân tích** | `PI 1.1..1.3` | Quy trình, vòng đời đơn, 23 quy tắc, 36 FR, 14 NFR và đặc tả 6 Use Case. | Có hồ sơ; chờ đánh giá theo tiêu chí môn học. |
 | **CLO 2 (30%) – Thiết kế** | `PI 2.1..2.3` | ERD, từ điển 10 bảng, chỉ mục, kiến trúc MVC, sơ đồ và mockup. | Có hồ sơ; đánh giá khả năng tiếp cận và tính nhất quán cần minh chứng. |
 | **CLO 3 (40%) – Thi công** | `PI 3.1..3.4` | Mã nguồn 6 Use Case, chống chồng lịch, quyết toán, Chatbot và fallback. | Có triển khai; đối chiếu bằng kiểm thử tự động và nghiệm thu UI. |
-| **CLO 4 (10%) – Kiểm thử & Triển khai** | `PI 4.1..4.2` | Bộ seed, SQL độc lập, kiểm thử tự động/trình duyệt, bộ 20 câu Chatbot, backup/restore và IIS trả HTTP 200 tại máy chủ. | Còn Gemini thực, truy cập điện thoại qua LAN và tập dượt 15 phút; không suy rộng kiểm tra localhost thành nghiệm thu thiết bị. |
+| **CLO 4 (10%) – Kiểm thử & Triển khai** | `PI 4.1..4.2` | Bộ seed, SQL độc lập, kiểm thử tự động/trình duyệt, Gemini Live (16 đạt/4 một phần), backup/restore và IIS HTTP 200 tại máy chủ. | Còn cấu hình khóa Gemini cho IIS, kiểm tra điện thoại LAN và tập dượt 15 phút; không suy rộng localhost thành nghiệm thu thiết bị. |
 
 ### 4.5.2. Hướng phát triển mở rộng trong tương lai
 Từ nền tảng kiến trúc phân tầng vững chắc đã xây dựng, hệ thống **MotoRent** có thể mở rộng thuận lợi theo ba hướng thực tiễn mà không phải thay đổi lõi nghiệp vụ hiện tại:
