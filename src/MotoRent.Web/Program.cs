@@ -95,10 +95,18 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-// 9. Database Migration & Baseline Seeding (chỉ tự động chạy khi không ở môi trường Integration Test InMemory)
-if (!app.Environment.IsEnvironment("Testing"))
+// 9. Có thể khởi tạo bằng tài khoản triển khai rồi tắt migration trong IIS (chỉ cấp quyền đọc/ghi).
+var initializeOnly = app.Configuration.GetValue<bool>("Database:InitializeOnly");
+var initializeOnStartup = app.Configuration.GetValue("Database:InitializeOnStartup", true);
+if (!app.Environment.IsEnvironment("Testing") && (initializeOnStartup || initializeOnly))
 {
     await DbInitializer.InitializeAsync(app.Services);
+}
+
+if (initializeOnly)
+{
+    app.Logger.LogInformation("Database initialization completed; web server was not started.");
+    return;
 }
 
 app.Run();

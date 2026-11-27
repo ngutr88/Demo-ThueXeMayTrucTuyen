@@ -2,7 +2,8 @@
 param(
     [string]$PublishDirectory = (Join-Path $PSScriptRoot '..\publish\MotoRent'),
     [string]$SqlServer = '.\SQLEXPRESS01',
-    [int]$Port = 5199
+    [int]$Port = 5199,
+    [switch]$InitializeSeparately
 )
 
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,8 @@ $testEnvironment = @{
     # Force a local connection failure; this test never calls Gemini or uses a real key.
     Gemini__ApiKey = 'smoke-test-only'
     Gemini__Endpoint = 'http://127.0.0.1:1'
+    Database__InitializeOnly = 'false'
+    Database__InitializeOnStartup = 'true'
 }
 
 function Assert-Check([string]$Name, [bool]$Passed) {
@@ -59,6 +62,15 @@ try {
         $environmentBackup[$name] = [Environment]::GetEnvironmentVariable($name, 'Process')
         [Environment]::SetEnvironmentVariable($name, $testEnvironment[$name], 'Process')
     }
+    if ($InitializeSeparately) {
+        $env:Database__InitializeOnly = 'true'
+        $appProcess = Start-Process -FilePath 'dotnet' -ArgumentList 'MotoRent.Web.dll' -WorkingDirectory $publishPath -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $resultPath 'release-smoke-initialize.log') -RedirectStandardError (Join-Path $resultPath 'release-smoke-initialize-error.log')
+        Assert-Check 'InitializeOnly exits successfully without running the web server' ($appProcess.WaitForExit(60000) -and $appProcess.ExitCode -eq 0)
+        $seedCounts = & sqlcmd -S $SqlServer -E -C -b -d $databaseName -h -1 -W -Q 'SET NOCOUNT ON; SELECT COUNT(*) FROM RentalOrders'
+        Assert-Check 'InitializeOnly seeded all 60 demo orders' ($LASTEXITCODE -eq 0 -and ($seedCounts -join '').Trim() -eq '60')
+        $env:Database__InitializeOnly = 'false'
+        $env:Database__InitializeOnStartup = 'false'
+    }
     $appProcess = Start-Process -FilePath 'dotnet' -ArgumentList 'MotoRent.Web.dll' -WorkingDirectory $publishPath -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $resultPath 'release-smoke-server.log') -RedirectStandardError (Join-Path $resultPath 'release-smoke-server-error.log')
     foreach ($name in $environmentBackup.Keys) {
         [Environment]::SetEnvironmentVariable($name, $environmentBackup[$name], 'Process')
@@ -72,7 +84,7 @@ try {
             if ($homePage.StatusCode -eq 200) { $ready = $true; break }
         } catch { Start-Sleep -Milliseconds 500 }
     }
-    Assert-Check 'Release server starts with SQL migrations and demo seed' $ready
+    Assert-Check $(if ($InitializeSeparately) { 'Release server starts with startup initialization disabled' } else { 'Release server starts with SQL migrations and demo seed' }) $ready
     $anonymous = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
     $null = Get-Page '/' $anonymous
     $null = Get-Page '/Vehicles' $anonymous
@@ -130,6 +142,7 @@ try {
         VerifiedAt = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(7)).ToString('o')
         Checks = $checks
         TemporaryDatabaseRemoved = $cleanupSucceeded
+        InitializeSeparately = [bool]$InitializeSeparately
     } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $resultPath 'release-smoke.json') -Encoding utf8
     if (-not $cleanupSucceeded) { throw "Cleanup failed for test database $databaseName" }
 }
