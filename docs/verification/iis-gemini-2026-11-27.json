@@ -1,0 +1,22 @@
+{
+  "verifiedAt": "2026-11-27T17:09:24.1740312+07:00",
+  "site": "MotoRent",
+  "applicationPool": "MotoRentPool",
+  "url": "http://192.168.1.45:8088",
+  "configuration": {
+    "environmentVariable": "Gemini__ApiKey",
+    "configured": true,
+    "valueRecorded": false,
+    "source": "Developer User Secrets"
+  },
+  "poolStateAfterRecycle": "Started",
+  "checks": {
+    "homeHttpStatus": 200,
+    "chatAskHttpStatus": 200,
+    "chatSuccess": true,
+    "isFallback": false,
+    "latencyMs": 1795
+  },
+  "question": "Chính sách thuê xe tính một ngày như thế nào?",
+  "limitation": "Request was made from the IIS host to its LAN binding. This does not verify access from another device. The existing IIS deployment was not republished during this configuration task."
+}

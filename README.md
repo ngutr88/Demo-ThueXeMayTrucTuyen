@@ -90,7 +90,7 @@ dotnet test tests/MotoRent.Tests --filter "FullyQualifiedName~ConcurrencyConfirm
 
 ---
 
-Xem trạng thái tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS trả HTTP 200 tại máy chủ. Gemini Live đạt 20/20 HTTP 200, không fallback; review nội dung độc lập mới nhất đạt 20/20 theo rubric. Lần Live chạy Kestrel với User Secrets; cấu hình khóa cho IIS app pool và điện thoại LAN còn chờ.
+Xem trạng thái tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS trả HTTP 200 tại máy chủ; khóa Gemini đã cấu hình cho `MotoRentPool` và câu hỏi kiểm tra qua IIS trả lời không fallback. Gemini Live trên Kestrel đạt 20/20 HTTP 200; review nội dung độc lập đạt 20/20 theo rubric. Điện thoại LAN còn chờ.
 
 **Kết quả ngày 27/11/2026:** Full suite Release gần nhất **56/56 đạt**; bộ hồi quy chatbot tập trung **23/23 đạt**. Gemini Live đạt 20/20 HTTP 200, không fallback; đánh giá độc lập nội dung đạt 20/20 theo rubric. Bản Release có **23 kiểm tra HTTP** đạt với khởi tạo CSDL tách riêng. SQL bàn giao nạp độc lập 472 dòng mẫu; [backup/restore](docs/verification/database-backup-restore-2026-11-27.json) đã đối chiếu đủ 10 bảng và xác minh cleanup. Kết quả tiếp nhận ban đầu 28 test/21 HTTP được giữ tại [bản ghi ban đầu](docs/verification/2026-11-27.json); xem kết quả bổ sung tại [docs/06, mục 1.4](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Gói Release tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
 
@@ -112,7 +112,7 @@ dotnet run --project tools/MotoRent.DbTools -- verify-backup
 powershell -File scripts/deploy-iis.ps1
 ```
 
-Kiểm thử trình duyệt cần Node.js, Playwright và Chromium; Live cần khóa Gemini và mặc định giãn cách 6 giây giữa request để hạn chế quota RPM. IIS Apply và cấu hình Gemini app pool cần Windows PowerShell Administrator. Site trả HTTP 200 tại máy; xem [hướng dẫn vận hành](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) để cấu hình Gemini/IIS và kiểm tra điện thoại LAN. Chế độ `-InitializeSeparately` kiểm tra bootstrap rồi chạy web với `Database__InitializeOnStartup=false`.
+Kiểm thử trình duyệt cần Node.js, Playwright và Chromium; Live mặc định giãn cách 6 giây giữa request để hạn chế quota RPM. IIS Apply và cấu hình Gemini app pool cần Windows PowerShell Administrator. Site và Gemini IIS smoke trả HTTP 200 tại máy; xem [hướng dẫn vận hành](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) để kiểm tra điện thoại LAN. Chế độ `-InitializeSeparately` kiểm tra bootstrap rồi chạy web với `Database__InitializeOnStartup=false`.
 
 Sau mỗi task, ghi vào `timelines/DD-MM-YYYY.md`. Khi kết thúc ngày hoặc có yêu cầu “update version”, tổng hợp phiên bản vào `CHANGELOG.md`. Mỗi task triển khai được giao agent khác review theo mục 2.3 của [kế hoạch](docs/07-Ke-Hoach-Trien-Khai-Chi-Tiet.md).
 

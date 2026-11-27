@@ -68,8 +68,8 @@ Các test `ChatbotService` hiện dùng `FakeLlmClient` để kiểm tra dự ph
 | Trình duyệt Release | **30/30 mục đạt, 0 lỗi JavaScript**, gồm TC-01..29 và TC-30-mobile mô phỏng | [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json), ảnh tại `TestResults/browser-acceptance`; CSDL tạm đã xóa. TC-28 là chặn mạng ngoài có kiểm soát; TC-30 điện thoại/IIS LAN còn chờ |
 | Chatbot dự phòng | **20/20 HTTP payload đạt**, 9 bảng nghiệp vụ giữ nguyên | [20 phản hồi fallback](verification/chatbot-fallback-2026-11-27.json); không tính là Gemini trực tuyến. Review nội dung độc lập: 16 đủ / 4 một phần / 0 thiếu hoàn toàn; xem mục 3 |
 | Backup/restore SQL Server | **Đạt** | [Bằng chứng backup/restore](verification/database-backup-restore-2026-11-27.json): COPY_ONLY/CHECKSUM, VERIFYONLY, DBCC CHECKDB, SHA-256 cả 10 bảng khớp; CSDL và `.bak` tạm được xác minh đã xóa |
-| Gemini trực tuyến | **20/20 HTTP 200, 20/20 không fallback; review nội dung độc lập: 20 đạt / 0 một phần / 0 thiếu** | [Bằng chứng Live](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json); khóa ở User Secrets cho máy đánh giá; IIS app pool chưa nhận khóa |
-| IIS / điện thoại LAN | **IIS tại máy đạt; điện thoại LAN còn chờ** | [Bằng chứng triển khai](verification/iis-deployment-2026-11-27.json): Apply bằng Administrator, W3SVC/WAS Running, HTTP 200 và SHA-256 assembly tại nguồn/đích khớp; chưa kiểm tra từ thiết bị thứ hai |
+| Gemini trực tuyến | **20/20 HTTP 200, 20/20 không fallback; review nội dung độc lập: 20 đạt / 0 một phần / 0 thiếu** | [Bằng chứng Live](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json); khóa User Secrets cho máy đánh giá; [smoke IIS](verification/iis-gemini-2026-11-27.json) cũng không fallback |
+| IIS / điện thoại LAN | **IIS tại máy đạt; Gemini app pool smoke đạt; điện thoại LAN còn chờ** | [Triển khai IIS](verification/iis-deployment-2026-11-27.json) và [Gemini qua IIS](verification/iis-gemini-2026-11-27.json): khóa cấu hình trong `MotoRentPool`, pool recycle/Started, trang và `Chat/Ask` HTTP 200, `isFallback=false`; chưa kiểm tra từ thiết bị thứ hai |
 
 Các sửa đã qua review từ agent khác: ô nhập tiền thu cọc/thu chi (tránh `min=1, step=1000` chặn 2.000.000đ), nhận diện xe điện/ngân sách và giới hạn fallback, SQL ngày tương đối, cleanup backup và script triển khai giữ cấu hình máy chủ. Full suite và lần chạy chatbot tập trung là hai bằng chứng riêng, không cộng thành tổng số ca duy nhất.
 
@@ -130,7 +130,7 @@ Kết quả ngày 27/11/2026 bên dưới được lấy từ Chromium headless 
 
 **Đánh giá fallback ngày 27/11/2026:** 20/20 câu nhận HTTP/payload hợp lệ; 9 bảng nghiệp vụ không thay đổi và CSDL tạm đã dọn. Review độc lập: **16 câu đủ / 4 câu một phần / 0 câu thiếu hoàn toàn**; xem [review fallback](verification/chatbot-fallback-review-2026-11-27.json). Đây là đánh giá chế độ dự phòng, tách biệt với lần gọi Gemini thật.
 
-**Đánh giá Gemini trực tuyến ngày 27/11/2026:** Lần chạy cuối có 20/20 request HTTP 200, không request nào dùng fallback; preflight provider HTTP 200. Script giãn cách 6 giây giữa các câu. 9 bảng nghiệp vụ không đổi và CSDL tạm đã dọn. Review độc lập cuối: **20 câu đạt / 0 một phần / 0 thiếu**. Các vòng trước đã phát hiện và sửa phạm vi tư vấn giấy tờ, phân biệt quy tắc phí sửa chữa với thông tin chưa có về hao mòn/va quệt, gợi ý xe theo ngân sách/loại và cách từ chối kết luận khả năng đi đèo. [Bằng chứng Live](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json). Lần chạy dùng User Secrets trên Kestrel cục bộ; khóa chưa cấu hình vào IIS app pool vì cần quyền Administrator. Chưa xác minh Gemini qua IIS.
+**Đánh giá Gemini trực tuyến ngày 27/11/2026:** Lần chạy cuối trên Kestrel có 20/20 request HTTP 200, không request nào dùng fallback; review độc lập cuối: **20 câu đạt / 0 một phần / 0 thiếu**. Script giãn cách 6 giây giữa các câu; 9 bảng nghiệp vụ không đổi và CSDL tạm đã dọn. Khóa cũng đã được cấu hình vào `MotoRentPool`; một câu hỏi smoke qua IIS trả HTTP 200, `success=true`, `isFallback=false`. [Bằng chứng Live](verification/chatbot-live-2026-11-27.json), [review](verification/chatbot-live-review-2026-11-27.json) và [Gemini qua IIS](verification/iis-gemini-2026-11-27.json). Smoke IIS chạy trên máy chủ với binding LAN; chưa xác minh điện thoại hay chạy đủ 20 câu qua IIS.
 
 | Mã câu | Nhóm đánh giá | Nội dung câu hỏi thử nghiệm | Hành vi / Kết quả kỳ vọng từ Chatbot | Kết quả thực nghiệm & Trạng thái |
 | --- | --- | --- | --- | --- |
@@ -181,11 +181,11 @@ Khi nạp vào CSDL demo mới, `DbInitializer` sinh các mốc ngày dựa trê
 
 | Chỉ tiêu theo PRD (Mục 1.4 & Mục 13) | Mục tiêu | Trạng thái / Bằng chứng cần bổ sung |
 | --- | --- | --- |
-| Use Case chính | 6/6 được kiểm chứng | Các luồng chính đã được thực thi bằng Chromium và xUnit; Gemini Live được review độc lập; truy cập điện thoại/IIS LAN còn chờ. |
+| Use Case chính | 6/6 được kiểm chứng | Các luồng chính đã được thực thi bằng Chromium và xUnit; Gemini Live được review độc lập và một smoke qua IIS không fallback; truy cập điện thoại/IIS LAN còn chờ. |
 | Kiểm thử tự động và xác nhận đồng thời | Tất cả test đạt, không chồng lịch | Kết quả thực thi được ghi riêng ở mục 1.3; không suy rộng thành bảo đảm tuyệt đối cho mọi lịch chạy. |
 | Kiểm thử hệ thống | Thực thi 30/30 ca | Harness đạt 30 mục, gồm TC-30 mô phỏng mobile; nghiệm thu TC-30 thực tế trên điện thoại/IIS LAN còn chờ. |
 | Đánh giá Chatbot | Chấm đủ 20 câu hỏi | Fallback: 20 HTTP đạt, nội dung 16 đủ/4 một phần. Gemini Live: 20/20 HTTP 200, không fallback; review độc lập 20 đạt theo rubric. |
 | Dữ liệu mẫu | 20 xe / 4 loại, 30 khách, 60 đơn, 20 FAQ | Đối chiếu số lượng, trạng thái đơn và tính idempotent trên CSDL demo mới khi kiểm thử seed. |
-| Triển khai IIS LAN, sao lưu/phục hồi | IIS phục vụ tại máy; điện thoại LAN và phục hồi bản sao | IIS trả HTTP 200 tại máy; thiết bị khác còn chờ. Backup/restore, CHECKDB, đối chiếu 10 bảng và cleanup đã đạt. Hướng dẫn tại `docs/09`. |
+| Triển khai IIS LAN, sao lưu/phục hồi | IIS phục vụ tại máy; điện thoại LAN và phục hồi bản sao | IIS trả HTTP 200; Gemini app pool đã cấu hình và smoke không fallback; thiết bị khác còn chờ. Backup/restore, CHECKDB, đối chiếu 10 bảng và cleanup đã đạt. Hướng dẫn tại `docs/09`. |
 
 Khi nghiệm thu, ghi ngày giờ, phiên bản mã nguồn, môi trường, lệnh/ảnh minh chứng và lỗi còn lại. Một bản build thành công hoặc một test dịch vụ đạt không thay thế kết quả trình duyệt, Gemini trực tuyến hoặc triển khai IIS.

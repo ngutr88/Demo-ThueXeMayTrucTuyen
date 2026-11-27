@@ -20,7 +20,7 @@
 | **Giai đoạn 3** | Tuần 5 | `10/12/2026 – 16/12/2026` | Quản trị Loại xe & Đội xe (`UC04`) + Trang chủ, Tra cứu xe trống & Lịch mini 14 ngày (`UC02`) | `PI 3.3` (`UC02`, `UC04`) | **Đã có mã nguồn và kiểm thử** |
 | **Giai đoạn 4** | Tuần 6 | `17/12/2026 – 23/12/2026` | Đặt thuê xe AJAX, Hủy ngay `Pending` (`UC03`), Xác nhận khóa lịch đồng thời (`UC05-P1`), xUnit & Smoke Test AI | `PI 3.3`, `PI 3.4` (`UC03`, `BR-09`) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
 | **Giai đoạn 5** | Tuần 7 | `24/12/2026 – 30/12/2026` | Duyệt hủy `Confirmed`, `No-show`/`Expired`, Giao – Trả xe, Quyết toán `DepositOffset` & Thống kê (`UC05-P2`) | `PI 3.3` (`UC05` hoàn chỉnh) | **Đã triển khai; chờ đối chiếu nghiệm thu** |
-| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | **Gemini Live review: 20/20 đạt theo rubric; cấu hình IIS app pool còn chờ** |
+| **Giai đoạn 6** | Tuần 8 | `31/12/2026 – 06/01/2027` | Quản trị `PolicyFaq` + Trợ lý Chatbot `gemini-3.5-flash-lite` văn bản thuần & Chế độ Fallback (`UC06`) | `PI 3.2`, `PI 3.3`, `PI 3.4` (`UC06`) | **Gemini Live review: 20/20 đạt; IIS app pool smoke không fallback** |
 | **Giai đoạn 7** | Tuần 9 | `07/01/2027 – 13/01/2027` | Nạp Seed Data lớn theo ngày tương đối, chạy 30 TC + 20 câu AI, xuất SQL Script & Triển khai IIS LAN | `CLO 4` (`PI 4.1`, `PI 4.2`) | **Đang kiểm chứng; IIS chạy tại máy, TC-30 điện thoại còn chờ** |
 | **Giai đoạn 8** | Tuần 10 | `14/01/2027 – 21/01/2027` | Đóng gói tài liệu bàn giao, hoàn thiện Quyển báo cáo 4 chương (`docs/10`) & Tập dượt Demo bảo vệ 15 phút | Nghiệm thu tổng thể đồ án | **Có bản thảo; chờ minh chứng và tập dượt** |
 
@@ -28,7 +28,7 @@
 
 > Trạng thái cập nhật ngày 27/11/2026 phản ánh sản phẩm đã có trong kho mã. Các mốc tuần là kế hoạch đồ án, không phải ngày nghiệm thu. Xem kết quả thực thi và hạng mục chưa xác minh tại `docs/06`; chưa có kết luận hoàn thành 100% toàn dự án.
 
-**Kết quả bổ sung ngày 27/11/2026:** full suite Release 56/56 đạt; hồi quy Chatbot tập trung 23/23 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 mô phỏng mobile). SQL độc lập có 472 dòng/10 bảng; backup/restore đối chiếu 10 bảng và cleanup đạt. Gemini Live trả 20/20 HTTP 200, không fallback; review độc lập 20/20 đạt theo rubric. Khóa nằm trong User Secrets của máy đánh giá, chưa được cấu hình cho IIS app pool vì cần quyền Administrator. IIS trả HTTP 200 tại máy chủ, W3SVC/WAS chạy, SHA-256 assembly nguồn/đích khớp. Còn cấu hình Gemini cho IIS, kiểm tra điện thoại LAN và tập dượt demo. Chi tiết tại docs/06 và docs/verification.
+**Kết quả bổ sung ngày 27/11/2026:** full suite Release 56/56 đạt; hồi quy Chatbot tập trung 23/23 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 mô phỏng mobile). SQL độc lập có 472 dòng/10 bảng; backup/restore đối chiếu 10 bảng và cleanup đạt. Gemini Live trên Kestrel trả 20/20 HTTP 200, không fallback; review độc lập 20/20 đạt theo rubric. Khóa đã cấu hình cho IIS app pool; smoke `Chat/Ask` qua IIS HTTP 200, không fallback. IIS trả HTTP 200 tại máy chủ; việc truy cập điện thoại LAN và tập dượt demo còn chờ. Chi tiết tại docs/06 và docs/verification.
 
 ## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git, Timeline và CHANGELOG
 
@@ -217,7 +217,7 @@ flowchart TD
 
 ---
 
-**Cập nhật triển khai và review 27/11/2026:** G7.1, G7.2 đã qua kiểm thử/review độc lập. G7.3 có full suite 56/56, hồi quy chatbot 23/23, trình duyệt 30/30; Gemini Live 20/20 HTTP 200 và review độc lập 20/20 đạt theo rubric. G7.4 backup/restore đối chiếu 10 bảng, IIS trả HTTP 200 tại máy chủ. Khóa Gemini chưa vào IIS app pool do cần PowerShell Administrator; còn xác minh điện thoại LAN và tập dượt demo.
+**Cập nhật triển khai và review 27/11/2026:** G7.1, G7.2 đã qua kiểm thử/review độc lập. G7.3 có full suite 56/56, hồi quy chatbot 23/23, trình duyệt 30/30; Gemini Live 20/20 HTTP 200 và review độc lập 20/20 đạt theo rubric. G7.4 backup/restore đối chiếu 10 bảng; IIS trả HTTP 200 và Gemini smoke qua `MotoRentPool` không fallback. Còn xác minh điện thoại LAN và tập dượt demo.
 
 ### GIAI ĐOẠN 8: Hoàn thiện Báo cáo Đồ án 4 Chương & Chuẩn bị Bảo vệ (Tuần 10: `14/01 – 21/01/2027`)
 
