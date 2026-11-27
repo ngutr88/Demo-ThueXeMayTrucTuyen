@@ -3,18 +3,27 @@
     const slots = [...document.querySelectorAll('[data-slot]')].map(slot => {
         const prefix = slot.dataset.slot;
         const get = suffix => document.getElementById(prefix + suffix);
-        return { date: get('Date'), time: get('Time'), value: get(''), error: get('Error') };
+        return { picker: get('Picker'), date: get('Date'), time: get('Time'), value: get(''), error: get('Error') };
     });
+    function isoDate(text) {
+        const parts = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+        if (!parts) return '';
+        const iso = `${parts[3]}-${parts[2]}-${parts[1]}`;
+        const parsed = new Date(iso + 'T00:00:00Z');
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().startsWith(iso) ? iso : '';
+    }
     function validate() {
         const earliest = new Date(Date.now() + (7 * 60 + 30) * 60000).toISOString();
         const any = slots.some(slot => slot.date.value || slot.time.value);
         slots.forEach((slot, index) => {
             const {date, time, value, error} = slot;
-            date.nextElementSibling.textContent = date.value ? date.value.split('-').reverse().join('/') : 'dd/mm/yyyy';
-            date.min = index && slots[0].date.value ? slots[0].date.value : earliest.slice(0,10);
-            value.value = date.value && time.value ? `${date.value}T${time.value}` : '';
+            const iso = isoDate(date.value);
+            slot.picker.min = (index && isoDate(slots[0].date.value)) || earliest.slice(0,10);
+            slot.picker.value = iso;
+            value.value = iso && time.value ? `${iso}T${time.value}` : '';
             let message = '';
-            if (any && !value.value) message = 'Vui lòng chọn đủ ngày và giờ.';
+            if (date.value && !iso) message = 'Ngày không hợp lệ. Nhập theo dạng dd/mm/yyyy.';
+            else if (any && !value.value) message = 'Vui lòng chọn đủ ngày và giờ.';
             else if (!index && any && value.value + ':00.000Z' < earliest) message = 'Giờ nhận phải cách hiện tại ít nhất 30 phút.';
             else if (index && value.value && slots[0].value.value && Date.parse(value.value + '+07:00') - Date.parse(slots[0].value.value + '+07:00') < 3600000) message = 'Giờ trả phải sau giờ nhận ít nhất 1 giờ.';
             error.textContent = message;
@@ -35,6 +44,16 @@
         }
         return valid;
     }
+    slots.forEach(slot => {
+        slot.picker.addEventListener('click', () => slot.picker.showPicker?.());
+        slot.picker.addEventListener('change', () => {
+            slot.date.value = slot.picker.value.split('-').reverse().join('/');
+            validate();
+        });
+        slot.date.addEventListener('input', () => {
+            if (/^\d{8}$/.test(slot.date.value)) slot.date.value = slot.date.value.replace(/^(\d{2})(\d{2})(\d{4})$/, '$1/$2/$3');
+        });
+    });
     slots.forEach(slot => [slot.date, slot.time].forEach(control => control.addEventListener('input', validate)));
     form.addEventListener('submit', event => { if (!validate()) { event.preventDefault(); slots.find(slot => slot.error.textContent).date.focus(); } });
     document.querySelectorAll('[data-type]').forEach(button => button.addEventListener('click', () => {

@@ -57,8 +57,8 @@ else
             <label for="@(prefix)Date" class="fw-semibold">@field.Label</label>
             <div class="d-flex gap-2">
                 <div class="catalog-day">
-                    <input id="@(prefix)Date" form="catalogFilters" type="date" value="@field.Value?.ToString("yyyy-MM-dd")" class="form-control" aria-describedby="@(prefix)Error" />
-                    <span aria-hidden="true">@(field.Value?.ToString("dd/MM/yyyy") ?? "dd/mm/yyyy")</span>
+                    <input id="@(prefix)Date" form="catalogFilters" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/yyyy" value="@field.Value?.ToString("dd/MM/yyyy")" class="form-control" aria-describedby="@(prefix)Error" />
+                    <label class="catalog-picker" title="Chọn ngày trên lịch"><i class="bi bi-calendar3" aria-hidden="true"></i><input id="@(prefix)Picker" type="date" value="@field.Value?.ToString("yyyy-MM-dd")" aria-label="Chọn ngày @field.Label.ToLowerInvariant() trên lịch" /></label>
                 </div>
                 <select id="@(prefix)Time" form="catalogFilters" aria-label="Giờ @field.Label.ToLowerInvariant()" aria-describedby="@(prefix)Error" class="form-select">
                     <option value="">Giờ</option>
