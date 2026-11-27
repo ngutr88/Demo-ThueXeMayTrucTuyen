@@ -1,8 +1,14 @@
 ﻿@model HomeIndexVm
+@using System
+@using Microsoft.Extensions.Options
+@using MotoRent.Web.Models.Options
+@inject IOptions<RentalPolicyOptions> PolicyOpts
 @{
     ViewData["Title"] = "Thuê xe máy trực tuyến minh bạch, không lo trùng lịch";
     var defaultPickupStr = Model.DefaultPickupAt.ToString("yyyy-MM-ddTHH:mm");
     var defaultReturnStr = Model.DefaultReturnAt.ToString("yyyy-MM-ddTHH:mm");
+    var storeAddress = PolicyOpts.Value.StoreAddress;
+    var storeDirectionsUrl = $"https://www.google.com/maps/dir/?api=1&destination={Uri.EscapeDataString(storeAddress)}&travelmode=two-wheeler";
 }
 
 <!-- HERO & BỘ LỌC TÌM XE TRỐNG NHANH (M01) -->
@@ -23,6 +29,22 @@
                 <a asp-controller="Home" asp-action="Policies" class="btn btn-outline-light btn-lg px-4">
                     Chính sách thuê & cọc
                 </a>
+            </div>
+            <div class="mt-4 rounded-3 border border-light border-opacity-25 p-3 bg-dark bg-opacity-10">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-geo-alt-fill fs-4" aria-hidden="true"></i>
+                    <div>
+                        <h2 class="h6 fw-bold mb-1">Đến cửa hàng</h2>
+                        <p class="small mb-2 opacity-90">@storeAddress</p>
+                        <a id="storeDirectionsLink" href="@storeDirectionsUrl" target="_blank" rel="noopener noreferrer"
+                           class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-sign-turn-right me-1" aria-hidden="true"></i>Chỉ đường từ vị trí hiện tại
+                        </a>
+                        <p id="storeDirectionsStatus" class="small mb-0 mt-2 opacity-75" aria-live="polite">
+                            Trang web dùng vị trí trên trình duyệt để mở Google Maps. Nếu không lấy được vị trí, bạn có thể nhập điểm xuất phát trên bản đồ.
+                        </p>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -120,3 +142,7 @@
         }
     </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/store-directions.js" asp-append-version="true"></script>
+}
