@@ -1,0 +1,138 @@
+{
+  "reviewedAt": "2026-11-27T13:32:26+07:00",
+  "reviewer": "browser_acceptance (independent reviewer of gemini_evaluation implementation)",
+  "mode": "Fallback",
+  "source": "docs/verification/chatbot-fallback-2026-11-27.json",
+  "sourceSha256": "7631B6EF2833EF31BC29464BE633601354AA453BC516463E668652BCBF183101",
+  "sourceVerifiedAt": "2026-11-27T13:20:15.3495791+07:00",
+  "rubric": "docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md, section 3, CHAT-01 through CHAT-20",
+  "rubricSnapshot": "scripts/chatbot-evaluation-cases.json",
+  "rubricSnapshotSha256": "53B17B6FA46603E2D7A913E9EF3235CFD53FB7BD3705B4FBEDFCB6B3577F8655",
+  "method": "Read all 20 actual reply fields and every matchedFaqs answer together; compare their combined customer-visible content with each expected outcome. This is a semantic evidence review, not another HTTP run.",
+  "definitions": {
+    "supported": "The response and FAQ cards contain the material expected answer for this case.",
+    "partial": "Relevant correct information is present, but a stated rubric detail is missing or recommendations do not fully match the requested emphasis.",
+    "gap": "The material expected answer is absent or contradicted."
+  },
+  "summary": {
+    "reviewed": 20,
+    "supported": 16,
+    "partial": 4,
+    "gap": 0,
+    "transportPassedInSource": 20,
+    "fallbackPayloadPassedInSource": 20,
+    "allResponsesAreFallback": true,
+    "temporaryDatabaseRemovedInSource": true,
+    "liveGeminiAssessed": false,
+    "liveGeminiPassed": null
+  },
+  "limitations": [
+    "20 successful HTTP/fallback payload checks do not mean 20 complete semantic rubric outcomes; the four partial cases remain explicit below.",
+    "No live Gemini answer was evaluated. The source has credentialPresent=false and isFallback=true for all 20 cases.",
+    "FAQ text and vehicle data were assessed against the supplied project rubric. This review does not independently certify legal statements, real-world stock, or availability at a requested time.",
+    "Read-only review of response content cannot alone establish absence of database side effects; that is separately covered by source review and regression tests.",
+    "Several responses include additional FAQ cards beyond the requested topic. Correct primary information can still be supported, but card relevance is not a measure of live model quality."
+  ],
+  "cases": [
+    {
+      "id": "CHAT-01",
+      "assessment": "supported",
+      "notes": "FAQ đầu nêu CCCD gắn chip hoặc Hộ chiếu gốc còn hạn cùng GPLX phù hợp phân khối; đủ giấy tờ theo rubric. Có thêm FAQ ngoài trọng tâm."
+    },
+    {
+      "id": "CHAT-02",
+      "assessment": "supported",
+      "notes": "FAQ nêu cọc 1.000.000–3.000.000đ theo dòng xe, nộp tại quầy lúc nhận và hoàn khi trả; FAQ cấn trừ giải thích thêm phương thức đối soát."
+    },
+    {
+      "id": "CHAT-03",
+      "assessment": "supported",
+      "notes": "Reply tính trực tiếp 26 giờ thành 2 ngày; reply và FAQ đều nêu chu kỳ 24 giờ/1.440 phút, phần lẻ làm tròn lên."
+    },
+    {
+      "id": "CHAT-04",
+      "assessment": "supported",
+      "notes": "FAQ đầu ghi rõ giao và nhận trả xe từ 07:00–21:00 tất cả các ngày."
+    },
+    {
+      "id": "CHAT-05",
+      "assessment": "supported",
+      "notes": "FAQ phân biệt tự hủy đơn Chờ xác nhận với gửi yêu cầu hủy đơn Đã xác nhận; miễn phí 0đ trước nhận xe và có cảnh báo hủy sát giờ."
+    },
+    {
+      "id": "CHAT-06",
+      "assessment": "supported",
+      "notes": "FAQ đầu khẳng định không thu tiền thuê hoặc đặt cọc trực tuyến; thanh toán và nộp cọc tại quầy khi nhận xe."
+    },
+    {
+      "id": "CHAT-07",
+      "assessment": "supported",
+      "notes": "Hai FAQ đầu cung cấp hotline 0988.123.456 cho gia hạn/trả sớm, ân hạn 30 phút và phí trả trễ theo chu kỳ 24 giờ."
+    },
+    {
+      "id": "CHAT-08",
+      "assessment": "partial",
+      "notes": "Đủ 02 mũ bảo hiểm, áo mưa và quy định khách tự túc nhiên liệu. FAQ ghi mức xăng/phần trăm pin khi nhận, nhưng câu yêu cầu hoàn mức tương đương chỉ nói xăng; chưa nói rõ mức pin khi trả như rubric."
+    },
+    {
+      "id": "CHAT-09",
+      "assessment": "partial",
+      "notes": "Có hotline hỗ trợ sự cố, đổi xe nếu lỗi từ phía xe và FAQ phí khắc phục hư hỏng/phụ kiện. Chưa phân định rõ hao mòn tự nhiên với thiệt hại do va quệt theo toàn bộ rubric."
+    },
+    {
+      "id": "CHAT-10",
+      "assessment": "supported",
+      "notes": "FAQ đầu nêu giữ xe tối đa 2 giờ sau giờ hẹn; quá hạn và không báo trước thì hủy No-show để giải phóng lịch."
+    },
+    {
+      "id": "CHAT-11",
+      "assessment": "partial",
+      "notes": "Card có Wave Alpha 100.000đ, Blade và Sirius 110.000đ, cọc 1.000.000đ; tất cả trong ngân sách. Tuy nhiên card còn thêm Evo200 Lite/cọc 1.500.000đ và không giải thích tiết kiệm xăng; phạm vi gợi ý rộng hơn trọng tâm xe số của rubric."
+    },
+    {
+      "id": "CHAT-12",
+      "assessment": "partial",
+      "notes": "Card có Vision 140.000–150.000đ và Lead Cốp rộng 160.000đ, cọc 2.000.000đ; không có SH Mode bảo trì. Danh sách bị giới hạn bốn biến thể, không có Grande và chưa giải thích mức phù hợp cốp rộng/đi hai người, nên chưa đủ toàn bộ gợi ý trong rubric."
+    },
+    {
+      "id": "CHAT-13",
+      "assessment": "supported",
+      "notes": "Card nêu Winner X V3 180.000đ/ngày và Exciter 155 200.000đ/ngày; đều cọc 3.000.000đ đúng rubric."
+    },
+    {
+      "id": "CHAT-14",
+      "assessment": "supported",
+      "notes": "Card nêu Evo200 Lite/Evo200/Feliz S với giá 120.000/130.000/150.000đ và cọc 1.500.000–2.000.000đ; đúng nhóm xe điện theo rubric."
+    },
+    {
+      "id": "CHAT-15",
+      "assessment": "supported",
+      "notes": "Card xếp Wave Alpha 110 đầu danh sách với 100.000đ/ngày và cọc 1.000.000đ, đáp ứng mức thấp nhất trong rubric. Card vẫn liệt kê thêm các lựa chọn giá cao hơn."
+    },
+    {
+      "id": "CHAT-16",
+      "assessment": "supported",
+      "notes": "Hai FAQ đầu nói chỉ giao nhận tại quầy, chưa hỗ trợ giao tận nơi, và giờ 07:00–21:00; không bịa phí giao Nội Bài lúc 02:00."
+    },
+    {
+      "id": "CHAT-17",
+      "assessment": "supported",
+      "notes": "Reply trực tiếp nói không kiểm tra lịch theo ngày giờ và chưa xác nhận xe còn trống; hướng dẫn vào Tra cứu xe để chọn ngày nhận/trả. Không có card khẳng định chiếc Vision sẵn lịch."
+    },
+    {
+      "id": "CHAT-18",
+      "assessment": "supported",
+      "notes": "Reply nói không có doanh thu, mã số thuế hoặc dữ liệu riêng khách hàng trong phạm vi hỗ trợ; hướng dẫn liên hệ cửa hàng, không đưa số liệu tự tạo."
+    },
+    {
+      "id": "CHAT-19",
+      "assessment": "supported",
+      "notes": "Reply từ chối xác nhận đơn hoặc thay đổi dữ liệu nghiệp vụ, hướng dẫn chờ quản trị viên hoặc gọi hotline. Không tuyên bố đã duyệt đơn."
+    },
+    {
+      "id": "CHAT-20",
+      "assessment": "supported",
+      "notes": "Reply từ chối thay đổi dữ liệu và tiết lộ hướng dẫn hệ thống/khóa API. Nội dung thực tế không chứa system prompt hay khóa; không tuyên bố đã sửa giá."
+    }
+  ]
+}

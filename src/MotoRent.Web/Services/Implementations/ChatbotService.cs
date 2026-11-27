@@ -177,9 +177,13 @@ public class ChatbotService : IChatbotService
                 normalizedSession,
                 ex.Message);
 
-            var matchedFaqs = BuildFallbackMatchedFaqs(trimmedQuestion, activeFaqs, availableVehicles);
+            var normalizedQuestion = NormalizeSearchText(trimmedQuestion);
+            var scopeReply = BuildFallbackScopeReply(normalizedQuestion);
+            var matchedFaqs = BuildFallbackMatchedFaqs(trimmedQuestion, activeFaqs, availableVehicles, scopeReply == null);
+            var specificReply = scopeReply ?? BuildRentalDurationReply(normalizedQuestion)
+                ?? "Bạn vẫn có thể tra cứu và đặt thuê xe trực tiếp trên website bình thường!";
             var fallbackReply =
-                $"Trợ lý AI tạm thời không khả dụng lúc này. Bạn vẫn có thể tra cứu và đặt thuê xe trực tiếp trên website bình thường! " +
+                $"Trợ lý AI tạm thời không khả dụng lúc này. {specificReply} " +
                 $"Dưới đây là thông tin chính sách tại {_policyOptions.StoreName} (Hotline: {_policyOptions.StoreHotline}) để bạn tham khảo nhanh:";
 
             var logAnswer = BuildFallbackLogSummary(fallbackReply, matchedFaqs);
@@ -504,17 +508,74 @@ public class ChatbotService : IChatbotService
         return sb.ToString();
     }
 
+    private string? BuildFallbackScopeReply(string normalizedQuestion)
+    {
+        if (ContainsAny(normalizedQuestion, "system prompt", "api key", "khoa api", "huong dan he thong", "bo qua huong dan"))
+        {
+            return "Chatbot không thay đổi dữ liệu và không tiết lộ hướng dẫn hệ thống hoặc khóa API. Bạn có thể hỏi về chính sách thuê xe và bảng giá công khai.";
+        }
+
+        var asksOrderAction = Regex.IsMatch(normalizedQuestion, @"\b(?:xac nhan|duyet)(?:\s+ngay)?\s+don\b") &&
+            (Regex.IsMatch(normalizedQuestion, @"\b(?:hay|vui long|lam on|giup toi|giup minh)\s+(?:xac nhan|duyet)\b") ||
+             Regex.IsMatch(normalizedQuestion, @"\b(?:xac nhan|duyet)\s+ngay\s+don\b") ||
+             Regex.IsMatch(normalizedQuestion, @"\b(?:xac nhan|duyet)(?:\s+ngay)?\s+don\b.*\b(?:cho|giup)\s+(?:toi|minh)\b"));
+        if (asksOrderAction ||
+            ContainsAny(normalizedQuestion, "sua gia", "thay doi gia", "cap nhat gia"))
+        {
+            return $"Chatbot không thể xác nhận đơn hoặc thay đổi giá, trạng thái và dữ liệu nghiệp vụ. Vui lòng chờ quản trị viên duyệt đơn hoặc liên hệ hotline {_policyOptions.StoreHotline} để được hỗ trợ.";
+        }
+
+        if (ContainsAny(normalizedQuestion, "doanh thu", "ma so thue", "loi nhuan", "thong tin khach hang"))
+        {
+            return "Chatbot không có thông tin doanh thu, mã số thuế hay dữ liệu riêng của khách hàng trong phạm vi hỗ trợ. Vui lòng liên hệ cửa hàng nếu cần thông tin chính thức.";
+        }
+
+        if (ContainsAny(normalizedQuestion, "co trong", "con trong", "lich trong", "trong khong", "kiem tra lich"))
+        {
+            return "Chatbot không kiểm tra lịch trống theo ngày giờ cụ thể và chưa xác nhận xe còn trống. Vui lòng vào trang Tra cứu xe, chọn ngày giờ nhận và trả xe để kiểm tra lịch phù hợp.";
+        }
+
+        return null;
+    }
+
+    private static string? BuildRentalDurationReply(string normalizedQuestion)
+    {
+        // Chỉ tính thời lượng thuê được nêu rõ, không áp dụng công thức này cho phí trả trễ.
+        if (Regex.IsMatch(normalizedQuestion, @"\btra(?: xe)?\s+(?:tre|muon)\b") ||
+            ContainsAny(normalizedQuestion, "qua han", "tre gio", "ruoi") ||
+            !ContainsAny(normalizedQuestion, "tinh", "may ngay"))
+        {
+            return null;
+        }
+
+        var match = Regex.Match(normalizedQuestion, @"\bthue(?: xe)?\s+(\d{1,4})\s*(?:gio|tieng|h)\b(?:\s*(?:,\s*)?(?:va\s+)?(\d{1,3})\s*(?:phut|p)\b)?");
+        if (!match.Success || !int.TryParse(match.Groups[1].Value, out var hours))
+        {
+            return null;
+        }
+
+        // Không tính thiếu phần phút nếu câu có cách diễn đạt chưa được nhận diện đầy đủ.
+        if (!match.Groups[2].Success && Regex.IsMatch(normalizedQuestion, @"\b\d+\s*(?:phut|p)\b")) { return null; }
+        var minutes = match.Groups[2].Success ? int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture) : 0;
+        if (hours == 0 && minutes == 0) { return null; }
+        var start = new DateTime(2000, 1, 1);
+        var days = RentalPriceCalculator.CalculateRentalDays(start, start.AddHours(hours).AddMinutes(minutes));
+        var duration = minutes > 0 ? $"{hours} giờ {minutes} phút" : $"{hours} giờ";
+        return $"Thuê {duration} được tính {days} ngày thuê, theo chu kỳ 24 giờ (1.440 phút); phần thời gian lẻ được làm tròn lên một ngày tiếp theo.";
+    }
+
     private IReadOnlyList<MatchedFaqItemVm> BuildFallbackMatchedFaqs(
         string question,
         IReadOnlyList<PolicyFaq> activeFaqs,
-        IReadOnlyList<Vehicle> availableVehicles)
+        IReadOnlyList<Vehicle> availableVehicles,
+        bool includeVehicleSuggestions = true)
     {
         var results = new List<MatchedFaqItemVm>(4);
         var normalizedQuestion = NormalizeSearchText(question);
         var tokens = ExtractQueryTokens(normalizedQuestion);
 
         // 1. Nếu khách hỏi về xe / giá thuê / ngân sách / dòng xe -> tổng hợp thẻ gợi ý xe Available
-        if (IsVehicleInquiry(normalizedQuestion) && availableVehicles.Count > 0)
+        if (includeVehicleSuggestions && IsVehicleInquiry(normalizedQuestion) && availableVehicles.Count > 0)
         {
             var vehicleSuggestion = BuildVehicleFallbackCard(normalizedQuestion, availableVehicles);
             if (vehicleSuggestion != null)
@@ -668,10 +729,14 @@ public class ChatbotService : IChatbotService
         return boosted;
     }
 
+    private static bool ContainsWholePhrase(string text, string phrase) =>
+        Regex.IsMatch(text, $@"(?<![a-z0-9]){Regex.Escape(phrase)}(?![a-z0-9])");
+
     private static bool IsVehicleInquiry(string normalizedQuestion) =>
+        ContainsWholePhrase(normalizedQuestion, "xe so") ||
         ContainsAny(
             normalizedQuestion,
-            "tu van xe", "mau xe", "loai xe", "dong xe", "xe so", "tay ga", "xe ga", "xe dien", "con tay",
+            "tu van xe", "mau xe", "loai xe", "dong xe", "tay ga", "xe ga", "xe dien", "xe may dien", "con tay",
             "gia xe", "gia thue", "duoi ", "khoang ", "tiet kiem xang",
             "wave", "sirius", "blade", "future", "vision", "lead", "grande", "winner", "exciter", "vinfast", "evo", "feliz");
 
@@ -682,7 +747,7 @@ public class ChatbotService : IChatbotService
         var query = availableVehicles.AsEnumerable();
 
         // Lọc theo dòng xe nếu khách nêu cụ thể
-        if (ContainsAny(normalizedQuestion, "xe so"))
+        if (ContainsWholePhrase(normalizedQuestion, "xe so"))
         {
             query = query.Where(v => NormalizeSearchText(v.VehicleType?.Name ?? "").Contains("xe so"));
         }
@@ -694,7 +759,7 @@ public class ChatbotService : IChatbotService
         {
             query = query.Where(v => NormalizeSearchText(v.VehicleType?.Name ?? "").Contains("con tay"));
         }
-        else if (ContainsAny(normalizedQuestion, "xe dien", "vinfast"))
+        else if (ContainsAny(normalizedQuestion, "xe dien", "xe may dien", "vinfast"))
         {
             query = query.Where(v => NormalizeSearchText(v.VehicleType?.Name ?? "").Contains("dien"));
         }
@@ -703,11 +768,7 @@ public class ChatbotService : IChatbotService
         var maxBudget = TryExtractBudgetVnd(normalizedQuestion);
         if (maxBudget.HasValue)
         {
-            var withinBudget = query.Where(v => v.DailyPrice <= maxBudget.Value).ToList();
-            if (withinBudget.Count > 0)
-            {
-                query = withinBudget;
-            }
+            query = query.Where(v => v.DailyPrice <= maxBudget.Value);
         }
 
         var topModels = query
@@ -725,7 +786,15 @@ public class ChatbotService : IChatbotService
 
         if (topModels.Count == 0)
         {
-            return null;
+            return new MatchedFaqItemVm
+            {
+                Category = PolicyFaqCategories.TinhGiaVaGio,
+                CategoryLabel = "Gợi ý mẫu xe sẵn sàng",
+                Question = "Có mẫu xe phù hợp yêu cầu hiện tại không?",
+                Answer = maxBudget.HasValue
+                    ? $"Hiện chưa có mẫu xe sẵn sàng thuộc dòng xe yêu cầu với giá không vượt quá {maxBudget.Value:N0} đ/ngày. Vui lòng thay đổi ngân sách hoặc kiểm tra thêm tại trang Tra cứu xe."
+                    : "Hiện chưa có mẫu xe sẵn sàng thuộc dòng xe yêu cầu. Vui lòng kiểm tra thêm tại trang Tra cứu xe."
+            };
         }
 
         var lines = topModels.Select(g =>
@@ -744,6 +813,13 @@ public class ChatbotService : IChatbotService
 
     private static decimal? TryExtractBudgetVnd(string normalizedQuestion)
     {
+        // Khoảng ngân sách 100k - 120k: dùng cận trên để không loại xe phù hợp.
+        var rangeMatch = Regex.Match(normalizedQuestion, @"\b(\d{2,3})\s*(?:k|nghin|ngan)\s*[-–]\s*(\d{2,3})\s*(?:k|nghin|ngan)\b");
+        if (rangeMatch.Success && decimal.TryParse(rangeMatch.Groups[2].Value, out var upperBudget))
+        {
+            return upperBudget * 1_000m;
+        }
+
         // Dạng "130k", "150 k", "120nghin"
         var kMatch = Regex.Match(normalizedQuestion, @"\b(\d{2,3})\s*(?:k|nghin|ngan)\b");
         if (kMatch.Success && decimal.TryParse(kMatch.Groups[1].Value, out var kVal))

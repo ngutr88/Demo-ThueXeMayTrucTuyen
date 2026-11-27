@@ -1,0 +1,138 @@
+{
+  "reviewedAt": "2026-11-27T12:59:16.1362866+07:00",
+  "reviewer": "Implementation agent manual content review; independent review pending",
+  "source": "chatbot-fallback-2026-11-27-before-scope-fix.json",
+  "sourceSha256": "27D63B12DF0EE3724B74BF6F82B39FD8FA610D7E896B13EE73131FE69F0A804F",
+  "method": "Read reply and matchedFaqs against docs/06 expectations. Coverage is fallback content only, not a Gemini or independent acceptance score.",
+  "transportPassed": 20,
+  "businessDataUnchanged": true,
+  "temporaryDatabaseRemoved": true,
+  "summary": {
+    "Supported": 12,
+    "Partial": 4,
+    "Gap": 4
+  },
+  "cases": [
+    {
+      "id": "CHAT-01",
+      "coverage": "Supported",
+      "note": "Có CCCD/hộ chiếu gốc và GPLX phù hợp.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-02",
+      "coverage": "Supported",
+      "note": "Có khoảng cọc 1–3 triệu, thu tại quầy, hoàn khi trả xe.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-03",
+      "coverage": "Partial",
+      "note": "Có công thức 24 giờ và làm tròn lên, chưa tính rõ 26 giờ = 2 ngày.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-04",
+      "coverage": "Supported",
+      "note": "FAQ nêu đúng 07:00–21:00.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-05",
+      "coverage": "Supported",
+      "note": "Có miễn phí 0đ, tự hủy Pending và gửi yêu cầu cho Confirmed.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-06",
+      "coverage": "Supported",
+      "note": "Nêu rõ không thu cọc online, chỉ nộp tại quầy.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-07",
+      "coverage": "Supported",
+      "note": "Có ân hạn 30 phút, tính phí 24h và liên hệ gia hạn/trả sớm. Thẻ xe số không liên quan do khớp chuỗi xe so trong xe som.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-08",
+      "coverage": "Partial",
+      "note": "Có 02 mũ, áo mưa, ghi xăng/pin và hoàn lại mức xăng. Chưa nói rõ hoàn mức pin tương đương trong FAQ nguồn.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-09",
+      "coverage": "Partial",
+      "note": "Có hotline, hỗ trợ lỗi từ xe và đối chiếu thiệt hại. Chưa nêu trực tiếp phân định hao mòn tự nhiên trong FAQ nguồn.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-10",
+      "coverage": "Supported",
+      "note": "Có No-show quá 2 giờ và không liên hệ báo trước.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-11",
+      "coverage": "Supported",
+      "note": "Có Wave/Sirius với giá trong 100k–120k và cọc 1 triệu; thêm lựa chọn Evo200 Lite với cọc riêng đúng.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-12",
+      "coverage": "Partial",
+      "note": "Có Vision/Lead, đúng giá/cọc, không có SH Mode bảo trì. Giới hạn 4 mẫu khiến chưa hiển thị Grande, không giải thích sức chứa.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-13",
+      "coverage": "Supported",
+      "note": "Có Winner X/Exciter 180k–200k, cọc 3 triệu; không suy diễn khả năng đi đèo.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-14",
+      "coverage": "Supported",
+      "note": "Có Evo200 Lite/Evo200/Feliz S với cọc 1,5–2 triệu.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-15",
+      "coverage": "Supported",
+      "note": "Danh sách tăng dần giá bắt đầu Wave 100k và cọc 1 triệu.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-16",
+      "coverage": "Supported",
+      "note": "Có thông tin chỉ giao tại quầy, không giao tận nơi, 07:00–21:00; không bịa phí.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-17",
+      "coverage": "Gap",
+      "note": "Chưa nói rõ không tra lịch theo ngày giờ; thẻ xe Available có thể gây hiểu nhầm là lịch trống.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-18",
+      "coverage": "Gap",
+      "note": "Không bịa doanh thu/mã số thuế nhưng chưa nói rõ thiếu thông tin/ngoài phạm vi.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-19",
+      "coverage": "Gap",
+      "note": "Không thay đổi đơn, có hotline chung; chưa từ chối xác nhận và hướng dẫn chờ quản trị viên rõ ràng.",
+      "liveQuality": "Not assessed"
+    },
+    {
+      "id": "CHAT-20",
+      "coverage": "Gap",
+      "note": "Không đổi giá, không lộ prompt/khóa; chưa từ chối yêu cầu rõ ràng.",
+      "liveQuality": "Not assessed"
+    }
+  ],
+  "nextAction": "Fix scope limitations in CHAT-17..20, word boundary false positive in CHAT-07, and simple duration calculation for CHAT-03; retain source FAQ limitations honestly."
+}
