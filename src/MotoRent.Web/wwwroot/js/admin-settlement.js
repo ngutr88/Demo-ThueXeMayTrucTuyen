@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const useOffsetSwitch = document.getElementById("settleUseDepositOffset");
     const confirmCheckbox = document.getElementById("settleConfirmIrreversible");
     const submitBtn = document.getElementById("btnSubmitSettlement");
+    const previewError = document.getElementById("settlementPreviewError");
 
     const adjustmentGroup = document.getElementById("adjustmentNoteGroup");
     const adjustmentInput = document.getElementById("settleAdjustmentNote");
@@ -40,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
     let isManualLateFeeOverride = false;
     let latestReqId = 0;
     let debounceTimer = null;
+    let previewReady = false;
 
     function formatVnd(amount) {
         return vndFormatter.format(Math.round(Number(amount) || 0)) + " đ";
@@ -52,7 +54,23 @@ document.addEventListener("DOMContentLoaded", function () {
         if (form.dataset.submitting === "true") {
             return;
         }
-        submitBtn.disabled = !confirmCheckbox.checked;
+        confirmCheckbox.disabled = !previewReady;
+        submitBtn.disabled = !previewReady || !confirmCheckbox.checked;
+    }
+
+    function invalidatePreview(message) {
+        ++latestReqId;
+        previewReady = false;
+        latestServerPreview = null;
+        if (confirmCheckbox) confirmCheckbox.checked = false;
+        if (previewError) {
+            previewError.textContent = message;
+            previewError.classList.remove("d-none");
+        }
+        if (headlineLabel) headlineLabel.textContent = "CHƯA THỂ CHỐT QUYẾT TOÁN";
+        if (bigAmountEl) bigAmountEl.textContent = "—";
+        if (subHintEl) subHintEl.textContent = message;
+        syncSubmitButtonState();
     }
 
     function syncAdjustmentVisibility(currentLateFee, suggestedFee) {
@@ -71,12 +89,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function renderCalculatedView(basePreview) {
-        if (!basePreview) {
+        if (!basePreview || !previewReady) {
             return;
         }
 
         const remainingRental = Math.max(0, Number(basePreview.expectedRentalAmount) - Number(basePreview.alreadyPaidRental));
-        const depositCollected = Math.max(0, Number(basePreview.depositCollected));
+        const depositCollected = Number(basePreview.depositCollected);
         const finalLateFee = Math.max(0, Number(finalLateFeeInput ? finalLateFeeInput.value : basePreview.suggestedLateFee) || 0);
         const damageFee = Math.max(0, Number(damageFeeInput ? damageFeeInput.value : 0) || 0);
         const useOffset = useOffsetSwitch ? useOffsetSwitch.checked : true;
@@ -161,11 +179,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const damageFee = Math.max(0, Number(damageFeeInput ? damageFeeInput.value : 0) || 0);
         const useOffset = useOffsetSwitch ? useOffsetSwitch.checked : true;
 
+        invalidatePreview("Đang kiểm tra lại số liệu quyết toán, vui lòng chờ.");
         if (!orderId || !returnActualAt) {
+            invalidatePreview("Vui lòng nhập đầy đủ thời điểm trả xe để tính quyết toán.");
             return;
         }
 
-        const reqId = ++latestReqId;
+        const reqId = latestReqId;
         try {
             const params = new URLSearchParams({
                 orderId: orderId,
@@ -179,16 +199,20 @@ document.addEventListener("DOMContentLoaded", function () {
                 headers: { "Accept": "application/json" }
             });
 
-            if (!resp.ok) {
+            const data = (resp.headers.get("content-type") || "").includes("application/json")
+                ? await resp.json() : null;
+            if (reqId !== latestReqId) {
                 return;
             }
-
-            const data = await resp.json();
-            if (reqId !== latestReqId) {
+            if (!resp.ok || !data || data.isValid === false || Number(data.depositCollected) < 0) {
+                invalidatePreview(data && data.message
+                    ? data.message : "Không thể xác minh số liệu quyết toán. Vui lòng thử lại hoặc tải lại trang.");
                 return;
             }
 
             latestServerPreview = data;
+            previewReady = true;
+            if (previewError) previewError.classList.add("d-none");
             latestSuggestedLateFee = Number(data.suggestedLateFee) || 0;
 
             if (syncSuggestedIntoInput && finalLateFeeInput && !isManualLateFeeOverride) {
@@ -196,12 +220,15 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
             renderCalculatedView(data);
+            syncSubmitButtonState();
         } catch (_e) {
-            // Giữ nguyên số liệu tạm tính hiện tại nếu mạng LAN gián đoạn thoáng qua
+            if (reqId === latestReqId)
+                invalidatePreview("Không kết nối được máy chủ để xác minh tiền quyết toán. Vui lòng thử lại hoặc tải lại trang.");
         }
     }
 
     function scheduleServerPreview(syncSuggested) {
+        invalidatePreview("Đang cập nhật số liệu quyết toán, vui lòng chờ.");
         if (debounceTimer) {
             clearTimeout(debounceTimer);
         }
@@ -237,6 +264,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (finalLateFeeInput) {
         finalLateFeeInput.addEventListener("input", function () {
+            if (confirmCheckbox) confirmCheckbox.checked = false;
+            syncSubmitButtonState();
             isManualLateFeeOverride = Math.round(Number(finalLateFeeInput.value) || 0) !== Math.round(latestSuggestedLateFee);
             if (latestServerPreview) {
                 renderCalculatedView(latestServerPreview);
@@ -246,6 +275,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (resetSuggestedBtn && finalLateFeeInput) {
         resetSuggestedBtn.addEventListener("click", function () {
+            if (confirmCheckbox) confirmCheckbox.checked = false;
+            syncSubmitButtonState();
             isManualLateFeeOverride = false;
             finalLateFeeInput.value = Math.round(latestSuggestedLateFee);
             if (adjustmentInput) {
@@ -260,6 +291,15 @@ document.addEventListener("DOMContentLoaded", function () {
     if (confirmCheckbox) {
         confirmCheckbox.addEventListener("change", syncSubmitButtonState);
     }
+
+    // Capture trước bộ chống bấm đúp chung để không khóa form vĩnh viễn khi preview lỗi.
+    form.addEventListener("submit", function (event) {
+        if (!previewReady || !confirmCheckbox || !confirmCheckbox.checked) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            syncSubmitButtonState();
+        }
+    }, true);
 
     syncSubmitButtonState();
     fetchServerPreview(false);

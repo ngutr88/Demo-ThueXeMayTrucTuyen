@@ -55,6 +55,14 @@
     </div>
 </div>
 
+@if (fin.DepositHeld < 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Sổ tiền cọc cần đối soát:</strong> số dư hiện tại là @string.Format("{0:N0} đ", fin.DepositHeld).
+        Tổng tiền đã hoàn và cấn trừ vượt tiền cọc đã thu. Hệ thống tạm chặn hoàn/cấn trừ cọc và chốt quyết toán cho đến khi số liệu được đối soát.
+    </div>
+}
+
 <!-- KHỐI TÁC NGHIỆP THÔNG MINH THEO TRẠNG THÁI ĐƠN (A05) -->
 @if (order.Status == RentalOrderStatus.Pending)
 {
@@ -263,6 +271,8 @@ else if (order.Status == RentalOrderStatus.InProgress)
               data-already-paid="@((long)fin.RentalFeeCollected)"
               data-deposit-held="@((long)fin.DepositHeld)"
               data-net-revenue-before="@((long)fin.NetRevenue)">
+
+            <div id="settlementPreviewError" class="alert alert-danger @(preview.IsValid ? "d-none" : "")" role="alert" aria-live="polite">@preview.Message</div>
 
             <div class="row g-4">
                 <!-- Nửa trái: Nhập thông số trả xe & phí phát sinh -->

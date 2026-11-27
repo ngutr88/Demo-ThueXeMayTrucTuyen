@@ -178,6 +178,11 @@ public class OrdersController : AdminBaseController
             return NotFound(new { message = "Không tìm thấy thông tin đơn thuê." });
         }
 
+        if (!preview.IsValid)
+        {
+            return BadRequest(preview);
+        }
+
         return Ok(preview);
     }
 

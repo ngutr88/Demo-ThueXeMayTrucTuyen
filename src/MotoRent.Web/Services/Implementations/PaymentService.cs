@@ -1,4 +1,7 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
 using MotoRent.Web.Data;
 using MotoRent.Web.Helpers;
@@ -57,7 +60,8 @@ public class PaymentService : IPaymentService
                      && (p.PaymentType == PaymentType.RentalFee || p.PaymentType == PaymentType.Surcharge))
             .Sum(p => p.Amount);
 
-        decimal depositHeld = Math.Max(0m, depositCollected - depositRefunded - depositOffsetAmount);
+        // Giữ nguyên số dư âm để phát hiện sổ cọc bất nhất, không che lỗi bằng 0.
+        decimal depositHeld = depositCollected - depositRefunded - depositOffsetAmount;
         decimal netRevenue = rentalFeeCollected + surchargeCollected - revenueRefunded;
 
         return new OrderFinancialSummaryVm
@@ -90,12 +94,29 @@ public class PaymentService : IPaymentService
         {
             return new SettlementPreviewVm
             {
+                IsValid = false,
+                ErrorCode = "NOT_FOUND",
+                Message = "Không tìm thấy đơn thuê.",
                 OrderId = 0,
                 GraceMinutes = graceMinutes
             };
         }
 
         var summary = await GetOrderFinancialSummaryAsync(orderId);
+
+        if (summary.DepositHeld < 0)
+        {
+            return new SettlementPreviewVm
+            {
+                IsValid = false,
+                ErrorCode = "INVALID_DEPOSIT_BALANCE",
+                Message = "Sổ tiền cọc có số dư âm. Vui lòng đối soát các giao dịch trước khi chốt quyết toán.",
+                OrderId = order.Id,
+                GraceMinutes = graceMinutes,
+                DepositCollected = summary.DepositHeld,
+                ProjectedDepositHeldAfterSettle = summary.DepositHeld
+            };
+        }
 
         int lateMinutes = returnActualAt > order.ReturnExpectedAt
             ? (int)Math.Ceiling((returnActualAt - order.ReturnExpectedAt).TotalMinutes)
@@ -160,74 +181,128 @@ public class PaymentService : IPaymentService
 
     public async Task<ServiceResult> AddPaymentAsync(int orderId, int adminId, CreatePaymentVm model)
     {
-        if (model.Amount <= 0)
+        if (model.Amount <= 0 || model.Amount > 1_000_000_000m || decimal.Truncate(model.Amount) != model.Amount)
         {
-            return ServiceResult.Fail("Số tiền giao dịch phải lớn hơn 0.", "INVALID_AMOUNT");
+            return ServiceResult.Fail("Số tiền giao dịch phải là số nguyên VND từ 1 đến 1.000.000.000 đồng.", "INVALID_AMOUNT");
         }
 
-        var order = await _db.RentalOrders.FirstOrDefaultAsync(o => o.Id == orderId);
-        if (order is null)
+        if (!Enum.IsDefined(model.PaymentType) || !Enum.IsDefined(model.PaymentMethod)
+            || (model.SurchargeCategory.HasValue && !Enum.IsDefined(model.SurchargeCategory.Value)))
         {
-            return ServiceResult.Fail("Không tìm thấy đơn thuê cần ghi nhận thanh toán.", "NOT_FOUND");
+            return ServiceResult.Fail("Loại giao dịch hoặc phương thức thanh toán không hợp lệ.", "INVALID_PAYMENT_TYPE");
         }
 
-        var summary = await GetOrderFinancialSummaryAsync(orderId);
-
-        if (model.PaymentMethod == PaymentMethod.DepositOffset)
-        {
-            if (model.PaymentType is not (PaymentType.RentalFee or PaymentType.Surcharge))
-            {
-                return ServiceResult.Fail(
-                    "Phương thức Cấn trừ tiền cọc chỉ áp dụng cho khoản Tiền thuê hoặc Phí phát sinh.",
-                    "INVALID_OFFSET_TYPE");
-            }
-
-            if (model.Amount > summary.DepositHeld)
-            {
-                return ServiceResult.Fail(
-                    $"Số tiền cấn trừ vượt quá số dư cọc đang giữ hộ ({summary.DepositHeld:N0} đ).",
-                    "INSUFFICIENT_DEPOSIT");
-            }
-        }
-
-        if (model.PaymentType == PaymentType.DepositRefund)
-        {
-            if (model.PaymentMethod == PaymentMethod.DepositOffset)
-            {
-                return ServiceResult.Fail(
-                    "Hoàn trả tiền cọc phải thực hiện bằng Tiền mặt hoặc Chuyển khoản tại quầy.",
-                    "INVALID_PAYMENT_METHOD");
-            }
-
-            if (model.Amount > summary.DepositHeld)
-            {
-                return ServiceResult.Fail(
-                    $"Số tiền hoàn cọc không được vượt quá số dư cọc đang giữ ({summary.DepositHeld:N0} đ).",
-                    "INSUFFICIENT_DEPOSIT");
-            }
-        }
-
-        SurchargeCategory? surchargeCategory = model.PaymentType == PaymentType.Surcharge
-            ? (model.SurchargeCategory ?? SurchargeCategory.Other)
+        await using IDbContextTransaction? tx = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted)
             : null;
 
-        var payment = new Payment
+        try
         {
-            RentalOrderId = orderId,
-            PaymentType = model.PaymentType,
-            SurchargeCategory = surchargeCategory,
-            Amount = model.Amount,
-            PaymentMethod = model.PaymentMethod,
-            PaidAt = VietnamTime.Now,
-            Note = string.IsNullOrWhiteSpace(model.Note)
-                ? null
-                : (model.Note.Trim().Length <= 500 ? model.Note.Trim() : model.Note.Trim()[..500]),
-            RecordedByAdminId = adminId
-        };
+            // Khóa đơn trước khi đọc Payments; khóa được giữ tới sau khi ghi/commit.
+            var order = await OrderMutationLock.Query(_db, orderId).FirstOrDefaultAsync();
+            if (order is null)
+            {
+                return ServiceResult.Fail("Không tìm thấy đơn thuê cần ghi nhận thanh toán.", "NOT_FOUND");
+            }
 
-        _db.Payments.Add(payment);
-        await _db.SaveChangesAsync();
+            var summary = await GetOrderFinancialSummaryAsync(orderId);
 
-        return ServiceResult.Ok($"Đã ghi nhận bút toán {model.Amount:N0} đ vào sổ thanh toán của đơn {order.OrderCode}.");
+            if (summary.DepositHeld < 0
+                && (model.PaymentType == PaymentType.DepositRefund || model.PaymentMethod == PaymentMethod.DepositOffset))
+            {
+                return ServiceResult.Fail(
+                    "Sổ tiền cọc đang có số dư âm. Vui lòng đối soát các giao dịch trước khi tiếp tục hoàn hoặc cấn trừ cọc.",
+                    "INVALID_DEPOSIT_BALANCE");
+            }
+
+            if (model.PaymentMethod == PaymentMethod.DepositOffset)
+            {
+                if (model.PaymentType is not (PaymentType.RentalFee or PaymentType.Surcharge))
+                {
+                    return ServiceResult.Fail(
+                        "Phương thức Cấn trừ tiền cọc chỉ áp dụng cho khoản Tiền thuê hoặc Phí phát sinh.",
+                        "INVALID_OFFSET_TYPE");
+                }
+
+                if (model.Amount > summary.DepositHeld)
+                {
+                    return ServiceResult.Fail(
+                        $"Số tiền cấn trừ vượt quá số dư cọc đang giữ hộ ({summary.DepositHeld:N0} đ).",
+                        "INSUFFICIENT_DEPOSIT");
+                }
+            }
+
+            if (model.PaymentType == PaymentType.DepositRefund)
+            {
+                if (model.PaymentMethod == PaymentMethod.DepositOffset)
+                {
+                    return ServiceResult.Fail(
+                        "Hoàn trả tiền cọc phải thực hiện bằng Tiền mặt hoặc Chuyển khoản tại quầy.",
+                        "INVALID_PAYMENT_METHOD");
+                }
+
+                if (model.Amount > summary.DepositHeld)
+                {
+                    return ServiceResult.Fail(
+                        $"Số tiền hoàn cọc không được vượt quá số dư cọc đang giữ ({summary.DepositHeld:N0} đ).",
+                        "INSUFFICIENT_DEPOSIT");
+                }
+            }
+
+            SurchargeCategory? surchargeCategory = model.PaymentType == PaymentType.Surcharge
+                ? (model.SurchargeCategory ?? SurchargeCategory.Other)
+                : null;
+
+            var payment = new Payment
+            {
+                RentalOrderId = orderId,
+                PaymentType = model.PaymentType,
+                SurchargeCategory = surchargeCategory,
+                Amount = model.Amount,
+                PaymentMethod = model.PaymentMethod,
+                PaidAt = VietnamTime.Now,
+                Note = string.IsNullOrWhiteSpace(model.Note)
+                    ? null
+                    : (model.Note.Trim().Length <= 500 ? model.Note.Trim() : model.Note.Trim()[..500]),
+                RecordedByAdminId = adminId
+            };
+
+            _db.Payments.Add(payment);
+            await _db.SaveChangesAsync();
+            if (tx is not null)
+                await tx.CommitAsync();
+
+            return ServiceResult.Ok($"Đã ghi nhận bút toán {model.Amount:N0} đ vào sổ thanh toán của đơn {order.OrderCode}.");
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await RollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return PaymentConcurrencyConflict();
+        }
+        catch (SqlException ex) when (ex.Number == 1205)
+        {
+            await RollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return PaymentConcurrencyConflict();
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException { Number: 1205 })
+        {
+            await RollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return PaymentConcurrencyConflict();
+        }
+    }
+
+    private static ServiceResult PaymentConcurrencyConflict() => ServiceResult.Fail(
+        "Đơn thuê vừa được xử lý ở phiên khác. Vui lòng tải lại sổ thanh toán và kiểm tra số dư trước khi thử lại.",
+        "CONCURRENCY_CONFLICT");
+
+    private static async Task RollbackAsync(IDbContextTransaction? tx)
+    {
+        if (tx is null) return;
+        try { await tx.RollbackAsync(); }
+        catch (InvalidOperationException) { /* SQL Server đã kết thúc giao dịch do deadlock. */ }
+        catch (SqlException) { /* Giao dịch đã bị SQL Server rollback. */ }
     }
 }

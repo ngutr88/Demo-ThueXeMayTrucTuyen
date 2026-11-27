@@ -1151,14 +1151,19 @@ public class BookingService : IBookingService
 
         try
         {
-            var order = await _db.RentalOrders
+            var order = await OrderMutationLock.Query(_db, orderId)
                 .Include(o => o.HandoverRecords)
-                .FirstOrDefaultAsync(o => o.Id == orderId);
+                .FirstOrDefaultAsync();
 
             if (order is null)
             {
                 await SafeRollbackAsync(tx);
                 return ServiceResult.Fail("Không tìm thấy đơn thuê.", "NOT_FOUND");
+            }
+
+            if (isRelational)
+            {
+                await _db.Entry(order).ReloadAsync();
             }
 
             if (order.Status != RentalOrderStatus.Confirmed)
@@ -1238,6 +1243,12 @@ public class BookingService : IBookingService
 
             return ServiceResult.Ok($"Đã lập biên bản giao xe và chuyển đơn {order.OrderCode} sang trạng thái Đang thuê.");
         }
+        catch (SqlException ex) when (ex.Number == 1205)
+        {
+            await SafeRollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return ServiceResult.Fail("Đơn đang được xử lý ở phiên khác. Vui lòng tải lại trang và kiểm tra trước khi thử lại.", "CONCURRENCY_CONFLICT");
+        }
         catch (DbUpdateConcurrencyException)
         {
             await SafeRollbackAsync(tx);
@@ -1291,14 +1302,19 @@ public class BookingService : IBookingService
 
         try
         {
-            var order = await _db.RentalOrders
+            var order = await OrderMutationLock.Query(_db, orderId)
                 .Include(o => o.HandoverRecords)
-                .FirstOrDefaultAsync(o => o.Id == orderId);
+                .FirstOrDefaultAsync();
 
             if (order is null)
             {
                 await SafeRollbackAsync(tx);
                 return ServiceResult.Fail("Không tìm thấy đơn thuê.", "NOT_FOUND");
+            }
+
+            if (isRelational)
+            {
+                await _db.Entry(order).ReloadAsync();
             }
 
             if (order.Status != RentalOrderStatus.InProgress)
@@ -1335,6 +1351,12 @@ public class BookingService : IBookingService
 
             decimal damageFee = Math.Max(0m, model.DamageOrOtherFee);
             var summary = await _paymentService.GetOrderFinancialSummaryAsync(order.Id);
+
+            if (summary.DepositHeld < 0m)
+            {
+                await SafeRollbackAsync(tx);
+                return ServiceResult.Fail("Sổ tiền cọc có số dư âm. Vui lòng đối soát trước khi chốt quyết toán.", "INVALID_DEPOSIT_BALANCE");
+            }
 
             decimal alreadyPaidRental = summary.RentalFeeCollected;
             decimal depositAvailable = summary.DepositHeld;
@@ -1583,6 +1605,12 @@ public class BookingService : IBookingService
             }
 
             return ServiceResult.Ok($"Đã chốt quyết toán và hoàn tất đơn thuê {order.OrderCode} thành công!");
+        }
+        catch (SqlException ex) when (ex.Number == 1205)
+        {
+            await SafeRollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return ServiceResult.Fail("Đơn đang được xử lý ở phiên khác. Vui lòng tải lại trang và kiểm tra trước khi thử lại.", "CONCURRENCY_CONFLICT");
         }
         catch (DbUpdateConcurrencyException)
         {

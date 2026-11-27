@@ -27,6 +27,9 @@ public class OrderFinancialSummaryVm
 /// </summary>
 public class SettlementPreviewVm
 {
+    public bool IsValid { get; set; } = true;
+    public string? ErrorCode { get; set; }
+    public string? Message { get; set; }
     public int OrderId { get; set; }
     public int LateMinutes { get; set; }
     public int GraceMinutes { get; set; }
