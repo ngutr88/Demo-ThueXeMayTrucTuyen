@@ -53,12 +53,12 @@
 <form asp-action="Index" method="get" class="mr-card p-3 mb-4">
     <div class="row g-2 align-items-end">
         <div class="col-md-4">
-            <label class="form-label small fw-semibold mb-1">Tìm biển số / dòng xe / hãng</label>
-            <input type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="VD: 20B1-123.45, Vision, Winner..." />
+            <label for="adminVehicleFilter1" class="form-label small fw-semibold mb-1">Tìm biển số / dòng xe / hãng</label>
+            <input id="adminVehicleFilter1" type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="VD: 20B1-123.45, Vision, Winner..." />
         </div>
         <div class="col-md-3">
-            <label class="form-label small fw-semibold mb-1">Phân loại xe</label>
-            <select name="VehicleTypeId" class="form-select form-select-sm">
+            <label for="adminVehicleFilter2" class="form-label small fw-semibold mb-1">Phân loại xe</label>
+            <select id="adminVehicleFilter2" name="VehicleTypeId" class="form-select form-select-sm">
                 <option value="">-- Tất cả loại xe --</option>
                 @foreach (var vt in Model.VehicleTypes)
                 {
@@ -67,8 +67,8 @@
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label small fw-semibold mb-1">Trạng thái vận hành</label>
-            <select name="Status" class="form-select form-select-sm">
+            <label for="adminVehicleFilter3" class="form-label small fw-semibold mb-1">Trạng thái vận hành</label>
+            <select id="adminVehicleFilter3" name="Status" class="form-select form-select-sm">
                 <option value="">-- Tất cả trạng thái --</option>
                 <option value="@VehicleStatus.Available" selected="@(Model.Filter.Status == VehicleStatus.Available)">Sẵn sàng</option>
                 <option value="@VehicleStatus.Maintenance" selected="@(Model.Filter.Status == VehicleStatus.Maintenance)">Đang bảo trì</option>

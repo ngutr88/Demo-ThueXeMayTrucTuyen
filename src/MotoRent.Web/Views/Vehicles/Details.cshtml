@@ -219,12 +219,12 @@
                     <div class="small fw-bold mb-2">Ước tính chi phí & Kiểm tra khung giờ (07:00 – 21:00):</div>
                     <div class="row g-2 mb-2">
                         <div class="col-12">
-                            <label class="form-label small text-secondary mb-1">Nhận xe dự kiến</label>
-                            <input type="datetime-local" name="pickupAt" value="@pickupStr" class="form-control form-control-sm" />
+                            <label for="vehicleDetail1" class="form-label small text-secondary mb-1">Nhận xe dự kiến</label>
+                            <input id="vehicleDetail1" type="datetime-local" name="pickupAt" value="@pickupStr" class="form-control form-control-sm" />
                         </div>
                         <div class="col-12">
-                            <label class="form-label small text-secondary mb-1">Trả xe dự kiến</label>
-                            <input type="datetime-local" name="returnAt" value="@returnStr" class="form-control form-control-sm" />
+                            <label for="vehicleDetail2" class="form-label small text-secondary mb-1">Trả xe dự kiến</label>
+                            <input id="vehicleDetail2" type="datetime-local" name="returnAt" value="@returnStr" class="form-control form-control-sm" />
                         </div>
                     </div>
                     <button type="submit" class="btn btn-outline-primary btn-sm w-100">

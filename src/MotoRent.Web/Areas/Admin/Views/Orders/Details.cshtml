@@ -143,8 +143,8 @@ else if (order.Status == RentalOrderStatus.Confirmed)
 
             <form asp-action="ProcessCancel" asp-route-id="@order.Id" method="post" class="row g-2 align-items-end">
                 <div class="col-md-7">
-                    <label class="form-label small fw-semibold mb-1">Ghi chú phản hồi cho khách hàng (tùy chọn)</label>
-                    <input type="text" name="adminNote" class="form-control form-control-sm" maxlength="500" placeholder="VD: Đã đồng ý hủy miễn phí 0đ và mở lại lịch xe..." />
+                    <label for="orderAction1" class="form-label small fw-semibold mb-1">Ghi chú phản hồi cho khách hàng (tùy chọn)</label>
+                    <input id="orderAction1" type="text" name="adminNote" class="form-control form-control-sm" maxlength="500" placeholder="VD: Đã đồng ý hủy miễn phí 0đ và mở lại lịch xe..." />
                 </div>
                 <div class="col-md-5 d-flex gap-2">
                     <button type="submit" name="approve" value="true" class="btn btn-danger btn-sm fw-semibold flex-grow-1">
@@ -170,32 +170,32 @@ else if (order.Status == RentalOrderStatus.Confirmed)
         <form asp-action="Pickup" asp-route-id="@order.Id" method="post" data-prevent-double-submit="true">
             <div class="row g-3">
                 <div class="col-sm-6 col-md-3">
-                    <label class="form-label small fw-semibold">Thời điểm giao xe thực tế</label>
-                    <input type="datetime-local"
+                    <label for="orderAction2" class="form-label small fw-semibold">Thời điểm giao xe thực tế</label>
+                    <input id="orderAction2" type="datetime-local"
                            name="HandoverAt"
                            value="@Model.PickupForm.HandoverAt.ToString("yyyy-MM-ddTHH:mm")"
                            class="form-control form-control-sm"
                            required />
                 </div>
                 <div class="col-sm-6 col-md-3">
-                    <label class="form-label small fw-semibold">Số Odometer (km)</label>
-                    <input type="number" name="OdometerKm" min="0" max="999999" class="form-control form-control-sm" placeholder="VD: 12500" />
+                    <label for="orderAction3" class="form-label small fw-semibold">Số Odometer (km)</label>
+                    <input id="orderAction3" type="number" name="OdometerKm" min="0" max="999999" class="form-control form-control-sm" placeholder="VD: 12500" />
                 </div>
                 <div class="col-sm-6 col-md-3">
-                    <label class="form-label small fw-semibold">Mức xăng / Pin khi giao</label>
-                    <input type="text" name="FuelLevel" value="@Model.PickupForm.FuelLevel" maxlength="50" class="form-control form-control-sm" />
+                    <label for="orderAction4" class="form-label small fw-semibold">Mức xăng / Pin khi giao</label>
+                    <input id="orderAction4" type="text" name="FuelLevel" value="@Model.PickupForm.FuelLevel" maxlength="50" class="form-control form-control-sm" />
                 </div>
                 <div class="col-sm-6 col-md-3">
-                    <label class="form-label small fw-semibold">Hình thức nộp tại quầy</label>
-                    <select name="PaymentMethod" class="form-select form-select-sm">
+                    <label for="orderAction5" class="form-label small fw-semibold">Hình thức nộp tại quầy</label>
+                    <select id="orderAction5" name="PaymentMethod" class="form-select form-select-sm">
                         <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
                         <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
                     </select>
                 </div>
 
                 <div class="col-sm-6 col-md-4">
-                    <label class="form-label small fw-semibold">Tiền đặt cọc thu giữ hộ (VND) <span class="text-danger">*</span></label>
-                    <input type="number"
+                    <label for="orderAction6" class="form-label small fw-semibold">Tiền đặt cọc thu giữ hộ (VND) <span class="text-danger">*</span></label>
+                    <input id="orderAction6" type="number"
                            name="DepositCollected"
                            value="@((long)Model.PickupForm.DepositCollected)"
                            min="1"
@@ -205,8 +205,8 @@ else if (order.Status == RentalOrderStatus.Confirmed)
                     <div class="form-text small">Mức cọc quy định của đơn: @string.Format("{0:N0} đ", order.RequiredDeposit)</div>
                 </div>
                 <div class="col-sm-6 col-md-4">
-                    <label class="form-label small fw-semibold">Tiền thuê thu trước (nếu khách đóng luôn)</label>
-                    <input type="number"
+                    <label for="orderAction7" class="form-label small fw-semibold">Tiền thuê thu trước (nếu khách đóng luôn)</label>
+                    <input id="orderAction7" type="number"
                            name="PrepaidRentalAmount"
                            value="0"
                            min="0"
@@ -215,13 +215,13 @@ else if (order.Status == RentalOrderStatus.Confirmed)
                     <div class="form-text small">Để 0 đ nếu thu tiền thuê khi khách trả xe.</div>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Ghi chú thêm (tùy chọn)</label>
-                    <input type="text" name="Note" maxlength="500" class="form-control" placeholder="VD: Đã chụp ảnh đối chiếu GPLX hạng A1..." />
+                    <label for="orderAction8" class="form-label small fw-semibold">Ghi chú thêm (tùy chọn)</label>
+                    <input id="orderAction8" type="text" name="Note" maxlength="500" class="form-control" placeholder="VD: Đã chụp ảnh đối chiếu GPLX hạng A1..." />
                 </div>
 
                 <div class="col-12">
-                    <label class="form-label small fw-semibold">Tình trạng xe &amp; phụ kiện bàn giao <span class="text-danger">*</span></label>
-                    <textarea name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.PickupForm.VehicleCondition</textarea>
+                    <label for="orderAction9" class="form-label small fw-semibold">Tình trạng xe &amp; phụ kiện bàn giao <span class="text-danger">*</span></label>
+                    <textarea id="orderAction9" name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.PickupForm.VehicleCondition</textarea>
                 </div>
 
                 <div class="col-12 text-end">
@@ -247,7 +247,11 @@ else if (order.Status == RentalOrderStatus.InProgress)
                 </div>
             </div>
             <span id="previewLateStatusBadge" class="mr-badge @(preview.LateDays > 0 ? "mr-badge-danger" : "mr-badge-inprogress")">
-                @if (preview.LateDays > 0)
+                @if (!preview.IsValid)
+                {
+                    <span>Chưa thể tính quyết toán</span>
+                }
+                else if (preview.LateDays > 0)
                 {
                     <i class="bi bi-clock-history"></i>
                     <span>Trả trễ @preview.LateMinutes phút (@preview.LateDays ngày tính phí)</span>
@@ -291,12 +295,12 @@ else if (order.Status == RentalOrderStatus.InProgress)
                             <div class="form-text small">Hẹn trả trên đơn: <strong>@order.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong></div>
                         </div>
                         <div class="col-sm-3">
-                            <label class="form-label small fw-semibold">Odometer (km)</label>
-                            <input type="number" name="OdometerKm" min="0" max="999999" class="form-control" placeholder="VD: 12680" />
+                            <label for="orderAction10" class="form-label small fw-semibold">Odometer (km)</label>
+                            <input id="orderAction10" type="number" name="OdometerKm" min="0" max="999999" class="form-control" placeholder="VD: 12680" />
                         </div>
                         <div class="col-sm-3">
-                            <label class="form-label small fw-semibold">Mức xăng / Pin</label>
-                            <input type="text" name="FuelLevel" value="@Model.ReturnForm.FuelLevel" maxlength="50" class="form-control" />
+                            <label for="orderAction11" class="form-label small fw-semibold">Mức xăng / Pin</label>
+                            <input id="orderAction11" type="text" name="FuelLevel" value="@Model.ReturnForm.FuelLevel" maxlength="50" class="form-control" />
                         </div>
 
                         <!-- Phí trả trễ gợi ý & cho phép điều chỉnh có lý do -->
@@ -343,25 +347,25 @@ else if (order.Status == RentalOrderStatus.InProgress)
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Chi tiết hư hỏng / phụ phí (nếu có)</label>
-                            <input type="text" name="DamageNote" maxlength="500" class="form-control form-control-sm" placeholder="VD: Vỡ gương chiếu hậu bên trái..." />
+                            <label for="orderAction12" class="form-label small fw-semibold">Chi tiết hư hỏng / phụ phí (nếu có)</label>
+                            <input id="orderAction12" type="text" name="DamageNote" maxlength="500" class="form-control form-control-sm" placeholder="VD: Vỡ gương chiếu hậu bên trái..." />
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Phương thức thu thêm / hoàn cọc tại quầy</label>
-                            <select name="CashPaymentMethod" class="form-select form-select-sm">
+                            <label for="orderAction13" class="form-label small fw-semibold">Phương thức thu thêm / hoàn cọc tại quầy</label>
+                            <select id="orderAction13" name="CashPaymentMethod" class="form-select form-select-sm">
                                 <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
                                 <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
                             </select>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Tình trạng xe khi nhận lại <span class="text-danger">*</span></label>
-                            <textarea name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.ReturnForm.VehicleCondition</textarea>
+                            <label for="orderAction14" class="form-label small fw-semibold">Tình trạng xe khi nhận lại <span class="text-danger">*</span></label>
+                            <textarea id="orderAction14" name="VehicleCondition" rows="2" maxlength="500" class="form-control form-control-sm" required>@Model.ReturnForm.VehicleCondition</textarea>
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Ghi chú quyết toán (tùy chọn)</label>
-                            <input type="text" name="Note" maxlength="500" class="form-control form-control-sm" placeholder="Ghi chú biên bản nhận trả..." />
+                            <label for="orderAction15" class="form-label small fw-semibold">Ghi chú quyết toán (tùy chọn)</label>
+                            <input id="orderAction15" type="text" name="Note" maxlength="500" class="form-control form-control-sm" placeholder="Ghi chú biên bản nhận trả..." />
                         </div>
                     </div>
                 </div>
@@ -423,17 +427,24 @@ else if (order.Status == RentalOrderStatus.InProgress)
                                  class="rounded-3 p-3 text-center mb-3 border-2 border"
                                  style="background-color: #DCFCE7; border-color: #86EFAC !important; color: #166534;">
                                 <div id="settlementHeadlineLabel" class="small fw-bold text-uppercase tracking-wide">
-                                    @(preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
+                                    @(!preview.IsValid ? "CHƯA THỂ QUYẾT TOÁN" : preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
                                         ? "KHÁCH CẦN TRẢ THÊM TẠI QUẦY"
                                         : "CỬA HÀNG HOÀN LẠI KHÁCH")
                                 </div>
                                 <div id="settlementBigAmount" class="display-6 fw-bold my-1" style="font-size: 2rem;">
-                                    @string.Format("{0:N0} đ", preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
+                                    @(!preview.IsValid ? "—" : string.Format("{0:N0} đ", preview.AdditionalCashFromCustomer > 0 && preview.CashRefundToCustomer == 0
                                         ? preview.AdditionalCashFromCustomer
-                                        : preview.CashRefundToCustomer)
+                                        : preview.CashRefundToCustomer))
                                 </div>
                                 <div id="settlementSubHint" class="small">
-                                    Số dư cọc giữ hộ sau khi chốt đơn: <strong>0 đ</strong>
+                                    @if (preview.IsValid)
+                                    {
+                                        <span>Số dư cọc giữ hộ sau khi chốt đơn: <strong>0 đ</strong></span>
+                                    }
+                                    else
+                                    {
+                                        <span>@preview.Message</span>
+                                    }
                                 </div>
                             </div>
                         </div>
@@ -747,8 +758,8 @@ else if (order.Status == RentalOrderStatus.InProgress)
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
                     </div>
                     <div class="modal-body">
-                        <label class="form-label fw-semibold">Lý do từ chối thông báo cho khách <span class="text-danger">*</span></label>
-                        <textarea name="reason" rows="3" maxlength="500" class="form-control" required placeholder="VD: Xe vừa phát sinh lịch bảo dưỡng đột xuất trong khung giờ bạn chọn..."></textarea>
+                        <label for="orderAction16" class="form-label fw-semibold">Lý do từ chối thông báo cho khách <span class="text-danger">*</span></label>
+                        <textarea id="orderAction16" name="reason" rows="3" maxlength="500" class="form-control" required placeholder="VD: Xe vừa phát sinh lịch bảo dưỡng đột xuất trong khung giờ bạn chọn..."></textarea>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -775,8 +786,8 @@ else if (order.Status == RentalOrderStatus.InProgress)
                         <div class="alert alert-warning small py-2 mb-3">
                             Đơn sẽ chuyển sang <strong>Đã hủy (AdminCancelled)</strong>, miễn phí 0đ, không cộng cảnh báo cho khách và giải phóng lịch xe ngay lập tức.
                         </div>
-                        <label class="form-label fw-semibold">Lý do hủy đơn <span class="text-danger">*</span></label>
-                        <textarea name="reason" rows="3" maxlength="500" class="form-control" required placeholder="Nhập lý do hủy đơn chủ động..."></textarea>
+                        <label for="orderAction17" class="form-label fw-semibold">Lý do hủy đơn <span class="text-danger">*</span></label>
+                        <textarea id="orderAction17" name="reason" rows="3" maxlength="500" class="form-control" required placeholder="Nhập lý do hủy đơn chủ động..."></textarea>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
@@ -800,8 +811,8 @@ else if (order.Status == RentalOrderStatus.InProgress)
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Loại giao dịch</label>
-                            <select name="PaymentType" class="form-select">
+                            <label for="orderAction18" class="form-label small fw-semibold">Loại giao dịch</label>
+                            <select id="orderAction18" name="PaymentType" class="form-select">
                                 <option value="@PaymentType.RentalFee">Thu tiền thuê (RentalFee)</option>
                                 <option value="@PaymentType.Deposit">Thu tiền cọc (Deposit)</option>
                                 <option value="@PaymentType.Surcharge">Thu phí phát sinh (Surcharge)</option>
@@ -810,8 +821,8 @@ else if (order.Status == RentalOrderStatus.InProgress)
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Nhóm phụ phí (nếu là Surcharge)</label>
-                            <select name="SurchargeCategory" class="form-select">
+                            <label for="orderAction19" class="form-label small fw-semibold">Nhóm phụ phí (nếu là Surcharge)</label>
+                            <select id="orderAction19" name="SurchargeCategory" class="form-select">
                                 <option value="">-- Không áp dụng --</option>
                                 <option value="@SurchargeCategory.LateFee">Phí trả xe trễ hạn</option>
                                 <option value="@SurchargeCategory.DamageOrLoss">Hư hỏng / Mất phụ kiện</option>
@@ -819,20 +830,20 @@ else if (order.Status == RentalOrderStatus.InProgress)
                             </select>
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Số tiền (VND) <span class="text-danger">*</span></label>
-                            <input type="number" name="Amount" min="1" step="1" class="form-control fw-bold" required placeholder="VD: 100000" />
+                            <label for="orderAction20" class="form-label small fw-semibold">Số tiền (VND) <span class="text-danger">*</span></label>
+                            <input id="orderAction20" type="number" name="Amount" min="1" step="1" class="form-control fw-bold" required placeholder="VD: 100000" />
                         </div>
                         <div class="col-sm-6">
-                            <label class="form-label small fw-semibold">Phương thức</label>
-                            <select name="PaymentMethod" class="form-select">
+                            <label for="orderAction21" class="form-label small fw-semibold">Phương thức</label>
+                            <select id="orderAction21" name="PaymentMethod" class="form-select">
                                 <option value="@PaymentMethod.Cash">Tiền mặt tại quầy</option>
                                 <option value="@PaymentMethod.BankTransfer">Chuyển khoản tại quầy</option>
                                 <option value="@PaymentMethod.DepositOffset">Cấn trừ từ tiền cọc</option>
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Ghi chú chứng từ</label>
-                            <input type="text" name="Note" maxlength="500" class="form-control" placeholder="Mô tả lý do thu/chi bổ sung..." />
+                            <label for="orderAction22" class="form-label small fw-semibold">Ghi chú chứng từ</label>
+                            <input id="orderAction22" type="text" name="Note" maxlength="500" class="form-control" placeholder="Mô tả lý do thu/chi bổ sung..." />
                         </div>
                     </div>
                 </div>

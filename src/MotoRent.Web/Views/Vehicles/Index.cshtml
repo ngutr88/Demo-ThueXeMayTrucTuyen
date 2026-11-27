@@ -58,25 +58,25 @@ else
             </h2>
 
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Nhận xe dự kiến (07:00–21:00)</label>
-                <input type="datetime-local" name="PickupAt" value="@pickupStr" class="form-control form-control-sm" />
+                <label for="catalogPickupAt" class="form-label small fw-semibold mb-1">Nhận xe dự kiến (07:00–21:00)</label>
+                <input id="catalogPickupAt" type="datetime-local" name="PickupAt" value="@pickupStr" class="form-control form-control-sm" />
             </div>
 
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Trả xe dự kiến (07:00–21:00)</label>
-                <input type="datetime-local" name="ReturnAt" value="@returnStr" class="form-control form-control-sm" />
+                <label for="catalogReturnAt" class="form-label small fw-semibold mb-1">Trả xe dự kiến (07:00–21:00)</label>
+                <input id="catalogReturnAt" type="datetime-local" name="ReturnAt" value="@returnStr" class="form-control form-control-sm" />
             </div>
 
             <hr class="my-3" />
 
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Từ khóa tìm kiếm</label>
-                <input type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="Tên xe, màu xe, Smartkey..." />
+                <label for="catalogKeyword" class="form-label small fw-semibold mb-1">Từ khóa tìm kiếm</label>
+                <input id="catalogKeyword" type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="Tên xe, màu xe, Smartkey..." />
             </div>
 
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Loại xe</label>
-                <select name="VehicleTypeId" class="form-select form-select-sm">
+                <label for="catalogVehicleTypeId" class="form-label small fw-semibold mb-1">Loại xe</label>
+                <select id="catalogVehicleTypeId" name="VehicleTypeId" class="form-select form-select-sm">
                     <option value="">-- Tất cả loại xe --</option>
                     @foreach (var vt in Model.VehicleTypes)
                     {
@@ -86,8 +86,8 @@ else
             </div>
 
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1">Hãng sản xuất</label>
-                <select name="Brand" class="form-select form-select-sm">
+                <label for="catalogBrand" class="form-label small fw-semibold mb-1">Hãng sản xuất</label>
+                <select id="catalogBrand" name="Brand" class="form-select form-select-sm">
                     <option value="">-- Tất cả hãng --</option>
                     @foreach (var b in Model.Brands)
                     {
@@ -98,12 +98,12 @@ else
 
             <div class="row g-2 mb-3">
                 <div class="col-6">
-                    <label class="form-label small fw-semibold mb-1">Giá từ (đ)</label>
-                    <input type="number" name="MinPrice" value="@Model.Filter.MinPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="100000" />
+                    <label for="catalogMinPrice" class="form-label small fw-semibold mb-1">Giá từ (đ)</label>
+                    <input id="catalogMinPrice" type="number" name="MinPrice" value="@Model.Filter.MinPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="100000" />
                 </div>
                 <div class="col-6">
-                    <label class="form-label small fw-semibold mb-1">Đến (đ)</label>
-                    <input type="number" name="MaxPrice" value="@Model.Filter.MaxPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="220000" />
+                    <label for="catalogMaxPrice" class="form-label small fw-semibold mb-1">Đến (đ)</label>
+                    <input id="catalogMaxPrice" type="number" name="MaxPrice" value="@Model.Filter.MaxPrice" step="10000" min="0" class="form-control form-control-sm" placeholder="220000" />
                 </div>
             </div>
 

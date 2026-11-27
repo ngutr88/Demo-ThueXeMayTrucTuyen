@@ -122,16 +122,16 @@
 <form asp-action="Index" method="get" class="mr-card p-3 mb-4">
     <div class="row g-2 align-items-end">
         <div class="col-md-3">
-            <label class="form-label small fw-semibold mb-1">Mã đơn / Tên khách / SĐT / Biển số</label>
-            <input type="text"
+            <label for="adminOrderFilter1" class="form-label small fw-semibold mb-1">Mã đơn / Tên khách / SĐT / Biển số</label>
+            <input id="adminOrderFilter1" type="text"
                    name="Keyword"
                    value="@Model.Filter.Keyword"
                    class="form-control form-control-sm"
                    placeholder="VD: MR-2026, 0988, 20B1-123.45..." />
         </div>
         <div class="col-sm-6 col-md-2">
-            <label class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
-            <select name="Status" class="form-select form-select-sm">
+            <label for="adminOrderFilter2" class="form-label small fw-semibold mb-1">Trạng thái đơn</label>
+            <select id="adminOrderFilter2" name="Status" class="form-select form-select-sm">
                 <option value="">-- Tất cả --</option>
                 <option value="@RentalOrderStatus.Pending" selected="@(Model.Filter.Status == RentalOrderStatus.Pending)">Chờ xác nhận</option>
                 <option value="@RentalOrderStatus.Confirmed" selected="@(Model.Filter.Status == RentalOrderStatus.Confirmed)">Đã xác nhận</option>
@@ -142,8 +142,8 @@
             </select>
         </div>
         <div class="col-sm-6 col-md-3">
-            <label class="form-label small fw-semibold mb-1">Lọc theo xe</label>
-            <select name="VehicleId" class="form-select form-select-sm">
+            <label for="adminOrderFilter3" class="form-label small fw-semibold mb-1">Lọc theo xe</label>
+            <select id="adminOrderFilter3" name="VehicleId" class="form-select form-select-sm">
                 <option value="">-- Tất cả đội xe --</option>
                 @foreach (var v in Model.Vehicles)
                 {
@@ -152,13 +152,13 @@
             </select>
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small fw-semibold mb-1">Nhận từ ngày</label>
-            <input type="date" name="FromDate" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+            <label for="adminOrderFilter4" class="form-label small fw-semibold mb-1">Nhận từ ngày</label>
+            <input id="adminOrderFilter4" type="date" name="FromDate" value="@Model.Filter.FromDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
         </div>
         <div class="col-6 col-md-2">
-            <label class="form-label small fw-semibold mb-1">Đến ngày</label>
+            <label for="adminOrderFilter5" class="form-label small fw-semibold mb-1">Đến ngày</label>
             <div class="d-flex gap-1">
-                <input type="date" name="ToDate" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
+                <input id="adminOrderFilter5" type="date" name="ToDate" value="@Model.Filter.ToDate?.ToString("yyyy-MM-dd")" class="form-control form-control-sm" />
                 <button type="submit" class="btn btn-mr-primary btn-sm px-2" title="Lọc danh sách">
                     <i class="bi bi-funnel"></i>
                 </button>

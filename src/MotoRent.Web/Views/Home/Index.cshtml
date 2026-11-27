@@ -1,4 +1,4 @@
-﻿@model HomeIndexVm
+@model HomeIndexVm
 @using System
 @using Microsoft.Extensions.Options
 @using MotoRent.Web.Models.Options
@@ -57,16 +57,16 @@
 
                 <form asp-controller="Vehicles" asp-action="Index" method="get" class="d-grid gap-3">
                     <div>
-                        <label class="form-label small fw-semibold mb-1">Ngày & Giờ nhận xe dự kiến</label>
-                        <input type="datetime-local" name="PickupAt" value="@defaultPickupStr" class="form-control" required />
+                        <label for="homePickupAt" class="form-label small fw-semibold mb-1">Ngày & Giờ nhận xe dự kiến</label>
+                        <input id="homePickupAt" type="datetime-local" name="PickupAt" value="@defaultPickupStr" class="form-control" required />
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold mb-1">Ngày & Giờ trả xe dự kiến</label>
-                        <input type="datetime-local" name="ReturnAt" value="@defaultReturnStr" class="form-control" required />
+                        <label for="homeReturnAt" class="form-label small fw-semibold mb-1">Ngày & Giờ trả xe dự kiến</label>
+                        <input id="homeReturnAt" type="datetime-local" name="ReturnAt" value="@defaultReturnStr" class="form-control" required />
                     </div>
                     <div>
-                        <label class="form-label small fw-semibold mb-1">Nhóm dòng xe</label>
-                        <select name="VehicleTypeId" class="form-select">
+                        <label for="homeVehicleTypeId" class="form-label small fw-semibold mb-1">Nhóm dòng xe</label>
+                        <select id="homeVehicleTypeId" name="VehicleTypeId" class="form-select">
                             <option value="">-- Tất cả các dòng xe --</option>
                             @foreach (var cat in Model.Categories)
                             {

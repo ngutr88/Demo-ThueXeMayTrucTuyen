@@ -53,7 +53,7 @@
             toggleBtn.setAttribute("aria-expanded", "true");
             scrollToBottom();
             setTimeout(function () {
-                input.focus();
+                if (!panel.classList.contains("d-none")) input.focus();
             }, 50);
         }
 
@@ -61,6 +61,7 @@
             panel.classList.add("d-none");
             toggleBtn.classList.remove("d-none");
             toggleBtn.setAttribute("aria-expanded", "false");
+            toggleBtn.focus();
         }
 
         function setBusyState(busy) {
@@ -166,7 +167,7 @@
 
             const question = (rawQuestion || "").trim();
             if (!question) {
-                input.focus();
+                if (!panel.classList.contains("d-none")) input.focus();
                 return;
             }
 
@@ -236,7 +237,9 @@
                     []);
             } finally {
                 setBusyState(false);
-                input.focus();
+                if (!panel.classList.contains("d-none") && !document.querySelector(".modal.show")) {
+                    input.focus();
+                }
             }
         }
 

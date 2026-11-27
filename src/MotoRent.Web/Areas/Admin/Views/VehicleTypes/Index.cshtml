@@ -80,7 +80,7 @@
                                     </a>
                                     <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
                                           onsubmit="return confirm('Xác nhận xóa loại xe này? Hệ thống sẽ chặn nếu loại xe đang có xe trực thuộc.');">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Xóa loại xe @item.Name">
                                             <i class="bi bi-trash3"></i>
                                         </button>
                                     </form>

@@ -14,6 +14,14 @@
   --mr-border: #CBD5E1;
   --bs-primary: #1E40AF;
   --bs-primary-rgb: 30, 64, 175;
+  --bs-secondary-rgb: 71, 85, 105;
+  --bs-danger-rgb: 185, 28, 28;
+  --bs-success-rgb: 22, 101, 52;
+  --bs-link-color: #1E40AF;
+  --bs-link-color-rgb: 30, 64, 175;
+  --bs-link-hover-color: #1E3A8A;
+  --bs-link-hover-color-rgb: 30, 58, 138;
+  --bs-code-color: #9D174D;
   --bs-body-font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bs-body-bg: #F8FAFC;
   --bs-body-color: #0F172A;
@@ -43,6 +51,24 @@ main {
   background-color: var(--mr-primary-hover);
   border-color: var(--mr-primary-hover);
   color: #FFFFFF;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--mr-primary);
+  --bs-btn-border-color: var(--mr-primary);
+  --bs-btn-hover-bg: var(--mr-primary);
+  --bs-btn-hover-border-color: var(--mr-primary);
+  --bs-btn-active-bg: var(--mr-primary-hover);
+  --bs-btn-active-border-color: var(--mr-primary-hover);
+}
+.btn-outline-secondary {
+  --bs-btn-color: var(--mr-text-secondary);
+  --bs-btn-border-color: var(--mr-text-secondary);
+  --bs-btn-hover-bg: var(--mr-text-secondary);
+  --bs-btn-hover-border-color: var(--mr-text-secondary);
+  --bs-btn-hover-color: #FFFFFF;
+  --bs-btn-active-bg: #334155;
+  --bs-btn-active-border-color: #334155;
+  --bs-btn-active-color: #FFFFFF;
 }
 
 /* Accent Button ALWAYS uses dark text (#0F172A) on #F59E0B */
@@ -88,12 +114,30 @@ main {
   border-radius: 16px;
 }
 
+/* Long Vietnamese badge text and native date fields must fit narrow screens. */
+.mr-hero .badge {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.5;
+}
+.mr-hero form.d-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mr-hero form.d-grid > div,
+.mr-hero .form-control,
+.mr-hero .form-select {
+  min-width: 0;
+}
+
 /* Admin Sidebar (Desktop lg+ fixed, Mobile <992px Offcanvas) */
 .mr-admin-sidebar {
   width: 260px;
   min-height: 100vh;
   background-color: var(--mr-bg-sidebar);
   color: #FFFFFF;
+}
+.mr-admin-sidebar .text-secondary {
+  --bs-secondary-rgb: 203, 213, 225;
 }
 .mr-admin-nav .nav-link {
   color: #CBD5E1;

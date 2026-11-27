@@ -1,0 +1,551 @@
+{
+  "verifiedAt": "2026-11-27T15:04:31.269Z",
+  "databaseName": "MotoRent_Quality_23c75694dfc543349aa3bae8d42ea726",
+  "seed": {
+    "vehicles": 20,
+    "customers": 30,
+    "orders": 60
+  },
+  "toolVersions": {
+    "node": "v24.14.1",
+    "playwright": "1.62.1",
+    "chromium": "151.0.7922.34"
+  },
+  "environment": "Chromium headless / Kestrel localhost / isolated SQL Server",
+  "performanceMethod": "Full HTTP HTML response; first route request after app readiness, then 10 warm sequential requests. No artificial network latency or load; not cold process startup.",
+  "accessibilityMethod": "Custom subset: document language/title/h1, visible control names, image alt, overflow, sampled solid-background text contrast, three keyboard/focus scenarios. Gradients/transparency/ancestor opacity skipped. No axe-core installed.",
+  "limitations": [
+    "Not a full WCAG conformance assessment or screen-reader audit.",
+    "No real phone, IIS, LAN network or concurrent load measurement.",
+    "Contrast checks exclude backgrounds with gradients/images/partial opacity; manual visual verification remains.",
+    "No live AI calls; external browser network blocked and Gemini endpoint points to unavailable loopback."
+  ],
+  "performance": [
+    {
+      "route": "/Vehicles",
+      "firstRouteRequestMs": 583.84,
+      "warmSamplesMs": [
+        110.08,
+        46.02,
+        19.48,
+        20.93,
+        71.29,
+        93.51,
+        95.66,
+        76.35,
+        66.92,
+        52.29
+      ],
+      "warmMedianMs": 69.11,
+      "warmP95Ms": 110.08,
+      "thresholdMs": 2000
+    },
+    {
+      "route": "/Vehicles?MaxPrice=150000&PageSize=5",
+      "firstRouteRequestMs": 97.95,
+      "warmSamplesMs": [
+        89.65,
+        101.45,
+        21.09,
+        21.12,
+        23.88,
+        22.57,
+        22.31,
+        22.48,
+        37.86,
+        26.36
+      ],
+      "warmMedianMs": 23.23,
+      "warmP95Ms": 101.45,
+      "thresholdMs": 2000
+    }
+  ],
+  "pageAudits": [
+    {
+      "route": "/",
+      "lang": "vi",
+      "title": "Thuê xe máy trực tuyến minh bạch, không lo trùng lịch - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 135,
+      "contrastSkipped": 7,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Vehicles",
+      "lang": "vi",
+      "title": "Tra cứu xe & Kiểm tra lịch trống - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 164,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Vehicles/Details/1",
+      "lang": "vi",
+      "title": "Honda Wave Alpha 110 - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 74,
+      "contrastSkipped": 14,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Home/Policies",
+      "lang": "vi",
+      "title": "Chính sách thuê xe, đặt cọc và hủy đơn - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 53,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Account/Login",
+      "lang": "vi",
+      "title": "Đăng nhập - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 22,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Account/Register",
+      "lang": "vi",
+      "title": "Đăng ký tài khoản khách hàng - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 24,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Account/Profile",
+      "lang": "vi",
+      "title": "Hồ sơ cá nhân & Bảo mật - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 28,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/MyOrders",
+      "lang": "vi",
+      "title": "Đơn thuê xe của tôi - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 82,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Booking/Create?vehicleId=1",
+      "lang": "vi",
+      "title": "Đặt thuê xe trực tuyến - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 70,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/Dashboard",
+      "lang": "vi",
+      "title": "Bảng điều khiển Quản trị - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 211,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/Vehicles",
+      "lang": "vi",
+      "title": "Quản lý Đội xe - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 153,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/VehicleTypes",
+      "lang": "vi",
+      "title": "Quản lý Loại xe - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 52,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/Orders",
+      "lang": "vi",
+      "title": "Quản lý Đơn thuê xe - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [
+        {
+          "tag": "A",
+          "id": "",
+          "name": null,
+          "text": "",
+          "right": 1448
+        }
+      ],
+      "contrastChecked": 238,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/Orders/Details/29",
+      "lang": "vi",
+      "title": "Tác nghiệp đơn MR-20261124-1029 - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 123,
+      "contrastSkipped": 1,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/Reports",
+      "lang": "vi",
+      "title": "Thống kê Thực thu & Đối soát Tiền cọc - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 303,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Admin/PolicyFaqs",
+      "lang": "vi",
+      "title": "Quản lý FAQ Chatbot - Quản trị MotoRent",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 327,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/ [390px]",
+      "lang": "vi",
+      "title": "Thuê xe máy trực tuyến minh bạch, không lo trùng lịch - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 129,
+      "contrastSkipped": 7,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Vehicles [390px]",
+      "lang": "vi",
+      "title": "Tra cứu xe & Kiểm tra lịch trống - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 158,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    },
+    {
+      "route": "/Account/Login [390px]",
+      "lang": "vi",
+      "title": "Đăng nhập - MotoRent Thái Nguyên",
+      "h1Count": 1,
+      "unlabeled": [],
+      "imagesWithoutAlt": [],
+      "overflow": false,
+      "overflowElements": [],
+      "contrastChecked": 16,
+      "contrastSkipped": 0,
+      "contrastFailures": []
+    }
+  ],
+  "tests": [
+    {
+      "name": "NFR10 /Vehicles",
+      "status": "passed",
+      "detail": {
+        "route": "/Vehicles",
+        "firstRouteRequestMs": 583.84,
+        "warmSamplesMs": [
+          110.08,
+          46.02,
+          19.48,
+          20.93,
+          71.29,
+          93.51,
+          95.66,
+          76.35,
+          66.92,
+          52.29
+        ],
+        "warmMedianMs": 69.11,
+        "warmP95Ms": 110.08,
+        "thresholdMs": 2000
+      }
+    },
+    {
+      "name": "NFR10 /Vehicles?MaxPrice=150000&PageSize=5",
+      "status": "passed",
+      "detail": {
+        "route": "/Vehicles?MaxPrice=150000&PageSize=5",
+        "firstRouteRequestMs": 97.95,
+        "warmSamplesMs": [
+          89.65,
+          101.45,
+          21.09,
+          21.12,
+          23.88,
+          22.57,
+          22.31,
+          22.48,
+          37.86,
+          26.36
+        ],
+        "warmMedianMs": 23.23,
+        "warmP95Ms": 101.45,
+        "thresholdMs": 2000
+      }
+    },
+    {
+      "name": "Keyboard login fields and visible focus style",
+      "status": "passed",
+      "detail": {
+        "outline": "none",
+        "width": "0px",
+        "shadow": "rgba(13, 110, 253, 0.008) 0px 0px 0px 0.0978343px"
+      }
+    },
+    {
+      "name": "Chat opens and returns keyboard focus on close",
+      "status": "passed"
+    },
+    {
+      "name": "Chat response arriving after close does not move keyboard focus",
+      "status": "passed"
+    },
+    {
+      "name": "Settlement preview fails closed for negative ledger and network error, recovers without confirmation",
+      "status": "passed",
+      "detail": {
+        "negativeHttp400Blocked": true,
+        "networkFailureBlocked": true,
+        "recoveryRequiresFreshConfirmation": true,
+        "interceptedOnly": true
+      }
+    },
+    {
+      "name": "A11y subset /",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 135,
+        "contrastSkipped": 7
+      }
+    },
+    {
+      "name": "A11y subset /Vehicles",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 164,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Vehicles/Details/1",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 74,
+        "contrastSkipped": 14
+      }
+    },
+    {
+      "name": "A11y subset /Home/Policies",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 53,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Account/Login",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 22,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Account/Register",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 24,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Account/Profile",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 28,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /MyOrders",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 82,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Booking/Create?vehicleId=1",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 70,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/Dashboard",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 211,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/Vehicles",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 153,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/VehicleTypes",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 52,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/Orders",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 238,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/Orders/Details/29",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 123,
+        "contrastSkipped": 1
+      }
+    },
+    {
+      "name": "A11y subset /Admin/Reports",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 303,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Admin/PolicyFaqs",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 327,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset / [390px]",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 129,
+        "contrastSkipped": 7
+      }
+    },
+    {
+      "name": "A11y subset /Vehicles [390px]",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 158,
+        "contrastSkipped": 0
+      }
+    },
+    {
+      "name": "A11y subset /Account/Login [390px]",
+      "status": "passed",
+      "detail": {
+        "contrastChecked": 16,
+        "contrastSkipped": 0
+      }
+    }
+  ],
+  "passed": 25,
+  "failed": 0,
+  "temporaryDatabaseRemoved": true,
+  "assemblySha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0"
+}
