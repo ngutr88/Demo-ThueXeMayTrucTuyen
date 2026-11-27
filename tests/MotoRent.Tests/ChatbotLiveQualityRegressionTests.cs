@@ -13,6 +13,20 @@ namespace MotoRent.Tests;
 
 public class ChatbotLiveQualityRegressionTests
 {
+    [Theory]
+    [InlineData("bây giờ là mấy giờ", true)]
+    [InlineData("May gio roi?", true)]
+    [InlineData("Cửa hàng mở cửa lúc mấy giờ?", false)]
+    public async Task CurrentTimeUsesLocalClockOnlyForClockQuestions(string question, bool clock)
+    {
+        await using var db = CreateDatabase();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var (bot, llm) = CreateBot(db, cache);
+        var response = await bot.AskAsync(question, null, Guid.NewGuid().ToString());
+        Assert.Equal(clock, response.IsLocalClock);
+        Assert.Equal(clock ? 0 : 1, llm.Calls);
+        if (clock) Assert.Matches(@"Bây giờ là \d{2}:\d{2} \(giờ Việt Nam, UTC\+7\)", response.Reply!);
+    }
     [Fact]
     public async Task DamageQuestion_StatesTheVerifiedGapAndRoutesToHotline()
     {

@@ -116,6 +116,14 @@ public class ChatbotService : IChatbotService
             };
         }
 
+        var clockQuestion = NormalizeSearchText(trimmedQuestion).TrimEnd('?', '!', '.', ' ');
+        if (Regex.IsMatch(clockQuestion, @"^(?:cho (?:toi|minh|em) hoi )?(?:(?:bay gio|bay h|hien tai|gio) (?:la |may )?)?(?:may gio|may h)(?: (?:roi|bay gio|hien tai|o viet nam|viet nam|vay|a|nhi))*$"))
+        {
+            var clockReply = $"Bây giờ là {VietnamTime.Now:HH:mm} (giờ Việt Nam, UTC+7).";
+            sw.Stop();
+            await SaveChatLogSafeAsync(userId, normalizedSession, trimmedQuestion, clockReply, ChatLogStatus.Success, (int)sw.ElapsedMilliseconds);
+            return new ChatAskResponseVm { Success = true, Reply = clockReply, IsLocalClock = true, LatencyMs = (int)sw.ElapsedMilliseconds };
+        }
         // 2. Truy xuất ngữ cảnh RAG nhẹ từ CSDL (PolicyFaqs đang bật + Xe Available)
         var activeFaqs = await _db.PolicyFaqs
             .AsNoTracking()

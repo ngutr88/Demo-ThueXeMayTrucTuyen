@@ -85,13 +85,13 @@
             scrollToBottom();
         }
 
-        function appendBotPlainTextBubble(replyText) {
+        function appendBotPlainTextBubble(replyText, isLocalClock) {
             const bubble = document.createElement("div");
             bubble.className = "mr-chat-bubble mr-chat-bubble-bot";
 
             const provider = document.createElement("div");
             provider.className = "small fw-semibold text-primary mb-1";
-            provider.textContent = "Gemini · trả lời theo dữ liệu cửa hàng";
+            provider.textContent = isLocalClock ? "Đồng hồ MotoRent" : "Gemini · trả lời theo dữ liệu cửa hàng";
 
             const body = document.createElement("div");
             body.innerHTML = formatSafePlainTextHtml(replyText);
@@ -154,7 +154,7 @@
         function createTypingBubble() {
             const typing = document.createElement("div");
             typing.className = "mr-chat-bubble mr-chat-bubble-bot text-secondary fst-italic";
-            typing.innerHTML = '<span class="spinner-grow spinner-grow-sm text-primary me-2" role="status" aria-hidden="true"></span>Đang hỏi Gemini và tra cứu dữ liệu cửa hàng...';
+            typing.innerHTML = '<span class="spinner-grow spinner-grow-sm text-primary me-2" role="status" aria-hidden="true"></span>Đang xử lý câu hỏi...';
             messagesEl.appendChild(typing);
             scrollToBottom();
             return typing;
@@ -228,7 +228,7 @@
                 if (data.isFallback === true) {
                     appendFallbackBox(data.reply, data.matchedFaqs || []);
                 } else {
-                    appendBotPlainTextBubble(data.reply || "");
+                    appendBotPlainTextBubble(data.reply || "", data.isLocalClock);
                 }
             } catch (_err) {
                 typingBubble.remove();

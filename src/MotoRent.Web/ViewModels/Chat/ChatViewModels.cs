@@ -20,6 +20,7 @@ public class MatchedFaqItemVm
 public class ChatAskResponseVm
 {
     public bool Success { get; set; }
+    public bool IsLocalClock { get; set; }
     public bool IsFallback { get; set; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
