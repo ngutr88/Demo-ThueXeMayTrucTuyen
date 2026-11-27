@@ -222,100 +222,116 @@ public class BookingService : IBookingService
 
     public async Task<ServiceResult<RentalOrder>> CreateOrderAsync(int userId, CreateBookingVm model)
     {
-        var pickupAt = DateTime.SpecifyKind(model.PickupAt, DateTimeKind.Unspecified);
-        var returnAt = DateTime.SpecifyKind(model.ReturnAt, DateTimeKind.Unspecified);
-
-        var user = await _db.Users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
-
-        if (user is null)
+        await using IDbContextTransaction? tx = _db.Database.IsRelational()
+            ? await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted)
+            : null;
+        try
         {
-            return ServiceResult<RentalOrder>.Fail("Tài khoản khách hàng không hợp lệ hoặc đã tạm khóa.", "INVALID_USER");
+            var pickupAt = DateTime.SpecifyKind(model.PickupAt, DateTimeKind.Unspecified);
+            var returnAt = DateTime.SpecifyKind(model.ReturnAt, DateTimeKind.Unspecified);
+
+            // BR-23: serialize requests for the same customer before checking duplicates/count.
+            // HOLDLOCK keeps the key lock until SaveChanges and commit complete.
+            var users = _db.Database.IsSqlServer()
+                ? _db.Users.FromSqlInterpolated($"SELECT * FROM [Users] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {userId}")
+                : _db.Users.Where(u => u.Id == userId);
+            var user = await users.AsNoTracking().FirstOrDefaultAsync(u => u.IsActive);
+
+            if (user is null)
+            {
+                return ServiceResult<RentalOrder>.Fail("Tài khoản khách hàng không hợp lệ hoặc đã tạm khóa.", "INVALID_USER");
+            }
+
+            // Tái kiểm tra toàn bộ điều kiện hợp lệ khung giờ, xe Available & lịch trống
+            var availability = await CheckAvailabilityAsync(model.VehicleId, pickupAt, returnAt);
+            if (!availability.IsValidInput || !availability.IsAvailable)
+            {
+                return ServiceResult<RentalOrder>.Fail(availability.Message, availability.ErrorCode);
+            }
+
+            var now = VietnamTime.Now;
+
+            // BR-23 (1): Chặn cùng khách hàng gửi đúp đơn Pending đang mở trên cùng xe giao cắt thời gian
+            bool hasDuplicatePending = await _db.RentalOrders
+                .AsNoTracking()
+                .AnyAsync(o => o.UserId == userId
+                            && o.VehicleId == model.VehicleId
+                            && o.Status == RentalOrderStatus.Pending
+                            && o.PickupExpectedAt >= now
+                            && o.PickupExpectedAt < returnAt
+                            && o.ReturnExpectedAt > pickupAt);
+
+            if (hasDuplicatePending)
+            {
+                return ServiceResult<RentalOrder>.Fail(
+                    "Bạn đã có một đơn đang Chờ xác nhận cho chiếc xe này trong khoảng thời gian giao nhau.",
+                    "DUPLICATE_PENDING_ORDER");
+            }
+
+            // BR-23 (2): Giới hạn tối đa số đơn Pending đang mở trên mỗi khách hàng (mặc định 3 đơn)
+            int activePendingCount = await _db.RentalOrders
+                .AsNoTracking()
+                .CountAsync(o => o.UserId == userId
+                              && o.Status == RentalOrderStatus.Pending
+                              && o.PickupExpectedAt >= now);
+
+            if (activePendingCount >= _policy.MaxPendingOrdersPerCustomer)
+            {
+                return ServiceResult<RentalOrder>.Fail(
+                    $"Mỗi khách hàng chỉ được mở tối đa {_policy.MaxPendingOrdersPerCustomer} đơn đang chờ xác nhận cùng lúc. Vui lòng chờ cửa hàng duyệt hoặc tự hủy bớt đơn chờ chưa cần thiết.",
+                    "MAX_PENDING_EXCEEDED");
+            }
+
+            string orderCode = await GenerateUniqueOrderCodeAsync(now);
+
+            var order = new RentalOrder
+            {
+                OrderCode = orderCode,
+                UserId = userId,
+                VehicleId = model.VehicleId,
+                PickupExpectedAt = pickupAt,
+                ReturnExpectedAt = returnAt,
+                RentalDays = availability.RentalDays,
+                UnitPriceSnapshot = availability.UnitPrice,
+                ExpectedRentalAmount = availability.ExpectedRentalAmount,
+                RequiredDeposit = availability.RequiredDeposit,
+                Status = RentalOrderStatus.Pending,
+                CancelSubType = CancelSubType.None,
+                HasUnreadCustomerUpdate = false,
+                CustomerNote = TruncateOrNull(model.CustomerNote, 500),
+                CreatedAt = now
+            };
+
+            order.StatusHistories.Add(new OrderStatusHistory
+            {
+                OldStatus = null,
+                NewStatus = RentalOrderStatus.Pending,
+                ChangedByUserId = userId,
+                Note = Truncate("Khách hàng tạo yêu cầu đặt thuê xe trực tuyến.", 500),
+                ChangedAt = now
+            });
+
+            _db.RentalOrders.Add(order);
+            await _db.SaveChangesAsync();
+            if (tx is not null)
+            {
+                await tx.CommitAsync();
+            }
+
+            return ServiceResult<RentalOrder>.Ok(order, $"Đã tạo yêu cầu đặt xe {order.OrderCode} thành công!");
         }
-
-        // Tái kiểm tra toàn bộ điều kiện hợp lệ khung giờ, xe Available & lịch trống
-        var availability = await CheckAvailabilityAsync(model.VehicleId, pickupAt, returnAt);
-        if (!availability.IsValidInput || !availability.IsAvailable)
+        catch (DbUpdateException ex) when (ex.InnerException is SqlException sql && sql.Number is 1205 or 2601 or 2627)
         {
-            return ServiceResult<RentalOrder>.Fail(availability.Message, availability.ErrorCode);
+            await SafeRollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return ServiceResult<RentalOrder>.Fail("Yêu cầu đặt xe bị xung đột với thao tác khác. Vui lòng tải lại danh sách đơn trước khi thử lại.", "CONCURRENCY_CONFLICT");
         }
-
-        var now = VietnamTime.Now;
-
-        // BR-23 (1): Chặn cùng khách hàng gửi đúp đơn Pending đang mở trên cùng xe giao cắt thời gian
-        bool hasDuplicatePending = await _db.RentalOrders
-            .AsNoTracking()
-            .AnyAsync(o => o.UserId == userId
-                        && o.VehicleId == model.VehicleId
-                        && o.Status == RentalOrderStatus.Pending
-                        && o.PickupExpectedAt >= now
-                        && o.PickupExpectedAt < returnAt
-                        && o.ReturnExpectedAt > pickupAt);
-
-        if (hasDuplicatePending)
+        catch (SqlException ex) when (ex.Number is 1205 or 2601 or 2627)
         {
-            return ServiceResult<RentalOrder>.Fail(
-                "Bạn đã có một đơn đang Chờ xác nhận cho chiếc xe này trong khoảng thời gian giao nhau.",
-                "DUPLICATE_PENDING_ORDER");
+            await SafeRollbackAsync(tx);
+            _db.ChangeTracker.Clear();
+            return ServiceResult<RentalOrder>.Fail("Yêu cầu đặt xe bị xung đột với thao tác khác. Vui lòng tải lại danh sách đơn trước khi thử lại.", "CONCURRENCY_CONFLICT");
         }
-
-        // BR-23 (2): Giới hạn tối đa số đơn Pending đang mở trên mỗi khách hàng (mặc định 3 đơn)
-        int activePendingCount = await _db.RentalOrders
-            .AsNoTracking()
-            .CountAsync(o => o.UserId == userId
-                          && o.Status == RentalOrderStatus.Pending
-                          && o.PickupExpectedAt >= now);
-
-        if (activePendingCount >= _policy.MaxPendingOrdersPerCustomer)
-        {
-            return ServiceResult<RentalOrder>.Fail(
-                $"Mỗi khách hàng chỉ được mở tối đa {_policy.MaxPendingOrdersPerCustomer} đơn đang chờ xác nhận cùng lúc. Vui lòng chờ cửa hàng duyệt hoặc tự hủy bớt đơn chờ chưa cần thiết.",
-                "MAX_PENDING_EXCEEDED");
-        }
-
-        var vehicle = await _db.Vehicles
-            .AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == model.VehicleId && v.Status == VehicleStatus.Available);
-
-        if (vehicle is null)
-        {
-            return ServiceResult<RentalOrder>.Fail("Xe không còn sẵn sàng để đặt thuê.", "VEHICLE_NOT_AVAILABLE");
-        }
-
-        string orderCode = await GenerateUniqueOrderCodeAsync(now);
-
-        var order = new RentalOrder
-        {
-            OrderCode = orderCode,
-            UserId = userId,
-            VehicleId = vehicle.Id,
-            PickupExpectedAt = pickupAt,
-            ReturnExpectedAt = returnAt,
-            RentalDays = availability.RentalDays,
-            UnitPriceSnapshot = vehicle.DailyPrice,
-            ExpectedRentalAmount = availability.ExpectedRentalAmount,
-            RequiredDeposit = vehicle.DepositAmount,
-            Status = RentalOrderStatus.Pending,
-            CancelSubType = CancelSubType.None,
-            HasUnreadCustomerUpdate = false,
-            CustomerNote = TruncateOrNull(model.CustomerNote, 500),
-            CreatedAt = now
-        };
-
-        order.StatusHistories.Add(new OrderStatusHistory
-        {
-            OldStatus = null,
-            NewStatus = RentalOrderStatus.Pending,
-            ChangedByUserId = userId,
-            Note = Truncate("Khách hàng tạo yêu cầu đặt thuê xe trực tuyến.", 500),
-            ChangedAt = now
-        });
-
-        _db.RentalOrders.Add(order);
-        await _db.SaveChangesAsync();
-
-        return ServiceResult<RentalOrder>.Ok(order, $"Đã tạo yêu cầu đặt xe {order.OrderCode} thành công!");
     }
 
     public async Task<int> ExpireOverduePendingOrdersAsync()
@@ -781,11 +797,16 @@ public class BookingService : IBookingService
 
         try
         {
-            var order = await _db.RentalOrders.FirstOrDefaultAsync(o => o.Id == orderId);
+            var order = await OrderMutationLock.Query(_db, orderId).FirstOrDefaultAsync();
             if (order is null)
             {
                 await SafeRollbackAsync(tx);
                 return ServiceResult.Fail("Không tìm thấy đơn thuê cần xác nhận.", "NOT_FOUND");
+            }
+
+            if (isRelational)
+            {
+                await _db.Entry(order).ReloadAsync();
             }
 
             if (order.Status != RentalOrderStatus.Pending)
@@ -795,6 +816,26 @@ public class BookingService : IBookingService
             }
 
             var syncNow = VietnamTime.Now;
+            if (order.PickupExpectedAt < syncNow)
+            {
+                const string reason = "Đơn tự động đóng do quá thời gian nhận xe dự kiến mà chưa được xác nhận.";
+                order.Status = RentalOrderStatus.Cancelled;
+                order.CancelSubType = CancelSubType.ExpiredPending;
+                order.RejectOrCancelReason = reason;
+                order.HasUnreadCustomerUpdate = true;
+                _db.OrderStatusHistories.Add(new OrderStatusHistory
+                {
+                    RentalOrderId = order.Id,
+                    OldStatus = RentalOrderStatus.Pending,
+                    NewStatus = RentalOrderStatus.Cancelled,
+                    ChangedByUserId = null,
+                    Note = reason,
+                    ChangedAt = syncNow
+                });
+                await _db.SaveChangesAsync();
+                if (tx is not null) await tx.CommitAsync();
+                return ServiceResult.Fail("Đơn đã quá giờ nhận xe nên được tự động đóng; không thể xác nhận giữ xe.", "ORDER_EXPIRED");
+            }
 
             if (isRelational)
             {
@@ -1183,6 +1224,23 @@ public class BookingService : IBookingService
                 ? now
                 : DateTime.SpecifyKind(model.HandoverAt, DateTimeKind.Unspecified);
 
+            if (handoverAt < AtMinutePrecision(order.CreatedAt))
+            {
+                await SafeRollbackAsync(tx);
+                return ServiceResult.Fail("Giờ giao xe không được trước thời điểm tạo đơn.", "INVALID_HANDOVER_TIME");
+            }
+
+            // Keep vehicle status stable until the handover has committed.
+            var vehicleQuery = _db.Database.IsSqlServer()
+                ? _db.Vehicles.FromSqlInterpolated($"SELECT * FROM [Vehicles] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {order.VehicleId}")
+                : _db.Vehicles.Where(v => v.Id == order.VehicleId);
+            var vehicle = await vehicleQuery.AsNoTracking().FirstOrDefaultAsync();
+            if (vehicle is null || vehicle.Status != VehicleStatus.Available)
+            {
+                await SafeRollbackAsync(tx);
+                return ServiceResult.Fail("Không thể giao xe đang bảo trì hoặc ngừng cho thuê. Vui lòng xử lý trạng thái xe trước khi bàn giao.", "VEHICLE_NOT_AVAILABLE");
+            }
+
             var handover = new HandoverRecord
             {
                 RentalOrderId = order.Id,
@@ -1333,6 +1391,14 @@ public class BookingService : IBookingService
             var returnActualAt = model.ReturnActualAt == default
                 ? now
                 : DateTime.SpecifyKind(model.ReturnActualAt, DateTimeKind.Unspecified);
+
+            var pickupActualAt = order.PickupActualAt
+                ?? order.HandoverRecords.FirstOrDefault(h => h.HandoverType == HandoverType.Pickup)?.HandoverAt;
+            if (!pickupActualAt.HasValue || returnActualAt < AtMinutePrecision(pickupActualAt.Value))
+            {
+                await SafeRollbackAsync(tx);
+                return ServiceResult.Fail("Giờ trả xe không được trước giờ giao xe thực tế; đơn phải có thông tin giao xe hợp lệ.", "INVALID_RETURN_TIME");
+            }
 
             decimal suggestedLateFee = RentalPriceCalculator.CalculateSuggestedLateFee(
                 order.ReturnExpectedAt,
@@ -1629,6 +1695,10 @@ public class BookingService : IBookingService
                 "CONCURRENCY_CONFLICT");
         }
     }
+
+    // Forms submit datetime-local at minute precision; do not reject a valid same-minute entry.
+    private static DateTime AtMinutePrecision(DateTime value) =>
+        new(value.Year, value.Month, value.Day, value.Hour, value.Minute, 0, DateTimeKind.Unspecified);
 
     private static bool CanCustomerViewFullPlate(RentalOrderStatus status) =>
         status is RentalOrderStatus.Confirmed or RentalOrderStatus.InProgress or RentalOrderStatus.Completed;
