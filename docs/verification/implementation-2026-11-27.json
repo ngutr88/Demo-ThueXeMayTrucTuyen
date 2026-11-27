@@ -1,0 +1,43 @@
+{
+  "recordedAt": "2026-11-27T13:41:11.9884036+07:00",
+  "sourceCommit": "c4356209cc18a8d3590c91ffd44abb8ae04103d9",
+  "fullSuite": {
+    "finished": "2026-11-27T13:05:13.7729550+07:00",
+    "log": "TestResults/implementation-final.trx",
+    "passed": 48,
+    "sha256": "B77CB6E3AC94E5C39E4DC2114AED630CC91236AFD8BA508F6932DF9473F3C468",
+    "failed": 0,
+    "total": 48
+  },
+  "laterChatbotRegression": {
+    "finished": "2026-11-27T13:19:49.5972321+07:00",
+    "log": "TestResults/chatbot-final.trx",
+    "passed": 16,
+    "sha256": "E948C3C2F93BB1A7CFFB7B0E502452AD35E04BA6D897E51EA3EA7ACCF1B5CFF2",
+    "failed": 0,
+    "total": 16
+  },
+  "note": "The focused chatbot run follows the final comma/minute parsing change. Counts from these runs overlap and must not be added.",
+  "smoke": {
+    "verifiedAt": "2026-11-27T12:57:19.5339953+07:00",
+    "passed": 23,
+    "temporaryDatabaseRemoved": true,
+    "failed": 0,
+    "initializeSeparately": true
+  },
+  "evidence": [
+    "browser-acceptance-2026-11-27.json",
+    "chatbot-fallback-2026-11-27.json",
+    "chatbot-fallback-review-2026-11-27.json",
+    "chatbot-live-2026-11-27.json",
+    "database-backup-restore-2026-11-27.json"
+  ],
+  "review": {
+    "browserHarness": "browser_acceptance",
+    "chatbot": "browser_acceptance",
+    "iisPreparation": "gemini_evaluation",
+    "sqlAndBackup": "browser_acceptance",
+    "documentation": "browser_acceptance",
+    "paymentInputs": "browser_acceptance"
+  }
+}
