@@ -30,7 +30,7 @@ else if (Model.HasValidDateFilter && Model.Filter.PickupAt.HasValue && Model.Fil
          style="background-color: #DCFCE7; color: #166534; border: 1px solid #86EFAC;" role="status">
         <div>
             <i class="bi bi-check-circle-fill me-1"></i>
-            Đang lọc các xe <strong>CÒN TRỐNG LỊCH</strong> từ
+            <strong>Còn trống khoảng bạn chọn</strong> từ
             <strong>@Model.Filter.PickupAt.Value.ToString("HH:mm dd/MM/yyyy")</strong> đến
             <strong>@Model.Filter.ReturnAt.Value.ToString("HH:mm dd/MM/yyyy")</strong>
             (Thời lượng tính phí: <strong>@Model.EstimatedDays ngày</strong>).
@@ -49,26 +49,48 @@ else
     </div>
 }
 
-<div class="row g-4">
-    <!-- Cột trái: Bộ lọc toàn diện -->
+<section class="mr-card catalog-dates mb-3" aria-label="Lịch thuê xe" lang="vi">
+    @foreach (var field in new[] { (Key: "PickupAt", Label: "Nhận xe", Value: Model.Filter.PickupAt), (Key: "ReturnAt", Label: "Trả xe", Value: Model.Filter.ReturnAt) })
+    {
+        var prefix = "catalog" + field.Key;
+        <div class="catalog-slot" data-slot="@prefix">
+            <label for="@(prefix)Date" class="fw-semibold">@field.Label</label>
+            <div class="d-flex gap-2">
+                <div class="catalog-day">
+                    <input id="@(prefix)Date" form="catalogFilters" type="date" value="@field.Value?.ToString("yyyy-MM-dd")" class="form-control" aria-describedby="@(prefix)Error" />
+                    <span aria-hidden="true">@(field.Value?.ToString("dd/MM/yyyy") ?? "dd/mm/yyyy")</span>
+                </div>
+                <select id="@(prefix)Time" form="catalogFilters" aria-label="Giờ @field.Label.ToLowerInvariant()" aria-describedby="@(prefix)Error" class="form-select">
+                    <option value="">Giờ</option>
+                    @for (int minute = 420; minute <= 1260; minute += 30)
+                    {
+                        var time = TimeSpan.FromMinutes(minute).ToString(@"hh\:mm");
+                        <option value="@time" selected="@(time == field.Value?.ToString("HH:mm"))">@time</option>
+                    }
+                    @if (field.Value is DateTime original && original.Minute % 30 != 0)
+                    {
+                        <option selected value="@original.ToString("HH:mm")" hidden>@original.ToString("HH:mm")</option>
+                    }
+                </select>
+            </div>
+            <input type="hidden" form="catalogFilters" id="@prefix" name="@field.Key" value="@field.Value?.ToString("yyyy-MM-ddTHH:mm")" />
+            <small id="@(prefix)Error" class="text-danger" aria-live="polite"></small>
+        </div>
+    }
+    <button type="submit" form="catalogFilters" class="btn btn-mr-primary">Kiểm tra lịch trống</button>
+</section>
+<div class="d-flex flex-wrap gap-2 mb-3" aria-label="Lọc nhanh theo loại xe">
+    @foreach (var choice in new[] { (Id: "", Label: "Tất cả") }.Concat(Model.VehicleTypes.Select(type => (Id: type.Id.ToString(), Label: type.Name switch { "Xe số phổ thông" => "Xe số", "Xe tay ga đô thị" => "Tay ga", "Xe côn tay thể thao" => "Côn tay", "Xe máy điện thông minh" => "Xe điện", _ => type.Name }))))
+    {
+        <button type="button" data-type="@choice.Id" aria-pressed="@((choice.Id == (Model.Filter.VehicleTypeId?.ToString() ?? "")).ToString().ToLowerInvariant())" class="btn btn-sm rounded-pill @(choice.Id == (Model.Filter.VehicleTypeId?.ToString() ?? "") ? "btn-mr-primary" : "btn-outline-secondary")">@choice.Label</button>
+    }
+</div>
+<div class="row g-3 catalog-grid">
     <div class="col-lg-3">
-        <form asp-action="Index" method="get" class="mr-card p-3 sticky-lg-top" style="top: 5rem; z-index: 10;">
-            <h2 class="h6 fw-bold mb-3 pb-2 border-bottom">
-                <i class="bi bi-sliders me-1 text-primary"></i>Bộ lọc tìm xe
-            </h2>
-
-            <div class="mb-3">
-                <label for="catalogPickupAt" class="form-label small fw-semibold mb-1">Nhận xe dự kiến (07:00–21:00)</label>
-                <input id="catalogPickupAt" type="datetime-local" name="PickupAt" value="@pickupStr" class="form-control form-control-sm" />
-            </div>
-
-            <div class="mb-3">
-                <label for="catalogReturnAt" class="form-label small fw-semibold mb-1">Trả xe dự kiến (07:00–21:00)</label>
-                <input id="catalogReturnAt" type="datetime-local" name="ReturnAt" value="@returnStr" class="form-control form-control-sm" />
-            </div>
-
-            <hr class="my-3" />
-
+        <button type="button" class="btn btn-outline-primary d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#catalogDrawer" aria-controls="catalogDrawer">Bộ lọc</button>
+        <aside id="catalogDrawer" class="offcanvas-lg offcanvas-start" tabindex="-1" aria-labelledby="catalogHeading">
+        <form id="catalogFilters" lang="vi" asp-action="Index" method="get" class="mr-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3"><h2 id="catalogHeading" class="h6 fw-bold mb-0">Bộ lọc tìm xe</h2><button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#catalogDrawer" aria-label="Đóng bộ lọc"></button></div>
             <div class="mb-3">
                 <label for="catalogKeyword" class="form-label small fw-semibold mb-1">Từ khóa tìm kiếm</label>
                 <input id="catalogKeyword" type="text" name="Keyword" value="@Model.Filter.Keyword" class="form-control form-control-sm" placeholder="Tên xe, màu xe, Smartkey..." />
@@ -85,8 +107,8 @@ else
                 </select>
             </div>
 
-            <details class="mb-3" open="@(Model.Filter.Brand != null || Model.Filter.MinPrice.HasValue || Model.Filter.MaxPrice.HasValue)">
-                <summary class="fw-semibold mb-2">Lọc thêm theo hãng và giá</summary>
+
+
             <div class="mb-3">
                 <label for="catalogBrand" class="form-label small fw-semibold mb-1">Hãng sản xuất</label>
                 <select id="catalogBrand" name="Brand" class="form-select form-select-sm">
@@ -109,7 +131,7 @@ else
                 </div>
             </div>
 
-            </details>
+
             <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-mr-primary btn-sm py-2">
                     <i class="bi bi-search me-1"></i>Tìm xe phù hợp
@@ -118,7 +140,7 @@ else
                     <i class="bi bi-x-circle me-1"></i>Xóa toàn bộ bộ lọc
                 </a>
             </div>
-        </form>
+        </form></aside>
     </div>
 
     <!-- Cột phải: Lưới kết quả xe & Phân trang -->
@@ -127,7 +149,10 @@ else
             <div class="small text-secondary">
                 Tìm thấy <strong class="text-dark">@Model.TotalItems</strong> xe phù hợp @(Model.HasValidDateFilter ? "· Đã kiểm tra lịch trống" : "· Chưa kiểm tra lịch trống")
             </div>
-            @if (Model.TotalPages > 1)
+            <label class="small ms-auto me-2">Sắp xếp
+                @* TODO: Kích hoạt các lựa chọn khi phía máy chủ hỗ trợ sắp xếp toàn bộ kết quả. *@
+                <select class="form-select form-select-sm" disabled title="Hiện chỉ hỗ trợ giá thấp đến cao"><option>Giá thấp → cao</option><option>Giá cao → thấp</option><option>Mới nhất</option></select>
+            </label>            @if (Model.TotalPages > 1)
             {
                 <div class="small text-secondary">Trang <strong>@Model.Filter.Page / @Model.TotalPages</strong></div>
             }
@@ -180,7 +205,7 @@ else
                                asp-route-MaxPrice="@Model.Filter.MaxPrice"
                                asp-route-PickupAt="@pickupStr"
                                asp-route-ReturnAt="@returnStr"
-                               asp-route-Page="@(Model.Filter.Page - 1)">
+                               asp-route-PageSize="@Model.Filter.PageSize" asp-route-Page="@(Model.Filter.Page - 1)">
                                 <i class="bi bi-chevron-left"></i> Trước
                             </a>
                         </li>
@@ -197,7 +222,7 @@ else
                                    asp-route-MaxPrice="@Model.Filter.MaxPrice"
                                    asp-route-PickupAt="@pickupStr"
                                    asp-route-ReturnAt="@returnStr"
-                                   asp-route-Page="@p">@p</a>
+                                   asp-route-PageSize="@Model.Filter.PageSize" asp-route-Page="@p">@p</a>
                             </li>
                         }
 
@@ -211,7 +236,7 @@ else
                                asp-route-MaxPrice="@Model.Filter.MaxPrice"
                                asp-route-PickupAt="@pickupStr"
                                asp-route-ReturnAt="@returnStr"
-                               asp-route-Page="@(Model.Filter.Page + 1)">
+                               asp-route-PageSize="@Model.Filter.PageSize" asp-route-Page="@(Model.Filter.Page + 1)">
                                 Sau <i class="bi bi-chevron-right"></i>
                             </a>
                         </li>
@@ -221,3 +246,7 @@ else
         }
     </div>
 </div>
+
+@section Scripts {
+    <script src="~/js/vehicle-catalog.js" asp-append-version="true"></script>
+}

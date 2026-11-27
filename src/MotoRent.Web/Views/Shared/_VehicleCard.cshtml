@@ -1,5 +1,6 @@
 @model (VehicleCardVm Card, DateTime? PickupAt, DateTime? ReturnAt)
 @{
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
     var v = Model.Card;
     var pickupParam = Model.PickupAt?.ToString("yyyy-MM-ddTHH:mm");
     var returnParam = Model.ReturnAt?.ToString("yyyy-MM-ddTHH:mm");
@@ -16,10 +17,10 @@
        asp-route-pickupAt="@pickupParam"
        asp-route-returnAt="@returnParam"
        class="mr-vehicle-img-wrap text-decoration-none position-relative">
-        <img src="@v.ImageUrl" alt="@v.Brand @v.ModelName" loading="lazy" />
+        <img src="@(string.IsNullOrWhiteSpace(v.ImageUrl) ? Url.Content("~/images/vehicle-placeholder.svg") : v.ImageUrl)" onerror="this.onerror=null;this.src=this.dataset.fallback" data-fallback="@Url.Content("~/images/vehicle-placeholder.svg")" alt="@v.Brand @v.ModelName" loading="lazy" />
         @if (v.ImageUrl?.StartsWith("/images/model-photos/") == true)
         {
-            <small class="badge bg-light text-dark position-absolute bottom-0 end-0 m-2">Ảnh mẫu Honda</small>
+            <small class="mr-photo-credit position-absolute bottom-0 end-0 m-2">Ảnh mẫu Honda</small>
         }
         <span class="position-absolute top-0 start-0 m-2 badge rounded-pill bg-white text-dark border shadow-sm fw-medium">
             @v.VehicleTypeName
@@ -32,15 +33,10 @@
                 @if (v.IsDateFiltered)
                 {
                     <span class="mr-badge mr-badge-inprogress">
-                        <i class="bi bi-check-circle-fill"></i>✓ Còn trống khoảng bạn chọn
+                        <i class="bi bi-check-circle-fill"></i>Còn trống
                     </span>
                 }
-                else
-                {
-                    <span class="mr-badge mr-badge-pending">
-                        <i class="bi bi-calendar2-week"></i>Chọn ngày giờ để kiểm tra lịch
-                    </span>
-                }
+
             </div>
 
             <h3 class="h6 fw-bold mb-1">
@@ -54,32 +50,12 @@
                 </a>
             </h3>
 
-            <div class="small text-secondary mb-2 d-flex flex-wrap align-items-center gap-2">
-                <span class="badge bg-light text-dark border font-monospace" title="Biển số che bảo mật (BR-20)">@v.MaskedPlate</span>
-                <span>• Đời @v.ManufactureYear</span>
-                <span>• @v.Color</span>
-            </div>
-
-            @if (!string.IsNullOrWhiteSpace(v.Description))
-            {
-                <p class="small text-secondary mb-3" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                    @v.Description
-                </p>
-            }
+            <div class="catalog-meta small text-secondary"><span>Đời @v.ManufactureYear</span><span>@v.Color</span></div>
+            <p class="catalog-description small text-secondary">@v.Description</p>
         </div>
-
-        <div class="pt-2 border-top">
-            <div class="d-flex justify-content-between align-items-end mb-2">
-                <div>
-                    <div class="small text-secondary">Giá thuê 24 giờ</div>
-                    <div class="fs-5 fw-bold text-primary">@string.Format("{0:N0} đ", v.DailyPrice)<span class="fs-6 fw-normal text-secondary">/ngày</span></div>
-                </div>
-                <div class="text-end">
-                    <div class="small text-secondary">Cọc tại quầy</div>
-                    <div class="small fw-semibold">@string.Format("{0:N0} đ", v.DepositAmount)</div>
-                </div>
-            </div>
-
+        <div class="mt-auto pt-2 border-top">
+            <strong class="catalog-price fs-5 text-primary">@v.DailyPrice.ToString("N0", culture) đ/ngày</strong>
+            <div class="catalog-price small text-secondary">Cọc @v.DepositAmount.ToString("N0", culture) đ</div>
             @if (v.IsDateFiltered && v.EstimatedDays.HasValue && v.EstimatedTotal.HasValue)
             {
                 <div class="rounded-2 px-2 py-1 mb-2 small d-flex justify-content-between" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">

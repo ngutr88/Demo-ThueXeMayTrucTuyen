@@ -1,7 +1,8 @@
-﻿@using Microsoft.Extensions.Options
+@using Microsoft.Extensions.Options
 @using MotoRent.Web.Models.Options
 @inject IOptions<RentalPolicyOptions> PolicyOpts
 @{
+    var vehiclesActive = ViewContext.RouteData.Values["controller"]?.ToString() == "Vehicles";
     var policy = PolicyOpts.Value;
 }
 <!DOCTYPE html>
@@ -34,7 +35,7 @@
                             <a class="nav-link fw-medium" asp-area="" asp-controller="Home" asp-action="Index">Trang chủ</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link fw-medium" asp-area="" asp-controller="Vehicles" asp-action="Index">Tra cứu xe</a>
+                            <a class="nav-link fw-medium @(vehiclesActive ? "active text-primary" : null)" aria-current="@(vehiclesActive ? "page" : null)" asp-area="" asp-controller="Vehicles" asp-action="Index">Tra cứu xe</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link fw-medium" asp-area="" asp-controller="Home" asp-action="Policies">Chính sách thuê xe</a>
