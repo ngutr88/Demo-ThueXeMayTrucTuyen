@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-11-27T14:03:22+07:00",
+  "sourceCommit": "e1d2690",
+  "deployment": {
+    "script": "scripts/deploy-iis.ps1",
+    "mode": "Apply",
+    "host": "DESKTOP-T3H0354",
+    "ranAsAdministrator": true,
+    "succeeded": true,
+    "completedAt": "2026-11-27T13:47:24.8906899+07:00",
+    "site": "MotoRent",
+    "applicationPool": "MotoRentPool",
+    "destination": "C:\\inetpub\\wwwroot\\MotoRent",
+    "database": "MotoRentIisDemo",
+    "databaseInitialization": "InitializeOnly completed first; web startup initialization disabled",
+    "url": "http://192.168.1.45:8088"
+  },
+  "postChecks": {
+    "checkedAt": "2026-11-27T14:03:22+07:00",
+    "httpStatus": 200,
+    "w3svc": "Running",
+    "was": "Running",
+    "publishedAssemblySha256": "08F400F0BC6D35EEC700491D05178306E14B619E1814F3B81A22ED3D162DD8B1",
+    "deployedAssemblySha256": "08F400F0BC6D35EEC700491D05178306E14B619E1814F3B81A22ED3D162DD8B1",
+    "webConfigPresent": true
+  },
+  "pendingAcceptance": [
+    "Open the site from a second device on the same Wi-Fi/LAN and complete the real-phone TC-30 checks.",
+    "Gemini live evaluation still requires a valid API key."
+  ],
+  "localLog": "TestResults/iis-apply.log",
+  "localResult": "TestResults/iis-apply-result.json"
+}

@@ -85,7 +85,7 @@ Script khởi tạo CSDL một lần bằng tài khoản triển khai (`Database
 
 Cấu hình `Gemini__ApiKey` trong IIS Configuration Editor ở `system.webServer/aspNetCore/environmentVariables`, không lưu khóa vào Git. User Secrets của môi trường Development không tự được IIS Production đọc. Sau triển khai, mở URL từ điện thoại cùng mạng để ghi nhận TC-30; HTTP 200 tại máy chủ chưa chứng minh truy cập được từ thiết bị khác.
 
-**Trạng thái 27/11/2026:** Đã chuẩn bị script; máy hiện chưa bật IIS/Hosting Module và tiến trình không có quyền Windows Administrator. Chưa ghi nhận triển khai IIS hoặc truy cập từ điện thoại thành công.
+**Trạng thái 27/11/2026:** Đã Apply bằng Windows Administrator. Site `MotoRent` trên `MotoRentPool` tại `http://192.168.1.45:8088` trả HTTP 200 từ máy chủ; dịch vụ W3SVC/WAS đang chạy và SHA-256 assembly ở thư mục publish/đích khớp. [Biên bản triển khai](verification/iis-deployment-2026-11-27.json). Chưa kiểm tra truy cập từ điện thoại hoặc thiết bị thứ hai trên LAN; HTTP 200 tại máy chủ không thay cho bước này.
 
 ### Các bước cấu hình thủ công tương đương
 

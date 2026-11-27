@@ -90,7 +90,7 @@ dotnet test tests/MotoRent.Tests --filter "FullyQualifiedName~ConcurrencyConfirm
 
 ---
 
-Xem trạng thái xác minh tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). IIS LAN, kiểm tra điện thoại và đánh giá Gemini trực tuyến chưa được nghiệm thu đầy đủ.
+Xem trạng thái xác minh tại [tài liệu kiểm thử](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Site IIS đã trả HTTP 200 tại máy chủ; truy cập điện thoại qua LAN và đánh giá Gemini trực tuyến vẫn chờ nghiệm thu.
 
 **Kết quả ngày 27/11/2026:** Full suite gần nhất **48/48 đạt**; sau bổ sung biến thể giờ–phút, bộ hồi quy chatbot **16/16 đạt**. Bản Release có **23 kiểm tra HTTP** đạt với khởi tạo CSDL tách riêng. SQL bàn giao nạp độc lập 472 dòng mẫu; [backup/restore](docs/verification/database-backup-restore-2026-11-27.json) đã đối chiếu đủ 10 bảng và xác minh cleanup. Kết quả tiếp nhận ban đầu 28 test/21 HTTP được giữ tại [bản ghi ban đầu](docs/verification/2026-11-27.json); xem kết quả bổ sung tại [docs/06, mục 1.4](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Gói Release tại `publish/MotoRent` (không đưa vào Git). Có thể tái lập bằng:
 
@@ -112,7 +112,7 @@ dotnet run --project tools/MotoRent.DbTools -- verify-backup
 powershell -File scripts/deploy-iis.ps1
 ```
 
-Kiểm thử trình duyệt cần Node.js, Playwright và Chromium đã cài; có thể bỏ `-PlaywrightModule` nếu module có trong môi trường Node hoặc runtime Codex tại máy. `Live` yêu cầu khóa Gemini hợp lệ và giữ nguyên model cấu hình. Lệnh IIS trên chỉ xem kế hoạch; xem [hướng dẫn vận hành](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) để thực thi trong Windows PowerShell Administrator và kiểm tra điện thoại LAN. Chế độ `-InitializeSeparately` kiểm tra khởi tạo CSDL một lần rồi chạy web khi `Database__InitializeOnStartup=false`.
+Kiểm thử trình duyệt cần Node.js, Playwright và Chromium đã cài; có thể bỏ `-PlaywrightModule` nếu module có trong môi trường Node hoặc runtime Codex tại máy. `Live` yêu cầu khóa Gemini hợp lệ và giữ nguyên model cấu hình. Lệnh IIS trên chạy chế độ Plan mặc định; triển khai Apply cần Windows PowerShell Administrator. Site đã được cài và kiểm tra HTTP 200 tại máy; xem [hướng dẫn vận hành](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) để kiểm tra điện thoại LAN. Chế độ `-InitializeSeparately` kiểm tra khởi tạo CSDL một lần rồi chạy web khi `Database__InitializeOnStartup=false`.
 
 Sau mỗi task, ghi vào `timelines/DD-MM-YYYY.md`. Khi kết thúc ngày hoặc có yêu cầu “update version”, tổng hợp phiên bản vào `CHANGELOG.md`. Mỗi task triển khai được giao agent khác review theo mục 2.3 của [kế hoạch](docs/07-Ke-Hoach-Trien-Khai-Chi-Tiet.md).
 

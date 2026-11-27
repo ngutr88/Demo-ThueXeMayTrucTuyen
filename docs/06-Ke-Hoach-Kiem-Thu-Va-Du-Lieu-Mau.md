@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-06-TEST-SEED` |
-| **Phiên bản** | 1.4 (27/11/2026: bổ sung trình duyệt, SQL độc lập, backup/restore và fallback; tách Gemini/IIS LAN chưa nghiệm thu) |
+| **Phiên bản** | 1.4 (27/11/2026: bổ sung trình duyệt, SQL độc lập, backup/restore, fallback và kết quả triển khai IIS; điện thoại/Gemini còn chờ) |
 | **Chuẩn đầu ra đáp ứng** | CLO 4 – PI 4.2 (Dữ liệu thử nghiệm, kiểm thử chức năng, kiểm thử đồng thời & đánh giá Chatbot) |
 | **Phục vụ Báo cáo đồ án** | Chương 4 – Triển khai, dữ liệu thử nghiệm và đánh giá kiểm thử (`docs/10-Bao-Cao-Do-An-4-Chuong.md`) |
 
@@ -69,7 +69,7 @@ Các test `ChatbotService` hiện dùng `FakeLlmClient` để kiểm tra dự ph
 | Chatbot dự phòng | **20/20 HTTP payload đạt**, 9 bảng nghiệp vụ giữ nguyên | [20 phản hồi fallback](verification/chatbot-fallback-2026-11-27.json); không tính là Gemini trực tuyến. Review nội dung độc lập: 16 đủ / 4 một phần / 0 thiếu hoàn toàn; xem mục 3 |
 | Backup/restore SQL Server | **Đạt** | [Bằng chứng backup/restore](verification/database-backup-restore-2026-11-27.json): COPY_ONLY/CHECKSUM, VERIFYONLY, DBCC CHECKDB, SHA-256 cả 10 bảng khớp; CSDL và `.bak` tạm được xác minh đã xóa |
 | Gemini trực tuyến | **Chưa thực thi: thiếu khóa API** | [Bằng chứng Live](verification/chatbot-live-2026-11-27.json); không thay model cấu hình, không tính fallback thành kết quả Gemini |
-| IIS / điện thoại LAN | **Chưa nghiệm thu** | Script triển khai đã parse/Plan và review; máy chưa có IIS/Hosting Module, tiến trình không có Windows Administrator |
+| IIS / điện thoại LAN | **IIS tại máy đạt; điện thoại LAN còn chờ** | [Bằng chứng triển khai](verification/iis-deployment-2026-11-27.json): Apply bằng Administrator, W3SVC/WAS Running, HTTP 200 và SHA-256 assembly tại nguồn/đích khớp; chưa kiểm tra từ thiết bị thứ hai |
 
 Các sửa đã qua review từ agent khác: ô nhập tiền thu cọc/thu chi (tránh `min=1, step=1000` chặn 2.000.000đ), nhận diện xe điện/ngân sách và giới hạn fallback, SQL ngày tương đối, cleanup backup và script triển khai giữ cấu hình máy chủ. Full suite và lần chạy chatbot tập trung là hai bằng chứng riêng, không cộng thành tổng số ca duy nhất.
 
@@ -120,9 +120,9 @@ Kết quả ngày 27/11/2026 bên dưới được lấy từ Chromium headless 
 | **TC-25** | NFR-01 – Phân quyền | Chặn Khách hàng / Khách vãng lai truy cập khu vực Admin (`TC-QUYEN-02`) | Truy cập `/Admin/Dashboard`, `/Admin/Orders` bằng tài khoản ẩn danh và tài khoản `Customer` | Ẩn danh chuyển hướng `/Account/Login`; tài khoản `Customer` nhận trang `403 Không có quyền truy cập` | `FoundationAndAuthTests` + UI | Đạt Chromium: ẩn danh bị chuyển Login, Customer bị chặn trang Admin. |
 | **TC-26** | NFR-01 – Sở hữu đơn | Chặn Khách A xem hoặc hủy đơn của Khách B (`TC-QUYEN-01`, `BR-16`) | Đăng nhập Khách A, mở `/MyOrders/Details/{idDonKhachB}` hoặc gửi POST hủy đơn Khách B | Bị chặn `403`, không lộ dữ liệu và không thay đổi trạng thái đơn Khách B | `MotoRent.Tests` + UI | Đạt Chromium: khách không xem/hủy được đơn người khác; SQL xác nhận trạng thái không đổi. |
 | **TC-27** | NFR-03 – Bảo mật Web | Chống XSS trên Ghi chú / Khung Chat và kiểm tra Anti-CSRF | Nhập `<script>alert(1)</script>` vào ghi chú/khung chat; gọi POST `/Chat/Ask` không kèm CSRF token | Chuỗi script bị HTML-escape an toàn; POST thiếu token bị từ chối `400 Bad Request` | `MotoRent.Tests` + UI | Đạt Chromium: script trong ghi chú/chat hiện như văn bản, không chạy; POST thiếu CSRF trả 400. |
-| **TC-28** | UC06 / NFR-08 – Mất mạng Offline | Rút mạng / thiếu khóa API: Chatbot vào chế độ dự phòng, giao diện không vỡ, đặt xe vẫn chạy (`TC-AI-01`) | Ngắt Internet bên ngoài (LAN nội bộ vẫn thông): tải lại web, hỏi Chatbot và đặt thuê 1 xe mới | 1) Tài nguyên `wwwroot` giữ nguyên giao diện 100%.<br>2) Chatbot hiện hộp dự phòng + gợi ý FAQ.<br>3) Đặt xe thành công | `MotoRent.Tests` + Thực nghiệm IIS | Đạt trong môi trường Kestrel: chặn request mạng ngoài, AI endpoint không khả dụng; tài nguyên local, fallback và đặt/hủy xe vẫn chạy. Chờ kiểm tra IIS/LAN thực. |
+| **TC-28** | UC06 / NFR-08 – Mất mạng Offline | Rút mạng / thiếu khóa API: Chatbot vào chế độ dự phòng, giao diện không vỡ, đặt xe vẫn chạy (`TC-AI-01`) | Ngắt Internet bên ngoài (LAN nội bộ vẫn thông): tải lại web, hỏi Chatbot và đặt thuê 1 xe mới | 1) Tài nguyên `wwwroot` giữ nguyên giao diện 100%.<br>2) Chatbot hiện hộp dự phòng + gợi ý FAQ.<br>3) Đặt xe thành công | `MotoRent.Tests` + Thực nghiệm IIS | Đạt trong môi trường Kestrel: chặn request mạng ngoài, AI endpoint không khả dụng; tài nguyên local, fallback và đặt/hủy xe vẫn chạy. Chờ xác minh từ thiết bị khác cùng LAN. |
 | **TC-29** | UC06 – Quản trị FAQ | Admin thêm/sửa `PolicyFaq` và kiểm tra văn bản thuần trên Chatbot (`FR-35`) | Đăng nhập `Admin`, thêm chính sách mới trong `/Admin/PolicyFaqs` rồi hỏi ngay trên Chatbot | Chatbot trả lời đúng chính sách mới bằng văn bản thuần sạch sẽ, không lộ dấu `**` | `MotoRent.Tests` + UI | Đạt Chromium: FAQ vừa thêm/sửa xuất hiện ngay trong fallback, không lộ dấu Markdown. |
-| **TC-30** | NFR-07 / PI 4.1 – Mobile & IIS LAN | Kiểm tra Mobile `390px` (Offcanvas Admin, nút Chat `z-index: 1030`) qua mạng LAN trên IIS | Truy cập `http://<IP_LAN>:8088` từ trình duyệt điện thoại, mở Modal hủy đơn và mở Sidebar Admin | Nút Chat tròn `48×48px` không đè nút CTA và nằm dưới Modal (`1050`); Admin mở Offcanvas mượt mà | Thực nghiệm IIS LAN | Đạt phần mô phỏng Chromium 390x844: không tràn ngang, mở chat và offcanvas Admin. Chưa nghiệm thu điện thoại thật, lớp phủ modal/CTA và IIS LAN. |
+| **TC-30** | NFR-07 / PI 4.1 – Mobile & IIS LAN | Kiểm tra Mobile `390px` (Offcanvas Admin, nút Chat `z-index: 1030`) qua mạng LAN trên IIS | Truy cập `http://<IP_LAN>:8088` từ trình duyệt điện thoại, mở Modal hủy đơn và mở Sidebar Admin | Nút Chat tròn `48×48px` không đè nút CTA và nằm dưới Modal (`1050`); Admin mở Offcanvas mượt mà | Thực nghiệm IIS LAN | Chromium 390x844 đạt phần mô phỏng; IIS đã trả HTTP 200 tại máy chủ. Chưa kiểm tra truy cập bằng điện thoại thật và lớp phủ modal/CTA trên thiết bị. |
 
 ---
 
@@ -184,6 +184,6 @@ Khi nạp vào CSDL demo mới, `DbInitializer` sinh các mốc ngày dựa trê
 | Kiểm thử hệ thống | Thực thi 30/30 ca | Harness đạt 30 mục, gồm TC-30 mô phỏng mobile; nghiệm thu TC-30 thực tế trên điện thoại/IIS LAN còn chờ. |
 | Đánh giá Chatbot | Chấm đủ 20 câu hỏi | Fallback: 20 HTTP đạt, nội dung 16 đủ/4 một phần. Gemini thật thiếu khóa API, chưa nghiệm thu. |
 | Dữ liệu mẫu | 20 xe / 4 loại, 30 khách, 60 đơn, 20 FAQ | Đối chiếu số lượng, trạng thái đơn và tính idempotent trên CSDL demo mới khi kiểm thử seed. |
-| Triển khai IIS LAN, sao lưu/phục hồi | Chạy được trên thiết bị khác; phục hồi được bản sao | Backup/restore, CHECKDB, đối chiếu 10 bảng và cleanup đã đạt; còn IIS/thiết bị LAN. Hướng dẫn tại `docs/09`. |
+| Triển khai IIS LAN, sao lưu/phục hồi | IIS phục vụ tại máy; điện thoại LAN và phục hồi bản sao | IIS trả HTTP 200 tại máy; thiết bị khác còn chờ. Backup/restore, CHECKDB, đối chiếu 10 bảng và cleanup đã đạt. Hướng dẫn tại `docs/09`. |
 
 Khi nghiệm thu, ghi ngày giờ, phiên bản mã nguồn, môi trường, lệnh/ảnh minh chứng và lỗi còn lại. Một bản build thành công hoặc một test dịch vụ đạt không thay thế kết quả trình duyệt, Gemini trực tuyến hoặc triển khai IIS.
