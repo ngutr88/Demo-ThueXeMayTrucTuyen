@@ -1,0 +1,7 @@
+@model List<MotoRent.Web.ViewComponents.SupportNotice>
+@foreach (var notice in Model) {
+    <div class="alert alert-warning small" role="status">
+        @if (User.IsInRole("Admin")) { <a asp-area="Admin" asp-controller="Orders" asp-action="Details" asp-route-id="@notice.Id">@notice.Code · Duyệt đề nghị gia hạn tới @notice.Due.ToString("HH:mm dd/MM")</a> }
+        else { <a asp-area="" asp-controller="MyOrders" asp-action="Details" asp-route-id="@notice.Id">@notice.Code · Hạn trả @notice.Due.ToString("HH:mm dd/MM"). Trả đúng hẹn hay gia hạn?</a> }
+    </div>
+}

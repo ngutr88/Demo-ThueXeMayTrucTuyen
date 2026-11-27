@@ -7,6 +7,8 @@
 }
 
 <!-- Thanh điều hướng & Tiêu đề đơn -->
+@await Component.InvokeAsync("RentalSupport", new { id = Model.Order.Id })
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <div class="small mb-1">

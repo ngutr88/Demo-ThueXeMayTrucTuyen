@@ -27,6 +27,8 @@ if (!builder.Environment.IsEnvironment("Testing"))
 
 // 3. Application Business Services & Caching
 builder.Services.AddMemoryCache();
+builder.Services.AddScoped<RentalSupportService>();
+if (!builder.Environment.IsEnvironment("Testing")) builder.Services.AddHostedService<RentalReminderWorker>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IVehicleService, VehicleService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();

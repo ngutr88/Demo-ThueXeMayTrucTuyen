@@ -59,7 +59,7 @@ public class SqlScriptTests
                 }
             }
 
-            Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+            Assert.Empty(await db.Database.GetPendingMigrationsAsync());
 
             if (useDeliveredScript)
             {

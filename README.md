@@ -157,3 +157,9 @@ Sau mỗi hạng mục, ghi nhật ký vào `timelines/DD-MM-YYYY.md`. Khi kết
 | **08** | [08-Dac-Ta-Endpoints-AJAX-Va-API.md](docs/08-Dac-Ta-Endpoints-AJAX-Va-API.md) | Đặc tả JSON Schema cho 3 Internal AJAX APIs, 34 MVC Routes/Actions & Hợp đồng Gemini REST API | **Chương 3** (`PI 2.2, 3.2`) |
 | **09** | [09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md](docs/09-Huong-Dan-Cai-Dat-Sao-Luu-Va-Su-Dung.md) | Hướng dẫn cài đặt Dev, triển khai IIS mạng LAN, lệnh Backup/Restore `.bak` & Hướng dẫn sử dụng | **Chương 4 & Phụ lục** (`PI 4.1`) |
 | **10** | [**10-Bao-Cao-Do-An-4-Chuong.md**](docs/10-Bao-Cao-Do-An-4-Chuong.md) | **Bản thảo Báo cáo Đồ án 4 chương, chờ bổ sung minh chứng nghiệm thu** | **Quyển Báo cáo Tổng hợp** |
+## Trợ lý đơn đang thuê
+
+- Chạy web theo hướng dẫn hiện tại; môi trường phát triển mặc định tự áp dụng migration `RentalSupport`. Với IIS đã tắt migration lúc khởi động, sao lưu và áp dụng migration trước khi cập nhật ứng dụng. Không cần khóa Gemini hoặc Google Maps cho các thao tác này.
+- Trong **Đơn của tôi → Chi tiết** của một đơn đang thuê, khách có thể xem tiền thuê tăng dự kiến và gửi đề nghị gia hạn. Admin mở **Quản lý đơn → đề nghị chờ duyệt**. Duyệt mới đổi hạn trả và tiền thuê dự kiến, không tự ghi thanh toán. Nếu trùng lịch, từ chối hoặc trao đổi giờ khác.
+- Khi ứng dụng đang chạy, tác vụ kiểm tra mỗi phút, tạo tối đa một lời nhắc cho mỗi đơn và mỗi hạn trả trong 60 phút kế tiếp. Khách đăng nhập thấy nhắc ở Đơn của tôi hoặc huy hiệu trợ lý. Không gửi khi đóng web; ứng dụng phải hoạt động trong cửa sổ nhắc.
+- Chia sẻ vị trí là tùy chọn trên localhost hoặc HTTPS. Chỉ lưu điểm mới nhất theo đơn, kèm độ chính xác, thời điểm cửa hàng nhận; admin có thể mở điểm đó trong Google Maps. Khi quyết toán thành công, xóa điểm khỏi CSDL hoạt động. Không thu hành trình, không gửi tọa độ tới Gemini. Không phải định vị GPS của xe.

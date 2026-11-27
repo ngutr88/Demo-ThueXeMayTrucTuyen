@@ -1,0 +1,30 @@
+@model MotoRent.Web.ViewComponents.SupportPanel
+@using MotoRent.Web.Models.Entities
+@using System.Globalization
+@{ var order = Model.Order; var pending = Model.Request?.State == ExtensionState.Pending; }
+<section class="mr-card p-3 mb-4" aria-label="Trợ lý đơn đang thuê">
+<h2 class="h5">Trợ lý đơn đang thuê</h2>
+<p>Hạn trả hiện tại: <strong>@order.ReturnExpectedAt.ToString("HH:mm dd/MM/yyyy")</strong></p>
+@if (Model.Reminder is { } reminder) {
+    <div class="alert alert-warning">@(reminder.Acknowledged ? "Khách đã báo sẽ trả đúng hẹn." : "Đã đến giờ nhắc trả xe. Bạn muốn trả đúng hẹn hay đề nghị gia hạn?")</div>
+    @if (!Model.Admin && !reminder.Acknowledged) { <form method="post" asp-area="" asp-controller="RentalSupport" asp-action="OnTime" asp-route-id="@order.Id"><button class="btn btn-outline-primary mb-3">Trả đúng hẹn</button></form> }
+}
+@if (Model.Request is { } req) {
+    <p>Đề nghị trả lúc @req.ProposedDue.ToString("HH:mm dd/MM/yyyy"): <strong>@(req.State switch { ExtensionState.Pending => "Chờ duyệt", ExtensionState.Approved => "Đã duyệt", _ => "Không được duyệt" })</strong>.</p>
+    @if (Model.Admin && pending) {
+        <form method="post" asp-area="" asp-controller="RentalSupport" asp-action="Review" asp-route-id="@order.Id"><input type="hidden" name="requestId" value="@req.Id" /><button name="approve" value="true" class="btn btn-mr-primary">Duyệt gia hạn</button> <button name="approve" value="false" class="btn btn-outline-danger">Từ chối</button></form>
+    }
+}
+@if (!Model.Admin) {
+    @if (!pending) {
+        <form method="post" asp-area="" asp-controller="RentalSupport" asp-action="Extend" asp-route-id="@order.Id" class="mb-3" id="extensionForm" data-start="@order.PickupExpectedAt.ToString("yyyy-MM-ddTHH:mm:ss")" data-price="@order.UnitPriceSnapshot.ToString(CultureInfo.InvariantCulture)" data-total="@order.ExpectedRentalAmount.ToString(CultureInfo.InvariantCulture)">
+        <label for="extensionDue">Giờ trả mới (07:00–21:00)</label><input id="extensionDue" name="due" type="datetime-local" required class="form-control mb-2" /><output id="extensionQuote" class="d-block mb-2"></output><button class="btn btn-mr-primary">Gửi đề nghị gia hạn</button></form>
+    }
+    <p class="small mb-1">Chỉ khi bạn bấm chia sẻ, cửa hàng mới nhận vị trí điện thoại một lần để hỗ trợ đơn này. Không theo dõi liên tục. Vị trí mới thay thế vị trí cũ và bị xóa khi trả xe.</p>
+    <form id="shareLocation" asp-area="" asp-controller="RentalSupport" asp-action="Location" asp-route-id="@order.Id" method="post"><button type="button" class="btn btn-outline-primary">Chia sẻ vị trí một lần</button> <output aria-live="polite"></output></form>
+    <script defer src="~/js/rental-support.js" asp-append-version="true"></script>
+} else if (Model.Location is { } pos) {
+    var coords = FormattableString.Invariant($"{pos.Latitude:R},{pos.Longitude:R}");
+    <p class="mt-3">Vị trí điện thoại khách chia sẻ lúc @pos.SharedAt.ToString("HH:mm dd/MM/yyyy"), độ chính xác khoảng @Math.Ceiling(pos.Accuracy) m. Không phải GPS trực tiếp của xe.</p><a href="https://www.google.com/maps/search/?api=1&query=@coords" target="_blank" rel="noopener noreferrer">Mở Google Maps</a>
+} else { <p>Khách chưa chia sẻ vị trí.</p> }
+</section>

@@ -292,6 +292,44 @@ namespace MotoRent.Web.Data.Migrations
                     b.ToTable("PolicyFaqs", (string)null);
                 });
 
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalExtensionRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("OriginalDue")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ProposedDue")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RentalOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("RequestedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewerId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("State")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalOrderId")
+                        .IsUnique()
+                        .HasFilter("[State] = 0");
+
+                    b.ToTable("RentalExtensionRequests");
+                });
+
             modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalOrder", b =>
                 {
                     b.Property<int>("Id")
@@ -396,6 +434,62 @@ namespace MotoRent.Web.Data.Migrations
                         });
 
                     b.HasAnnotation("SqlServer:UseSqlOutputClause", false);
+                });
+
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalReminder", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Acknowledged")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("DueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("RentalOrderId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalOrderId", "DueAt")
+                        .IsUnique();
+
+                    b.ToTable("RentalReminders");
+                });
+
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.SharedRentalLocation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("Accuracy")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<int>("RentalOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("SharedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RentalOrderId")
+                        .IsUnique();
+
+                    b.ToTable("SharedRentalLocations");
                 });
 
             modelBuilder.Entity("MotoRent.Web.Models.Entities.User", b =>
@@ -674,6 +768,17 @@ namespace MotoRent.Web.Data.Migrations
                     b.Navigation("RentalOrder");
                 });
 
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalExtensionRequest", b =>
+                {
+                    b.HasOne("MotoRent.Web.Models.Entities.RentalOrder", "RentalOrder")
+                        .WithMany()
+                        .HasForeignKey("RentalOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RentalOrder");
+                });
+
             modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalOrder", b =>
                 {
                     b.HasOne("MotoRent.Web.Models.Entities.User", "User")
@@ -691,6 +796,28 @@ namespace MotoRent.Web.Data.Migrations
                     b.Navigation("User");
 
                     b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.RentalReminder", b =>
+                {
+                    b.HasOne("MotoRent.Web.Models.Entities.RentalOrder", "RentalOrder")
+                        .WithMany()
+                        .HasForeignKey("RentalOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RentalOrder");
+                });
+
+            modelBuilder.Entity("MotoRent.Web.Models.Entities.SharedRentalLocation", b =>
+                {
+                    b.HasOne("MotoRent.Web.Models.Entities.RentalOrder", "RentalOrder")
+                        .WithMany()
+                        .HasForeignKey("RentalOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RentalOrder");
                 });
 
             modelBuilder.Entity("MotoRent.Web.Models.Entities.Vehicle", b =>

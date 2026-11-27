@@ -20,9 +20,14 @@ public class MotoRentDbContext : DbContext
     public DbSet<PolicyFaq> PolicyFaqs => Set<PolicyFaq>();
     public DbSet<ChatLog> ChatLogs => Set<ChatLog>();
 
+    public DbSet<RentalReminder> RentalReminders => Set<RentalReminder>();
+    public DbSet<RentalExtensionRequest> RentalExtensionRequests => Set<RentalExtensionRequest>();
+    public DbSet<SharedRentalLocation> SharedRentalLocations => Set<SharedRentalLocation>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<RentalExtensionRequest>().HasIndex(req => req.RentalOrderId).IsUnique().HasFilter("[State] = 0");
 
         // 1. Users
         modelBuilder.Entity<User>(entity =>

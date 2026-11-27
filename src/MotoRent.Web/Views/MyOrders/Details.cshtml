@@ -15,11 +15,14 @@
         <li class="breadcrumb-item active" aria-current="page">@Model.OrderCode</li>
     </ol>
 </nav>
+@if (Model.Status == RentalOrderStatus.InProgress) { @await Component.InvokeAsync("RentalSupport", new { id = Model.Id }) }
 
 <!-- Hộp hướng dẫn nhận xe nổi bật ngay sau khi đặt xe thành công (docs/05 Tiêu chuẩn #1) -->
 @if (Model.BookingJustCreated || Model.Status == RentalOrderStatus.Pending || Model.Status == RentalOrderStatus.Confirmed)
 {
-    <div class="mr-card p-4 mb-4" style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%); border-color: #93C5FD;">
+
+
+<div class="mr-card p-4 mb-4" style="background: linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%); border-color: #93C5FD;">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
             <div class="d-flex align-items-center gap-2">
                 <span class="d-inline-flex align-items-center justify-content-center rounded-circle text-white flex-shrink-0"

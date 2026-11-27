@@ -1654,6 +1654,10 @@ public class BookingService : IBookingService
             }
 
             order.ReturnActualAt = returnActualAt;
+            var shared = await _db.SharedRentalLocations.SingleOrDefaultAsync(location => location.RentalOrderId == order.Id);
+            if (shared != null) _db.SharedRentalLocations.Remove(shared);
+            var extension = await _db.RentalExtensionRequests.SingleOrDefaultAsync(req => req.RentalOrderId == order.Id && req.State == ExtensionState.Pending);
+            if (extension != null) { extension.State = ExtensionState.Declined; extension.ReviewedAt = now; extension.ReviewerId = adminId; }
             order.Status = RentalOrderStatus.Completed;
             order.HasUnreadCustomerUpdate = true;
 

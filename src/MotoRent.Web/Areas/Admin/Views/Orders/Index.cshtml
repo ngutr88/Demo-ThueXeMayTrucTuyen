@@ -13,6 +13,7 @@
     </div>
 </div>
 
+@await Component.InvokeAsync("RentalNotices")
 @if (Model.AutoExpiredCount > 0)
 {
     <div class="alert alert-info d-flex align-items-center gap-2 small py-2 mb-3">

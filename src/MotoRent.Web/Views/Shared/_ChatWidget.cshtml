@@ -161,7 +161,11 @@
             </button>
         </div>
 
-        <div id="mrChatMessages" class="mr-chat-messages" role="log" aria-live="polite">
+        @if (User.IsInRole("Customer")) {
+    <div id="chatRentalNotices" aria-live="polite" data-url="@Url.Action("Notices", "RentalSupport", new { area = "" })">@await Component.InvokeAsync("RentalNotices")</div>
+    <script defer src="~/js/rental-notices.js" asp-append-version="true"></script>
+}
+<div id="mrChatMessages" class="mr-chat-messages" role="log" aria-live="polite">
             <div class="mr-chat-bubble mr-chat-bubble-bot">
                 Xin chào! Mình là Trợ lý Gemini của @policy.StoreName. Bạn có thể nhập câu hỏi tự do về xe, thông số, giá thuê, giấy tờ hoặc tiền cọc. Mình dùng dữ liệu cửa hàng để trả lời; các nút bên dưới chỉ là câu hỏi gợi ý.
             </div>
