@@ -1,0 +1,43 @@
+{
+  "verifiedAt": "2026-11-27T18:55:48+07:00",
+  "unifiedReleaseAndIisVerifiedAt": "2026-11-27T22:20:08+07:00",
+  "command": "dotnet test MotoRent.sln -c Release --no-restore --logger trx;LogFileName=remediation-final.trx --results-directory TestResults",
+  "build": "Release build before test: 0 warnings, 0 errors",
+  "counts": {
+    "total": 72,
+    "executed": 72,
+    "passed": 72,
+    "failed": 0,
+    "notExecuted": 0
+  },
+  "testAssemblySha256": "C65C7FF5551ADD2DCD7E6703E199B27E07836A2293485F45089F330F0D037A34",
+  "webAssemblySha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0",
+  "publishedAssemblySha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0",
+  "deployedIisAssemblySha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0",
+  "fixCommits": [
+    "4a0b5d4",
+    "9ba6045",
+    "a7512e3",
+    "6e9ae66",
+    "bba1303"
+  ],
+  "newTests": 16,
+  "additionalVerificationOnSameAssembly": {
+    "releaseHttpSmoke": "23/23 passed (InitializeSeparately)",
+    "chromiumBrowserAcceptance": "30/30 passed, 0 console errors (docs/verification/browser-acceptance-2026-11-27.json)",
+    "performanceAndAccessibilitySubset": "25/25 passed across 19 routes (docs/verification/performance-accessibility-2026-11-27.json)",
+    "iisIncrementalUpdateAndGeminiSmoke": "HTTP 200 on /, /Vehicles and /Chat/Ask (isFallback=false); 10/10 pre-smoke SQL tables and config/uploads preserved (docs/verification/iis-update-2026-11-27.json)"
+  },
+  "verificationCoverage": {
+    "payment": "Rà soát khóa giao dịch OrderMutationLock, xử lý số dư âm tại PaymentService/Controller/View và admin-settlement.js; không còn lỗi chặn",
+    "reportDepositHeld": "Rà soát ReportService, giao diện cảnh báo trên Dashboard/Reports và ca kiểm thử hồi quy SQL; không còn lỗi chặn",
+    "bookingHandover": "Rà soát khóa tạo đơn theo khách, kiểm tra quá hạn khi xác nhận và điều kiện trạng thái xe/thứ tự thời gian bàn giao; không còn lỗi chặn",
+    "uiPerfAccessibility": "Rà soát 7 Razor views, cải thiện tương phản CSS, quản lý focus bàn phím chatbot và bộ đo cô lập NFR-10; không còn lỗi chặn",
+    "iisIncrementalUpdate": "Rà soát khóa nguyên tử app_offline.htm, bảo toàn cấu hình/uploads, cơ chế khôi phục và đối chiếu snapshot trước/sau; không còn lỗi chặn"
+  },
+  "limitations": [
+    "SQL Server integration tests use GUID databases on local SQLEXPRESS01; not a production load test.",
+    "Concurrent refund/settlement appears in both regression classes; 16 is a test-case count (9 in PaymentConcurrencyRegressionTests + 7 in Booking/Handover), not 16 unique bugs.",
+    "Physical phone / second-device LAN acceptance (TC-30), 15-minute live demo rehearsal, and GVHD academic sign-off in docs/00 remain pending."
+  ]
+}

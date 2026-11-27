@@ -1,10 +1,10 @@
-# Tài liệu 01: Quy trình Nghiệp vụ, Sơ đồ BPMN và Quy tắc Nghiệp vụ Chuẩn hóa
+# Tài liệu 01: Quy trình Nghiệp vụ, Sơ đồ Swimlane và Quy tắc Nghiệp vụ Chuẩn hóa
 
 | Thông tin | Chi tiết |
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-01-BPMN-BR` |
-| **Phiên bản** | 1.1 (Đồng bộ luồng Hủy đơn, Xử lý quá hạn/No-show, Cấn trừ cọc & Số phút nguyên) |
+| **Phiên bản** | 1.2 (27/11/2026 – Đồng bộ khóa tạo đơn, xác nhận, thu chi và kiểm tra giao/trả xe) |
 | **Chuẩn đầu ra đáp ứng** | CLO 1 – PI 1.1 (Mô tả quy trình nghiệp vụ), PI 1.2 (Quy tắc nghiệp vụ) |
 | **Phục vụ Báo cáo đồ án** | Chương 2 – Khảo sát và phân tích hệ thống |
 
@@ -33,7 +33,9 @@
 
 ---
 
-## 2. Sơ đồ Quy trình Nghiệp vụ (BPMN / Swimlane Flowcharts – PI 1.1)
+## 2. Sơ đồ Quy trình Nghiệp vụ (Mermaid Swimlane / Flowcharts – PI 1.1)
+
+Các sơ đồ dưới đây là lưu đồ Mermaid; sơ đồ phân vai dùng nhóm swimlane để mô tả trách nhiệm. Dự án chưa có mô hình/ký pháp BPMN 2.0 đầy đủ hoặc tệp nguồn `.bpmn`/`.bpmn2`. Nếu GVHD yêu cầu BPMN chuẩn cho hồ sơ học thuật, cần chuyển đổi và xác nhận riêng; mã tài liệu `DOC-01-BPMN-BR` được giữ để ổn định tham chiếu.
 
 ### 2.1. Quy trình 1: Đặt thuê xe, Kiểm tra AJAX và Xác nhận đơn chống trùng lịch
 ```mermaid
@@ -54,7 +56,7 @@ flowchart TD
         S2 --> C6
         S1 -- "Hợp lệ" --> S3["Tính RentalDays = ceil(totalMinutes / 1440) & Tiền dự kiến"]
         S3 --> C8_View
-        C9 --> S4["Tạo đơn Pending + Lưu Snapshot giá & cọc"]
+        C9 --> S4["Transaction + Khóa User + Kiểm tra lại trùng/giới hạn Pending + Lưu snapshot giá/cọc"]
         S4 --> S5["Hiển thị hướng dẫn nhận xe (CCCD + GPLX, Cọc tại quầy, Hotline)"]
     end
 
@@ -67,7 +69,7 @@ flowchart TD
     end
 
     subgraph ConcurrencyGuard["Tầng Giao dịch CSDL (Chống trùng lịch đồng thời)"]
-        A4 --> T1["BEGIN TRAN (Serializable) + Khóa dòng Vehicle (UPDLOCK / RowVersion)"]
+        A4 --> T1["BEGIN TRAN Serializable + Khóa RentalOrder + Kiểm tra còn hạn + UPDATE Vehicle.LastScheduleSyncAt"]
         T1 --> T2{"Có đơn Confirmed / InProgress trùng khoảng [Nhận, Trả)?"}
         T2 -- "Trùng lịch / Deadlock 1205 / Concurrency" --> T3["Rollback & Báo xung đột thân thiện kèm mã đơn giữ lịch"]
         T3 --> A1
@@ -156,6 +158,11 @@ stateDiagram-v2
 | `Rejected` (4) | Đã từ chối | `bi-x-circle` • Đỏ | Không | *(Trạng thái cuối)* | — |
 | `Cancelled` (5) | Đã hủy | `bi-slash-circle` • Đỏ | Giải phóng | *(Trạng thái cuối)* | — |
 
+### 3.3. Điều kiện ghi nhận giao/trả xe
+- **Giao xe:** Đơn phải là `Confirmed`, chưa có biên bản `Pickup`, xe còn `Available`. Hệ thống khóa đơn rồi khóa bản ghi xe bằng `UPDLOCK, HOLDLOCK` trong transaction trước khi kiểm tra và lưu biên bản/tiền cọc. Xe `Maintenance` hoặc `Retired` bị từ chối giao.
+- **Thời gian thực tế:** Giờ giao không được trước phút tạo đơn; giờ trả không được trước phút giao thực tế. Mốc so sánh bỏ phần giây để tương thích trường nhập `datetime-local` chính xác đến phút. Trả xe cần có `PickupActualAt` hoặc biên bản giao hợp lệ.
+- **Nhận trả:** Đơn phải là `InProgress`, chưa có biên bản `Return`. Biên bản trả, các khoản thu/hoàn/cấn trừ cọc, trạng thái `Completed` và lịch sử được lưu trong cùng transaction; thao tác không hợp lệ không ghi một phần dữ liệu.
+
 ---
 
 ## 4. Hệ thống Quy tắc Nghiệp vụ Chuẩn hóa (`BR-01` → `BR-23`)
@@ -176,8 +183,8 @@ stateDiagram-v2
 - **BR-06 (Giao khoảng nửa mở `[Start, End)`):** Hai khoảng $[A_{\text{start}}, A_{\text{end}})$ và $[B_{\text{start}}, B_{\text{end}})$ trùng nhau khi và chỉ khi $A_{\text{start}} < B_{\text{end}}$ **và** $A_{\text{end}} > B_{\text{start}}$. Đơn A trả `10:00` và Đơn B nhận `10:00` là **hợp lệ, không trùng**.
 - **BR-07 (Đơn `Pending` chưa giữ xe):** Nhiều khách hàng khác nhau có thể gửi yêu cầu `Pending` cho cùng một xe trong khung giờ giao nhau (nếu chưa có đơn `Confirmed`/`InProgress` khóa lịch đó).
 - **BR-08 (Tái kiểm tra khi xác nhận):** Bắt buộc kiểm tra lại xe đang `Available` và không trùng lịch với các đơn `Confirmed`/`InProgress` ngay trong Transaction khi Admin bấm Xác nhận.
-- **BR-09 (Chống xác nhận đồng thời & Bắt lỗi Deadlock):** Thực hiện trong Transaction `Serializable` + khóa dòng / `RowVersion` trên `Vehicle`. Tầng dịch vụ bắt đồng nhất cả `DbUpdateConcurrencyException`, `SqlException` mã `1205` (Deadlock) và mã `50001` (Trigger bảo vệ), tự động Rollback và trả về thông báo xung đột lịch thân thiện.
-- **BR-23 (Chống bấm đúp & Giới hạn đơn chờ mỗi khách):** Phía giao diện khóa nút ngay sau lần bấm đầu; phía máy chủ chặn cùng một khách hàng tạo 2 đơn `Pending` trùng xe + giao thời gian, đồng thời giới hạn tối đa **03 đơn `Pending` đang mở** trên mỗi tài khoản khách hàng.
+- **BR-09 (Chống xác nhận đồng thời & Bắt lỗi Deadlock):** Trong transaction `Serializable`, khóa `RentalOrders(Id)` bằng `UPDLOCK, HOLDLOCK` và đọc lại trạng thái đơn; sau khi kiểm tra còn hạn, thực hiện `UPDATE Vehicles SET LastScheduleSyncAt = ... WHERE Id = ... AND Status = Available`. Lệnh cập nhật giữ khóa xe đến cuối transaction và làm tăng `Vehicle.RowVersion`, trước khi truy vấn lịch trùng. Tầng dịch vụ bắt `DbUpdateConcurrencyException`, SQL `1205` (Deadlock), `50001` (Trigger bảo vệ) và lỗi khóa duy nhất; rollback và trả thông báo xung đột.
+- **BR-23 (Chống bấm đúp & Giới hạn đơn chờ mỗi khách):** Phía giao diện khóa nút ngay sau lần bấm đầu. Phía máy chủ mở transaction `ReadCommitted`, khóa `Users(Id)` bằng `UPDLOCK, HOLDLOCK` rồi mới kiểm tra và tạo đơn, để các yêu cầu cùng khách chạy tuần tự. Chặn 2 đơn `Pending` còn hạn trùng xe + giao thời gian và giới hạn tối đa **03 đơn `Pending` còn hạn** trên mỗi tài khoản. Snapshot giá, cọc và tiền thuê dùng cùng kết quả kiểm tra khả dụng tại bước tạo đơn.
 
 ### 4.3. Cọc, Cấn trừ, Thực thu, Hủy đơn & Quá hạn (`BR-10` → `BR-15`, `BR-21`, `BR-22`)
 - **BR-10 (Thu chi trực tiếp tại quầy):** Không thanh toán trực tuyến; Admin kiểm đếm tiền mặt/chuyển khoản tại quầy và ghi vào sổ `Payments`.
@@ -191,13 +198,16 @@ stateDiagram-v2
     $$\text{DepositHeld} = \sum \text{Deposit} - \sum \text{DepositRefund} - \sum_{\text{Method}=\text{DepositOffset}} (\text{RentalFee} + \text{Surcharge})$$
   - **Công thức Thực thu (`NetRevenue`):**
     $$\text{NetRevenue} = \sum \text{RentalFee} + \sum \text{Surcharge} - \sum \text{Refund}$$
+  - **Thu/hoàn/cấn trừ đồng thời:** `AddPayment`, giao xe và quyết toán dùng chung khóa `RentalOrders(Id)` trong transaction trước khi đọc sổ tiền. Hai thao tác hoàn cọc, hoặc hoàn cọc đối đầu cấn trừ/quyết toán, phải tính trên số dư sau thao tác đã commit; không được chi cùng số dư hai lần.
+  - **Sổ cọc bất nhất:** Chi tiết tài chính của đơn giữ nguyên số dư âm, hiển thị cảnh báo và từ chối hoàn/cấn trừ tiếp hoặc chốt quyết toán với `INVALID_DEPOSIT_BALANCE`. Preview trả HTTP `400`; giao diện khóa nút chốt khi preview lỗi hoặc đang cập nhật. Admin phải đối soát lịch sử trước khi tiếp tục. Luồng thêm bút toán riêng chỉ nhận số nguyên VND từ `1` đến `1.000.000.000` và giá trị enum hợp lệ.
+  - **Tổng cọc trên báo cáo/dashboard:** Tính trên toàn bộ lịch sử, giữ nguyên giá trị âm và cảnh báo nếu tổng âm. Đây là tổng toàn cửa hàng; khi đối soát vẫn cần kiểm tra sổ từng đơn vì số dư dương của đơn khác có thể bù số âm trong tổng.
   - *Ví dụ chuẩn:* Khách đặt cọc `2.000.000đ`. Khi trả xe, tổng tiền thuê (`300.000đ`) + phí trả trễ/hư gương (`250.000đ`) = `550.000đ`. Admin bật công tắc **Cấn trừ vào tiền cọc** $\rightarrow$ Hệ thống ghi: `RentalFee = 300.000đ (DepositOffset)`, `Surcharge = 250.000đ (DepositOffset)`, và `DepositRefund = 1.450.000đ (Cash)` trả lại tay khách. Kết quả: `DepositHeld = 2.000k − 1.450k − 550k = 0đ`, **`NetRevenue = 550.000đ`**!
 - **BR-13 & BR-14 (Phí trả trễ & Phí phát sinh):** Cho phép thời gian ân hạn **30 phút**; nếu `ReturnActualAt > ReturnExpectedAt.AddMinutes(30)`, số ngày trễ gợi ý tính theo số phút nguyên vượt mốc hẹn trả: `lateDays = (lateMinutes + 1439) / 1440`, `SuggestedLateFee = lateDays * UnitPriceSnapshot`. Admin có thể giữ nguyên hoặc điều chỉnh số tiền kèm lý do bắt buộc.
 - **BR-15 (Quy tắc Hủy đơn 2 luồng tách bạch – Miễn phí hủy):**
   - Đơn `Pending`: Khách bấm **Hủy đơn ngay** $\rightarrow$ chuyển thẳng sang `Cancelled` (`CancelSubType = CustomerSelfCancelled`), miễn phí 0đ.
   - Đơn `Confirmed`: Khách gửi `CancelRequest` $\rightarrow$ Admin duyệt hủy (`Approved` $\rightarrow$ `Cancelled`, miễn phí 0đ, giải phóng lịch xe ngay; nếu thời điểm gửi yêu cầu cách `PickupExpectedAt` `< 24 giờ` thì cộng `+1` vào `User.LateCancelOrNoShowCount`). Đơn `InProgress` không hủy được.
 - **BR-21 (Xử lý đơn quá hạn nhận xe – `ExpiredPending` & `NoShow`):**
-  - Đơn `Pending` có `PickupExpectedAt < VietnamTime.Now`: Tự động chuyển sang `Cancelled` (`CancelSubType = ExpiredPending`) khi truy vấn danh sách hoặc qua tác vụ nền định kỳ.
+  - Đơn `Pending` có `PickupExpectedAt < VietnamTime.Now`: Chuyển sang `Cancelled` (`CancelSubType = ExpiredPending`) khi gọi xử lý đơn hết hạn. Ngay trong `ConfirmOrderAsync`, hệ thống kiểm tra lại sau khi khóa đơn; nếu hết hạn thì lưu hủy, lịch sử và thông báo chưa đọc, commit rồi trả `ORDER_EXPIRED`. Vì vậy gọi trực tiếp lệnh xác nhận cũng không giữ xe cho đơn hết hạn.
   - Đơn `Confirmed` có `PickupExpectedAt.AddHours(2) < VietnamTime.Now` mà khách chưa nhận xe: Hiển thị cảnh báo quá hạn nổi bật để Admin bấm **Hủy do không đến nhận (`NoShow`)**, chuyển đơn sang `Cancelled`, giải phóng lịch xe ngay và cộng `+1` vào `User.LateCancelOrNoShowCount`.
 - **BR-22 (Gia hạn thuê & Trả xe sớm):** Khách hàng có nhu cầu gia hạn thêm ngày hoặc trả xe sớm hơn dự kiến phải liên hệ trực tiếp hotline/quầy cửa hàng; hệ thống không tự động sửa ngày trên đơn đang chạy từ phía khách.
 

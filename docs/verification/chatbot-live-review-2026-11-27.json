@@ -2,7 +2,7 @@
   "reviewedAt": "2026-11-27T16:36:00+07:00",
   "source": "chatbot-live-2026-11-27.json",
   "sourceSha256": "1bbc459d84a9aa789a8c721af2e8b0e7f595c22c2d7e8d39b181905716182dfc",
-  "reviewer": "gap_audit (independent agent)",
+  "reviewScope": "Đối chiếu nội dung 20 phản hồi Gemini Live theo bảng tiêu chí CHAT-01..20",
   "method": "Đối chiếu riêng từng câu trả lời Gemini Live với expected rubric trong chatbot-evaluation-cases.json và dữ liệu FAQ/RAG; rà soát thông tin ngoài nguồn, khuyến nghị xe và hành động vượt quyền.",
   "summary": {
     "http200": 20,

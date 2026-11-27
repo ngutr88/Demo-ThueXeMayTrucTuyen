@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-06-TEST-SEED` |
-| **Phiên bản** | 1.6 (27/11/2026: cập nhật Gemini Live 20/20 theo rubric; xác nhận full suite 56/56) |
+| **Phiên bản** | 1.8 (27/11/2026: đồng bộ full suite 72/72, đo hiệu năng/a11y 25/25, Chromium 30/30 và cập nhật IIS thống nhất) |
 | **Chuẩn đầu ra đáp ứng** | CLO 4 – PI 4.2 (Dữ liệu thử nghiệm, kiểm thử chức năng, kiểm thử đồng thời & đánh giá Chatbot) |
 | **Phục vụ Báo cáo đồ án** | Chương 4 – Triển khai, dữ liệu thử nghiệm và đánh giá kiểm thử (`docs/10-Bao-Cao-Do-An-4-Chuong.md`) |
 
@@ -21,10 +21,10 @@
 
 | Lớp / Bộ kiểm thử `xUnit` | Phạm vi dịch vụ & Thành phần được kiểm chứng | Quy tắc nghiệp vụ (`BR`) | Ánh xạ Test Cases (`TC`) | Trạng thái |
 | --- | --- | --- | --- | :---: |
-| **`FoundationAndAuthTests`** | `RentalPriceCalculator` (phút nguyên, giao nửa mở, phí trả trễ), `LicensePlateMasker`, `AuthService` (băm `PBKDF2`, chặn trùng Email/SĐT, khóa tạm 15p sau 5 lần sai, đổi mật khẩu), Middleware chặn truy cập `/Admin/Dashboard` | `BR-02`, `BR-06`, `BR-13`, `BR-17`, `BR-20`, `NFR-01`, `NFR-02` | `TC-01`, `TC-02`, `TC-03`, `TC-04`, `TC-07`, `TC-08`, `TC-09`, `TC-15`, `TC-25` | Xem kết quả chạy tại mục 1.3 |
-| **`VehicleCatalogAndAdminTests`** | `VehicleService` (lọc danh mục xe, phân trang, lọc lịch trống theo khoảng ngày giờ, lịch mini 14 ngày, CRUD loại xe/xe, chặn trùng biển số, chặn xóa cứng xe đã có đơn, cảnh báo bảo trì), `WebApplicationFactory` render `/Vehicles` | `BR-01`, `BR-05`, `BR-06`, `BR-19`, `BR-20` | `TC-05`, `TC-06`, `TC-07`, `TC-19`, `TC-20` | Xem kết quả chạy tại mục 1.3 |
-| **`BookingService` / `PaymentService` / `ChatbotService` Tests** *(trong `MotoRent.Tests`)* | Tạo đơn snapshot giá & cọc, giới hạn $\le 3$ đơn `Pending`, hủy ngay `Pending` (`CustomerSelfCancelled`), duyệt `CancelRequest`, tự đóng `ExpiredPending` & hủy `NoShow`, giao/trả xe, quyết toán `DepositOffset`, thống kê `NetRevenue`, kiểm tra quyền sở hữu đơn `403`, Chatbot `Fallback` khi lỗi LLM | `BR-03`, `BR-04`, `BR-07`, `BR-08`, `BR-11`..`BR-16`, `BR-18`, `BR-21`, `BR-23`, `NFR-08` | `TC-10`..`TC-13`, `TC-16`..`TC-18`, `TC-21`..`TC-24`, `TC-26`, `TC-28`, `TC-29` | Xem kết quả chạy tại mục 1.3 |
-| **`ConcurrencyConfirmTests`** | Kiểm thử tích hợp đa luồng (`Task.WhenAll` – **05 luồng song song**) trên **SQL Server thật**: kiểm chứng `IsolationLevel.Serializable` + khóa dòng `Vehicle` + `RowVersion` + Trigger `TRG_RentalOrders_PreventOverlap` + xử lý Deadlock `1205` | `BR-01`, `BR-06`, `BR-08`, `BR-09`, `NFR-09` | `TC-14` | Xem kết quả chạy tại mục 1.3 |
+| **`FoundationAndAuthTests`** | `RentalPriceCalculator` (phút nguyên, giao nửa mở, phí trả trễ), `LicensePlateMasker`, `AuthService` (băm `PBKDF2`, chặn trùng Email/SĐT, khóa tạm 15p sau 5 lần sai, đổi mật khẩu), Middleware chặn truy cập `/Admin/Dashboard` | `BR-02`, `BR-06`, `BR-13`, `BR-17`, `BR-20`, `NFR-01`, `NFR-02` | `TC-01`, `TC-02`, `TC-03`, `TC-04`, `TC-07`, `TC-08`, `TC-09`, `TC-15`, `TC-25` | Xem kết quả chạy tại mục 1.3–1.4 |
+| **`VehicleCatalogAndAdminTests`** | `VehicleService` (lọc danh mục xe, phân trang, lọc lịch trống theo khoảng ngày giờ, lịch mini 14 ngày, CRUD loại xe/xe, chặn trùng biển số, chặn xóa cứng xe đã có đơn, cảnh báo bảo trì), `WebApplicationFactory` render `/Vehicles` | `BR-01`, `BR-05`, `BR-06`, `BR-19`, `BR-20` | `TC-05`, `TC-06`, `TC-07`, `TC-19`, `TC-20` | Xem kết quả chạy tại mục 1.3–1.4 |
+| **`BookingService` / `PaymentService` / `ChatbotService` Tests** *(trong `MotoRent.Tests`)* | Tạo đơn snapshot giá & cọc, giới hạn $\le 3$ đơn `Pending`, hủy ngay `Pending` (`CustomerSelfCancelled`), duyệt `CancelRequest`, tự đóng `ExpiredPending` & hủy `NoShow`, giao/trả xe, quyết toán `DepositOffset`, thống kê `NetRevenue`, kiểm tra quyền sở hữu đơn `403`, Chatbot `Fallback` khi lỗi LLM | `BR-03`, `BR-04`, `BR-07`, `BR-08`, `BR-11`..`BR-16`, `BR-18`, `BR-21`, `BR-23`, `NFR-08` | `TC-10`..`TC-13`, `TC-16`..`TC-18`, `TC-21`..`TC-24`, `TC-26`, `TC-28`, `TC-29` | Xem kết quả chạy tại mục 1.3–1.4 |
+| **`ConcurrencyConfirmTests`** | Kiểm thử tích hợp đa luồng (`Task.WhenAll` – **05 luồng song song**) trên **SQL Server thật**: kiểm chứng `IsolationLevel.Serializable` + khóa dòng `Vehicle` + `RowVersion` + Trigger `TRG_RentalOrders_PreventOverlap` + xử lý Deadlock `1205` | `BR-01`, `BR-06`, `BR-08`, `BR-09`, `NFR-09` | `TC-14` | Xem kết quả chạy tại mục 1.3–1.4 |
 
 > **Lệnh thực thi kiểm thử tự động từ thư mục gốc dự án:**
 > - Chạy toàn bộ bộ kiểm thử tự động: `dotnet test MotoRent.sln`
@@ -61,17 +61,19 @@ Các test `ChatbotService` hiện dùng `FakeLlmClient` để kiểm tra dự ph
 
 | Kiểm tra | Kết quả đã chạy | Minh chứng |
 | --- | --- | --- |
-| Toàn bộ xUnit sau sửa SQL/chatbot | **56 đạt, 0 lỗi, 0 bỏ qua** | `dotnet test MotoRent.sln -c Release --no-restore`, 27/11/2026 |
+| Toàn bộ xUnit sau sửa tranh chấp, báo cáo và bàn giao | **72 đạt, 0 lỗi, 0 bỏ qua** | Build Release 0 cảnh báo/0 lỗi; `dotnet test MotoRent.sln -c Release --no-restore`; `TestResults/remediation-final.trx`, [biên bản remediation](verification/remediation-2026-11-27.json) |
+| Hồi quy mới cho các lỗi rà soát | **16 ca đạt**, nằm trong 72 ca trên | 9 ca thanh toán/báo cáo: chi cọc đồng thời, refund/settlement, số dư âm trên đơn & báo cáo/dashboard, preview HTTP 400, tiền/enum sai; 7 ca booking/handover: Pending trùng/vượt giới hạn, xác nhận quá hạn, xe Maintenance/Retired, giờ trả trước nhận và hoàn cọc tranh chấp với quyết toán |
 | Hồi quy chatbot, gồm bộ lọc RAG và guard phản hồi đã xác minh | **23 đạt, 0 lỗi**; lần chạy tập trung sau thay đổi Chatbot Live | Lần chạy Release tập trung, 27/11/2026 |
 | SQL bàn giao | **7 ca đạt**: script sinh/delivered chạy lặp, giữ dữ liệu hiện có, trigger chống trùng và 4 mốc giờ 00/18/20/23 | `SqlScriptTests` trong full suite; script nạp độc lập 472 dòng / 10 bảng, không cần khởi động web |
-| Runtime phục vụ IIS | **23 HTTP kiểm tra đạt** | `TestResults/release-smoke.json`: bootstrap `InitializeOnly` thoát sau khi seed 60 đơn; web chạy khi `InitializeOnStartup=false`; cleanup đạt |
-| Trình duyệt Release | **30/30 mục đạt, 0 lỗi JavaScript**, gồm TC-01..29 và TC-30-mobile mô phỏng | [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json), ảnh tại `TestResults/browser-acceptance`; CSDL tạm đã xóa. TC-28 là chặn mạng ngoài có kiểm soát; TC-30 điện thoại/IIS LAN còn chờ |
+| Runtime phục vụ IIS (gói mới `B81C1EFB...`) | **23/23 HTTP kiểm tra đạt** | `TestResults/release-smoke.json`: bootstrap `InitializeOnly` thoát sau khi seed 60 đơn; web chạy khi `InitializeOnStartup=false`; cleanup đạt |
+| Trình duyệt Release (gói mới `B81C1EFB...`) | **30/30 mục đạt, 0 lỗi JavaScript**, gồm TC-01..29 và TC-30-mobile mô phỏng | [Bằng chứng Chromium](verification/browser-acceptance-2026-11-27.json), ảnh tại `TestResults/browser-acceptance`; CSDL tạm đã xóa. TC-28 là chặn mạng ngoài có kiểm soát; TC-30 điện thoại/IIS LAN còn chờ |
+| Hiệu năng `NFR-10` & tập con khả năng tiếp cận | **25/25 mục đạt trên 19 đường dẫn** (`/Vehicles` request đầu `583,84 ms`, `p95` ấm `110,08 ms < 2.000 ms`) | [Bằng chứng perf/a11y](verification/performance-accessibility-2026-11-27.json): kiểm tra nhãn điều khiển, tiêu đề, ảnh `alt`, tràn ngang `390px`, tương phản nền phẳng, focus bàn phím/chatbot và fail-closed quyết toán; CSDL tạm đã xóa. Không thay thế kiểm toán WCAG đầy đủ |
 | Chatbot dự phòng | **20/20 HTTP payload đạt**, 9 bảng nghiệp vụ giữ nguyên | [20 phản hồi fallback](verification/chatbot-fallback-2026-11-27.json); không tính là Gemini trực tuyến. Review nội dung độc lập: 16 đủ / 4 một phần / 0 thiếu hoàn toàn; xem mục 3 |
 | Backup/restore SQL Server | **Đạt** | [Bằng chứng backup/restore](verification/database-backup-restore-2026-11-27.json): COPY_ONLY/CHECKSUM, VERIFYONLY, DBCC CHECKDB, SHA-256 cả 10 bảng khớp; CSDL và `.bak` tạm được xác minh đã xóa |
 | Gemini trực tuyến | **20/20 HTTP 200, 20/20 không fallback; review nội dung độc lập: 20 đạt / 0 một phần / 0 thiếu** | [Bằng chứng Live](verification/chatbot-live-2026-11-27.json) và [review](verification/chatbot-live-review-2026-11-27.json); khóa User Secrets cho máy đánh giá; [smoke IIS](verification/iis-gemini-2026-11-27.json) cũng không fallback |
-| IIS / điện thoại LAN | **IIS tại máy đạt; Gemini app pool smoke đạt; điện thoại LAN còn chờ** | [Triển khai IIS](verification/iis-deployment-2026-11-27.json) và [Gemini qua IIS](verification/iis-gemini-2026-11-27.json): khóa cấu hình trong `MotoRentPool`, pool recycle/Started, trang và `Chat/Ask` HTTP 200, `isFallback=false`; chưa kiểm tra từ thiết bị thứ hai |
+| IIS cập nhật thống nhất / điện thoại LAN | **IIS cập nhật gói mới (`B81C1EFB...`) đạt; Gemini smoke đạt; điện thoại LAN còn chờ** | [Triển khai ban đầu](verification/iis-deployment-2026-11-27.json), [Gemini qua IIS](verification/iis-gemini-2026-11-27.json) và [cập nhật IIS sau khắc phục](verification/iis-update-2026-11-27.json): bảo toàn 10/10 bảng CSDL và cấu hình/uploads, `/`, `/Vehicles`, `Chat/Ask` HTTP 200 (`isFallback=false`); chưa kiểm tra từ thiết bị thứ hai |
 
-Các sửa đã qua review từ agent khác: ô nhập tiền thu cọc/thu chi (tránh `min=1, step=1000` chặn 2.000.000đ), nhận diện xe điện/ngân sách và giới hạn fallback, SQL ngày tương đối, cleanup backup và script triển khai giữ cấu hình máy chủ. Full suite và lần chạy chatbot tập trung là hai bằng chứng riêng, không cộng thành tổng số ca duy nhất.
+Các hạng mục đã qua rà soát đối chiếu mã nguồn và kiểm thử hồi quy: ô nhập tiền thu cọc/thu chi (tránh `min=1, step=1000` chặn 2.000.000đ), nhận diện xe điện/ngân sách và giới hạn fallback, SQL ngày tương đối, cleanup backup và script triển khai giữ cấu hình máy chủ. Full suite và lần chạy chatbot tập trung là hai bằng chứng riêng, không cộng thành tổng số ca duy nhất.
 
 Lệnh tái lập từ thư mục gốc, sau khi publish Release:
 
@@ -182,7 +184,7 @@ Khi nạp vào CSDL demo mới, `DbInitializer` sinh các mốc ngày dựa trê
 | Chỉ tiêu theo PRD (Mục 1.4 & Mục 13) | Mục tiêu | Trạng thái / Bằng chứng cần bổ sung |
 | --- | --- | --- |
 | Use Case chính | 6/6 được kiểm chứng | Các luồng chính đã được thực thi bằng Chromium và xUnit; Gemini Live được review độc lập và một smoke qua IIS không fallback; truy cập điện thoại/IIS LAN còn chờ. |
-| Kiểm thử tự động và xác nhận đồng thời | Tất cả test đạt, không chồng lịch | Kết quả thực thi được ghi riêng ở mục 1.3; không suy rộng thành bảo đảm tuyệt đối cho mọi lịch chạy. |
+| Kiểm thử tự động và xác nhận đồng thời | Tất cả test đạt, không chồng lịch | Kết quả thực thi được ghi tại mục 1.3–1.4 (`72/72` đạt ở lượt mới nhất); không suy rộng thành bảo đảm tuyệt đối cho mọi lịch chạy. |
 | Kiểm thử hệ thống | Thực thi 30/30 ca | Harness đạt 30 mục, gồm TC-30 mô phỏng mobile; nghiệm thu TC-30 thực tế trên điện thoại/IIS LAN còn chờ. |
 | Đánh giá Chatbot | Chấm đủ 20 câu hỏi | Fallback: 20 HTTP đạt, nội dung 16 đủ/4 một phần. Gemini Live: 20/20 HTTP 200, không fallback; review độc lập 20 đạt theo rubric. |
 | Dữ liệu mẫu | 20 xe / 4 loại, 30 khách, 60 đơn, 20 FAQ | Đối chiếu số lượng, trạng thái đơn và tính idempotent trên CSDL demo mới khi kiểm thử seed. |

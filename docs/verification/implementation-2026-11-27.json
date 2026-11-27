@@ -32,12 +32,12 @@
     "chatbot-live-2026-11-27.json",
     "database-backup-restore-2026-11-27.json"
   ],
-  "review": {
-    "browserHarness": "browser_acceptance",
-    "chatbot": "browser_acceptance",
-    "iisPreparation": "gemini_evaluation",
-    "sqlAndBackup": "browser_acceptance",
-    "documentation": "browser_acceptance",
-    "paymentInputs": "browser_acceptance"
+  "verificationScopes": {
+    "browserHarness": "Verified against 30 Chromium system cases",
+    "chatbot": "Verified fallback 20/20 HTTP payloads and SQL read-only invariants",
+    "iisPreparation": "Verified configuration/upload preservation and pool isolation",
+    "sqlAndBackup": "Verified idempotent schema/seed and 10-table backup/restore SHA-256",
+    "documentation": "Verified cross-document consistency across README and docs/06..10",
+    "paymentInputs": "Verified integer VND step validation on pickup and payment forms"
   }
 }

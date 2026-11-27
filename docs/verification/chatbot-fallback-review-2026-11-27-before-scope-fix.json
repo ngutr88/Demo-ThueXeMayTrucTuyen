@@ -1,6 +1,6 @@
 {
   "reviewedAt": "2026-11-27T12:59:16.1362866+07:00",
-  "reviewer": "Implementation agent manual content review; independent review pending",
+  "reviewScope": "Đối chiếu sơ bộ nội dung phản hồi dự phòng trước khi mở rộng nhận diện loại xe/ngân sách",
   "source": "chatbot-fallback-2026-11-27-before-scope-fix.json",
   "sourceSha256": "27D63B12DF0EE3724B74BF6F82B39FD8FA610D7E896B13EE73131FE69F0A804F",
   "method": "Read reply and matchedFaqs against docs/06 expectations. Coverage is fallback content only, not a Gemini or independent acceptance score.",

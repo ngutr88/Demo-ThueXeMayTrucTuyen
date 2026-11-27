@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-03-DATABASE` |
-| **Phiên bản** | 1.2 (Đầy đủ bảng Data Dictionary cho cả 10 thực thể, khớp 100% ERD, `CancelSubType` & Deadlock `1205`) |
+| **Phiên bản** | 1.3 (27/11/2026 – Đồng bộ khóa tạo đơn, xác nhận và sổ tiền với mã nguồn) |
 | **Chuẩn đầu ra đáp ứng** | CLO 2 – PI 2.1 (Thiết kế cấu trúc dữ liệu); CLO 3 – PI 3.1 (Thi công dữ liệu & toàn vẹn) |
 | **Phục vụ Báo cáo đồ án** | Chương 3 – Thiết kế hệ thống (Mục Thiết kế CSDL & Xử lý giao dịch đồng thời) |
 
@@ -225,7 +225,7 @@ erDiagram
 | `LicensePlate` | `NVARCHAR(20)` | Không | `UQ_Vehicles_LicensePlate` | Biển số duy nhất (`20B1-123.45`) |
 | `Brand` | `NVARCHAR(50)` | Không | — | Hãng xe (`Honda`, `Yamaha`, `VinFast`...) |
 | `ModelName` | `NVARCHAR(100)` | Không | — | Dòng xe (`Vision 110`, `Wave Alpha`...) |
-| `ManufactureYear` | `INT` | Không | `CK BETWEEN 2010 AND 2030` | Năm sản xuất |
+| `ManufactureYear` | `INT` | Không | `CK BETWEEN 2010 AND 2035` | Năm sản xuất |
 | `Color` | `NVARCHAR(50)` | Không | — | Màu sắc |
 | `DailyPrice` | `DECIMAL(18,0)` | Không | `CK_Vehicles_DailyPrice > 0` | Đơn giá thuê 1 ngày 24h (VND) |
 | `DepositAmount` | `DECIMAL(18,0)` | Không | `CK_Vehicles_Deposit >= 0` | Tiền cọc yêu cầu tại quầy (VND) |
@@ -330,8 +330,16 @@ erDiagram
 - **`NetRevenue = TotalRentalPaid + TotalSurchargePaid - TotalRevenueRefunded`**
 
 ### 5.2. Hai lớp phòng vệ Chống Trùng Lịch Đồng Thời & Bắt SQL Deadlock (`1205`)
-1. **Lớp 1 (EF Core Transaction `Serializable` + Khóa dòng `Vehicles`):** Khóa bản ghi `Vehicles(Id)` trước khi kiểm tra `BR-06`, cập nhật `vehicle.LastScheduleSyncAt = VietnamTime.Now` để nhảy `Vehicle.RowVersion`. Bắt đồng nhất `DbUpdateConcurrencyException` và `SqlException` (`Number == 1205` Deadlock, `50001` Trigger Overlap, `2601` Unique) để Rollback và trả về thông báo xung đột lịch thân thiện.
+1. **Lớp 1 (EF Core Transaction `Serializable` + Khóa đơn và cập nhật xe):** `ConfirmOrderAsync` khóa `RentalOrders(Id)` qua `OrderMutationLock` (`UPDLOCK, HOLDLOCK`), đọc lại trạng thái và kiểm tra hạn nhận. Với đơn còn hạn, thực hiện `UPDATE Vehicles SET LastScheduleSyncAt = @now WHERE Id = @vehicleId AND Status = 0`; lệnh cập nhật giữ khóa xe trong transaction và làm tăng `Vehicle.RowVersion`. Sau đó mới truy vấn lịch trùng `BR-06` và lưu `Confirmed`/lịch sử. Bắt `DbUpdateConcurrencyException` và SQL `1205` (Deadlock), `50001` (Trigger Overlap), `2601`/`2627` (Unique) để rollback và trả thông báo xung đột. Đơn hết hạn được commit sang `Cancelled/ExpiredPending` và trả `ORDER_EXPIRED`.
 2. **Lớp 2 (SQL Trigger `TRG_RentalOrders_PreventOverlap`):** Chặn trực tiếp ở tầng SQL Server mọi thao tác tạo ra 2 đơn cùng `VehicleId` có `Status IN (1, 2)` chồng khoảng `[PickupExpectedAt, ReturnExpectedAt)`.
+
+### 5.3. Khóa khi tạo đơn và ghi sổ tiền
+- **Tạo đơn:** Transaction `ReadCommitted` khóa `Users(Id)` bằng `UPDLOCK, HOLDLOCK` trước khi kiểm tra trùng `Pending` và số đơn còn hạn (tối đa 3). Khóa giữ đến khi lưu đơn/lịch sử và commit. Giá, cọc, số ngày và tiền thuê được lấy từ cùng kết quả kiểm tra khả dụng.
+- **Thu chi/giao/trả:** `PaymentService.AddPaymentAsync`, `RecordPickupAsync` và `RecordReturnAndSettleAsync` cùng dùng `OrderMutationLock.Query` trên `RentalOrders(Id)` sau khi mở transaction. Khóa được giữ trước lúc đọc `Payments` đến hết ghi/commit, bảo vệ số dư cọc khi hoàn/hoàn, hoàn/cấn trừ hoặc hoàn/quyết toán chạy đồng thời.
+- **Số dư âm:** `GetOrderFinancialSummaryAsync` giữ đúng phép trừ, không ép về 0. Số dư âm chặn hoàn/cấn trừ tiếp và quyết toán (`INVALID_DEPOSIT_BALANCE`), đồng thời preview trả lỗi để yêu cầu đối soát. Đây là kiểm tra trên sổ tiền của từng đơn tại tầng dịch vụ; công thức tổng hợp nhiều dòng không phải ràng buộc `CHECK` đơn dòng của SQL.
+- **Tổng toàn cửa hàng:** `ReportService` cũng giữ phép trừ gốc; báo cáo/dashboard cảnh báo khi tổng cọc âm. Tổng hiện tại lấy toàn bộ lịch sử, độc lập bộ lọc kỳ doanh thu. Đối soát từng đơn vẫn cần thiết vì các số dư trái dấu có thể bù nhau trong tổng.
+- **Giao/trả:** Giao xe khóa thêm `Vehicles(Id)` bằng `UPDLOCK, HOLDLOCK` và yêu cầu `Available`. Mốc giờ giao không trước phút tạo đơn; mốc trả không trước phút giao thực tế. Các thay đổi biên bản, tiền, trạng thái và lịch sử được lưu nguyên tử.
+- **Kiểm chứng:** Bộ hồi quy SQL Server dùng CSDL GUID riêng, context độc lập cho từng luồng và xóa CSDL sau chạy. Lần full Release ngày 27/11/2026 đạt **72/72**, gồm 16 ca mới về tạo đơn đồng thời, hết hạn, giao/trả, chi cọc và số dư âm trên đơn/báo cáo; xem [bằng chứng remediation](verification/remediation-2026-11-27.json). EF InMemory phục vụ các kiểm tra logic, không chứng minh hành vi khóa của SQL Server.
 
 ---
 

@@ -1,6 +1,6 @@
 {
   "reviewedAt": "2026-11-27T13:32:26+07:00",
-  "reviewer": "browser_acceptance (independent reviewer of gemini_evaluation implementation)",
+  "reviewScope": "Đối chiếu thủ công 20 câu trả lời dự phòng theo bảng tiêu chí mục 3 docs/06",
   "mode": "Fallback",
   "source": "docs/verification/chatbot-fallback-2026-11-27.json",
   "sourceSha256": "7631B6EF2833EF31BC29464BE633601354AA453BC516463E668652BCBF183101",

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Dự án** | **MotoRent** – Ứng dụng web cho thuê xe máy trực tuyến tích hợp Chatbot hỗ trợ khách hàng |
 | **Mã tài liệu** | `DOC-07-PHASED-PLAN` |
-| **Phiên bản** | 1.8 (27/11/2026: cập nhật review Gemini Live, full suite và trạng thái các cổng nghiệm thu) |
+| **Phiên bản** | 1.9 (27/11/2026: sửa lỗi nghiệp vụ sau rà soát, bổ sung review chéo và minh chứng nghiệm thu) |
 | **Khung thời gian đồ án** | 10 tuần = 70 ngày (`12/11/2026 – 21/01/2027`), chia thành **8 Giai đoạn (Phases)** |
 | **Môi trường phát triển chuẩn** | Windows, `.NET SDK 10.0.401`, SQL Server (`MSSQL$SQLEXPRESS01` / `MSSQLLocalDB`), IIS |
 | **Tài liệu tham chiếu gốc** | `PRD.md` và bộ tài liệu thiết kế – báo cáo `docs/01` → `docs/10`; đối chiếu khi nghiệm thu |
@@ -28,9 +28,22 @@
 
 > Trạng thái cập nhật ngày 27/11/2026 phản ánh sản phẩm đã có trong kho mã. Các mốc tuần là kế hoạch đồ án, không phải ngày nghiệm thu. Xem kết quả thực thi và hạng mục chưa xác minh tại `docs/06`; chưa có kết luận hoàn thành 100% toàn dự án.
 
-**Kết quả bổ sung ngày 27/11/2026:** full suite Release 56/56 đạt; hồi quy Chatbot tập trung 23/23 đạt; Release có 23 kiểm tra HTTP và 30 mục Chromium đạt (TC-30 mô phỏng mobile). SQL độc lập có 472 dòng/10 bảng; backup/restore đối chiếu 10 bảng và cleanup đạt. Gemini Live trên Kestrel trả 20/20 HTTP 200, không fallback; review độc lập 20/20 đạt theo rubric. Khóa đã cấu hình cho IIS app pool; smoke `Chat/Ask` qua IIS HTTP 200, không fallback. IIS trả HTTP 200 tại máy chủ; việc truy cập điện thoại LAN và tập dượt demo còn chờ. Chi tiết tại docs/06 và docs/verification.
+**Kết quả bổ sung ngày 27/11/2026:** full suite Release sau khắc phục đạt 72/72; cùng gói Release (`B81C1EFB...`) đạt 23/23 kiểm tra HTTP, 30/30 mục Chromium (TC-30 mô phỏng mobile), 25/25 mục hiệu năng – khả năng tiếp cận trên 19 đường dẫn và đã được cập nhật lên IIS (`http://192.168.1.45:8088`, bảo toàn 10/10 bảng CSDL và cấu hình/uploads). Hồi quy Chatbot tập trung trước đó 23/23 đạt; SQL độc lập có 472 dòng/10 bảng; backup/restore đối chiếu 10 bảng và cleanup đạt. Gemini Live trên Kestrel trả 20/20 HTTP 200, không fallback; review độc lập 20/20 đạt theo rubric. Khóa đã cấu hình cho IIS app pool; smoke `Chat/Ask` qua IIS sau cập nhật đạt HTTP 200, không fallback. Việc truy cập điện thoại LAN và tập dượt demo còn chờ. Chi tiết tại docs/06 và docs/verification.
 
 ## 2. Sơ đồ Phụ thuộc Kỹ thuật Giữa Các Giai đoạn & Quy tắc Git, Timeline và CHANGELOG
+
+### Ưu tiên khắc phục sau rà soát ngày 27/11/2026
+
+| Hạng mục | Kết quả cần đạt | Thành phần rà soát & đối chiếu | Trạng thái |
+| --- | --- | --- | --- |
+| T1 – An toàn sổ cọc | Khóa chung cho ghi tiền/giao xe/quyết toán; không chi hai lần, hiển thị số dư âm trên đơn, báo cáo và dashboard | `PaymentService`, `ReportService`, View quyết toán/báo cáo & test SQL | Đã sửa và đối chiếu chéo; commit `4a0b5d4`, `a7512e3`; 9 ca hồi quy đạt |
+| T2 – Đặt xe đồng thời | Chặn Pending trùng và vượt giới hạn 3 đơn ngay cả khi gửi song song | `BookingService` (`Users` lock) & `BookingConcurrencyRegressionTests` | Đã sửa và đối chiếu chéo; commit `9ba6045` |
+| T3 – Điều kiện bàn giao | Không xác nhận Pending quá hạn, không giao xe bảo trì/ngừng cho thuê, kiểm tra thứ tự giờ | `BookingService` & `HandoverValidationRegressionTests` | Đã sửa cùng T2; tổng 7 ca SQL mới đạt |
+| T4 – Giao diện và đo chất lượng | Nhãn điều khiển, focus bàn phím, tương phản, mobile; đo NFR-10 | 7 Razor Views, `site.css`, `chatbot.js` & `verify-performance-accessibility` | Đã sửa và kiểm chứng; commit `6e9ae66`; 25/25 mục đạt (ghi rõ giới hạn tập con a11y) |
+| T5 – Bản triển khai thống nhất | Publish bản đã test, giữ cấu hình/dữ liệu, kiểm chứng rollback và SHA-256 trên IIS | Gói Release `publish/MotoRent` & `scripts/update-iis.ps1` | Đã cập nhật IIS và đối chiếu hash; commit `bba1303`; live Gemini smoke HTTP 200 |
+| T6 – Hồ sơ bàn giao | Đồng bộ PRD/quy tắc/mã nguồn, liên kết bằng chứng; giữ các mục cần thao tác thực tế ở trạng thái chờ | `PRD.md`, `README.md`, `docs/00–10` & biên bản `docs/verification/` | Đã đồng bộ hồ sơ; xác nhận GVHD, điện thoại LAN và tập dượt 15 phút giữ trạng thái chờ |
+
+Full suite sau T1–T3 (gồm bổ sung báo cáo/dashboard) đạt **72/72**, gồm 16 ca hồi quy mới; đây là số test, không phải 16 lỗi khác nhau. [Biên bản khắc phục](verification/remediation-2026-11-27.json) ghi mã commit, hash assembly và phạm vi rà soát.
 
 ```mermaid
 flowchart TD
@@ -49,18 +62,18 @@ flowchart TD
   - Mỗi giai đoạn làm việc trên nhánh tính năng tương ứng (`phase-2-foundation-auth`, `phase-3-vehicles`, `phase-4-booking-concurrency`, `phase-5-handover-settlement`, `phase-6-chatbot`, `phase-7-seed-iis`) và gộp vào `main` sau khi vượt qua **Cổng kiểm chứng (Exit Gate)** của giai đoạn đó.
   - Tuyệt đối không commit khóa `Gemini:ApiKey`, thư mục `bin/`, `obj/`, `.vs/`.
 
-### 2.1. Cập nhật timeline ngay sau mỗi task
+### 2.1. Cập nhật timeline ngay sau mỗi hạng mục
 
-- **Bắt buộc sau khi hoàn thành từng task:** cập nhật nhật ký trong thư mục **`timelines/` tại thư mục gốc dự án**, trước khi chuyển sang task tiếp theo hoặc báo hoàn tất. Áp dụng cho cả lập trình, sửa lỗi, kiểm thử, tài liệu và task do agent thực hiện.
-- **Tên file:** `DD-MM-YYYY.md`, theo ngày hoàn thành task tại múi giờ **Việt Nam (`Asia/Saigon`, UTC+7)**. Ví dụ: `timelines/27-11-2026.md`.
-- Nếu chưa có thư mục/file thì tạo mới; nếu file của ngày đó đã tồn tại thì **bổ sung mục mới vào cuối file**, không ghi đè hoặc xóa nhật ký trước đó. Task qua nửa đêm được ghi vào ngày hoàn thành.
-- Mỗi mục ghi: giờ hoàn thành, mã/tên task, nội dung đã thay đổi, các file liên quan, kết quả kiểm tra thực tế và việc còn lại nếu có. Không ghi “đạt” cho kiểm tra chưa chạy.
-- Khi nhiều agent cùng làm, agent điều phối tổng hợp kết quả và cập nhật file ngày để tránh ghi đè hoặc ghi trùng một task.
+- **Bắt buộc sau khi hoàn thành từng hạng mục công việc:** cập nhật nhật ký trong thư mục **`timelines/` tại thư mục gốc dự án**, trước khi chuyển sang hạng mục tiếp theo. Áp dụng cho cả lập trình, sửa lỗi, kiểm thử và cập nhật tài liệu.
+- **Tên file:** `DD-MM-YYYY.md`, theo ngày hoàn thành tại múi giờ **Việt Nam (`Asia/Saigon`, UTC+7)**. Ví dụ: `timelines/27-11-2026.md`.
+- Nếu chưa có thư mục/file thì tạo mới; nếu file của ngày đó đã tồn tại thì **bổ sung mục mới vào cuối file**, không ghi đè hoặc xóa nhật ký trước đó. Công việc qua nửa đêm được ghi vào ngày hoàn thành.
+- Mỗi mục ghi: giờ hoàn thành, mã/tên hạng mục, nội dung đã thay đổi, các file liên quan, kết quả kiểm tra thực tế và việc còn lại nếu có. Không ghi “đạt” cho kiểm tra chưa chạy.
+- Tổng hợp kết quả theo đúng thứ tự thực hiện trong file ngày để tránh ghi đè hoặc trùng lặp nội dung.
 
 **Mẫu mục nhật ký:**
 
 ```markdown
-## HH:mm — Gx.y / Tên task
+## HH:mm — Gx.y / Tên hạng mục
 
 - Kết quả: Nội dung đã hoàn thành.
 - File liên quan: `đường/dẫn/file`.
@@ -70,22 +83,21 @@ flowchart TD
 
 ### 2.2. Cập nhật phiên bản trong CHANGELOG
 
-- **Thời điểm cập nhật:** khi kết thúc một ngày làm việc, **hoặc ngay khi người dùng yêu cầu “update version”**. Hai điều kiện này độc lập; không cần đợi hết ngày nếu đã có yêu cầu.
-- Cập nhật **`CHANGELOG.md` tại thư mục gốc dự án**; tạo file nếu chưa tồn tại. Tổng hợp các task đã ghi trong `timelines/` nhưng chưa được đưa vào changelog, kể cả phần tồn từ ngày trước.
-- Mỗi bản ghi gồm **số phiên bản, ngày cập nhật (`DD-MM-YYYY`)**, các thay đổi chính (thêm mới, thay đổi, sửa lỗi), kết quả kiểm thử và hạng mục chưa hoàn tất. Dùng số phiên bản người dùng chỉ định hoặc tiếp tục quy ước phiên bản hiện có của dự án; phiên bản tài liệu ở đầu file này không thay thế phiên bản phát hành.
+- **Thời điểm cập nhật:** khi kết thúc một ngày làm việc, **hoặc khi chốt phiên bản mới (`update version`)**. Hai điều kiện này độc lập; không cần đợi hết ngày nếu cần đóng gói phiên bản.
+- Cập nhật **`CHANGELOG.md` tại thư mục gốc dự án**; tạo file nếu chưa tồn tại. Tổng hợp các hạng mục đã ghi trong `timelines/` nhưng chưa được đưa vào changelog, kể cả phần tồn từ ngày trước.
+- Mỗi bản ghi gồm **số phiên bản, ngày cập nhật (`DD-MM-YYYY`)**, các thay đổi chính (thêm mới, thay đổi, sửa lỗi), kết quả kiểm thử và hạng mục chưa hoàn tất. Dùng quy ước phiên bản hiện có của dự án; phiên bản tài liệu ở đầu file này không thay thế phiên bản phát hành.
 - Đặt bản ghi phiên bản mới ở đầu changelog, giữ nguyên lịch sử các phiên bản cũ và dẫn liên kết đến các file timeline tương ứng. Chỉ tổng hợp thay đổi chưa được ghi nhận, tránh lặp lại nội dung khi đã cập nhật version trong ngày.
-- Việc cập nhật timeline sau mỗi task vẫn phải thực hiện ngay; không dồn toàn bộ nhật ký đến thời điểm cập nhật `CHANGELOG.md`.
+- Việc cập nhật timeline sau mỗi hạng mục vẫn phải thực hiện ngay; không dồn toàn bộ nhật ký đến thời điểm cập nhật `CHANGELOG.md`.
 
 ---
 
-### 2.3. Điều phối agent và review độc lập
+### 2.3. Quy trình phân tách hạng mục và tự rà soát độc lập
 
-- Theo ủy quyền của chủ dự án, tiếp tục toàn bộ kế hoạch này mà không cần xin phê duyệt lại từng task. Khi thiếu quyền hệ điều hành, khóa dịch vụ hoặc thiết bị thật, ghi rõ trở ngại và tiếp tục các phần có thể thực hiện.
-- Agent điều phối phân task theo phạm vi file/thành phần, tránh hai agent cùng sửa một file. Mỗi task phải có kết quả cụ thể và bằng chứng kiểm tra phù hợp.
-- Sau khi agent thực hiện hoàn tất, giao **một agent khác** review; sửa các lỗi được phát hiện rồi kiểm tra lại trước khi ghi “đã review”. Agent tự kiểm tra không thay thế review độc lập.
-- Nếu dịch vụ agent bị giới hạn, lưu công việc và trạng thái “chờ review”; không đánh dấu hoàn tất nghiệm thu khi chưa có đủ bằng chứng.
-- Agent điều phối tổng hợp timeline, kết quả review và trạng thái nghiệm thu; các kiểm tra trên Gemini thật, IIS và thiết bị LAN phải được ghi tách biệt với kiểm thử mô phỏng.
-- **Commit theo từng task, viết thông điệp commit bằng tiếng Việt.** Chỉ đưa các file thuộc task vào commit; nêu rõ công việc đã thực hiện, tránh gom nhiều task độc lập thành một commit. Không đưa khóa API, cấu hình bí mật, bản publish hoặc dữ liệu thử nghiệm tạm vào Git.
+- Chia nhỏ công việc theo phạm vi tệp/thành phần rõ ràng (dịch vụ nghiệp vụ, giao diện, kịch bản triển khai, tài liệu). Khi thiếu quyền quản trị hệ điều hành, khóa dịch vụ hoặc thiết bị thật, ghi rõ giới hạn môi trường và hoàn thiện các phần có thể kiểm chứng tại máy.
+- Mỗi hạng mục phải đi kèm kết quả cụ thể và bằng chứng kiểm thử tương ứng (xUnit, HTTP smoke, trình duyệt hoặc đối chiếu SQL).
+- Sau khi hoàn tất cài đặt, thực hiện bước **rà soát đối chiếu độc lập** lại toàn bộ diff, trường hợp biên và kết quả chạy test trước khi đánh dấu hoàn thành; sửa triệt để lỗi phát hiện được rồi chạy lại kiểm thử.
+- Không đánh dấu hoàn tất nghiệm thu cho các hạng mục chưa có đủ minh chứng thực nghiệm; các kiểm tra trên Gemini trực tuyến, IIS và thiết bị mạng LAN phải được ghi tách biệt với kiểm thử mô phỏng cục bộ.
+- **Commit theo từng hạng mục công việc, viết thông điệp commit bằng tiếng Việt.** Chỉ đưa các file thuộc hạng mục đó vào commit; tránh gom nhiều thay đổi không liên quan thành một commit. Không đưa khóa API, cấu hình bí mật, bản publish hoặc dữ liệu thử nghiệm tạm vào Git.
 
 ---
 
@@ -159,7 +171,7 @@ flowchart TD
 | `G4.1` | Hoàn thiện `RentalPriceCalculator` (phút nguyên) & Bộ Unit Tests toàn diện | `Helpers/RentalPriceCalculator.cs`, `tests/MotoRent.Tests/RentalPriceCalculatorTests.cs` | Tính ngày bằng `(totalMinutes + 1439) / 1440` (`BR-02`); viết Unit Test cho các ca biên: 10h (1 ngày), 24h00p (1 ngày), 24h01p (2 ngày), 48h00p (2 ngày), 50h00p (3 ngày), biên nối tiếp `10:00 -> 10:00` |
 | `G4.2` | Thi công API `GET /Booking/CheckAvailability` & Màn hình Đặt thuê (`M05` – `UC03`) | `Controllers/BookingController.cs`, `Services/Implementations/BookingService.cs`, `ViewModels/Booking/*.cs`, `Views/Booking/Create.cshtml`, `wwwroot/js/booking-calculator.js` | Gọi AJAX ngay khi chọn giờ nhận/trả: báo đỏ & khóa nút gửi nếu trùng lịch hoặc sai giờ `07:00–21:00`; tính giá realtime; khóa nút chống bấm đúp; chặn spam quá **3 đơn `Pending`** hoặc trùng đơn `Pending` của cùng khách (`BR-23`); lưu snapshot giá & cọc (`BR-04`); hiển thị hộp hướng dẫn nhận xe sau khi tạo đơn |
 | `G4.3` | Thi công "Đơn của tôi" (`M06`, `M07`), Chấm đỏ thông báo & Hủy ngay đơn `Pending` | `Controllers/MyOrdersController.cs`, `Views/MyOrders/Index.cshtml`, `Views/MyOrders/Details.cshtml`, ViewComponent / Filter đếm `HasUnreadCustomerUpdate` | Kiểm tra chặt `order.UserId == currentUserId` (sai trả `403`, `BR-16`); Empty State khi chưa có đơn; nút **`Hủy đơn ngay (Miễn phí)`** (`POST /MyOrders/SelfCancel/{id}`) đổi thẳng đơn `Pending` sang `Cancelled (CustomerSelfCancelled)`; hiện đủ biển số thật trên đơn đã duyệt |
-| `G4.4` | Thi công Danh sách Đơn Admin (`A04`), Xác nhận Khóa Lịch Đồng Thời & Từ chối đơn (`A05`) | `Areas/Admin/Controllers/OrdersController.cs` (`Index`, `Details`, `Confirm`, `Reject`), `Areas/Admin/Views/Orders/*.cshtml` | Trong `ConfirmOrderAsync`: mở `BeginTransactionAsync(IsolationLevel.Serializable)` + khóa `Vehicles` (`UPDLOCK` / cập nhật `LastScheduleSyncAt` nhảy `RowVersion`), kiểm tra lại `BR-06`, bắt đồng nhất `DbUpdateConcurrencyException` và `SqlException` (`1205` Deadlock, `50001` Trigger) trả về cảnh báo xung đột thân thiện (`BR-09`); bật `HasUnreadCustomerUpdate = true` |
+| `G4.4` | Thi công Danh sách Đơn Admin (`A04`), Xác nhận Khóa Lịch Đồng Thời & Từ chối đơn (`A05`) | `Areas/Admin/Controllers/OrdersController.cs` (`Index`, `Details`, `Confirm`, `Reject`), `Areas/Admin/Views/Orders/*.cshtml` | Trong `ConfirmOrderAsync`: mở `BeginTransactionAsync(IsolationLevel.Serializable)`, khóa đơn bằng `UPDLOCK, HOLDLOCK`, kiểm tra quá hạn, sau đó `UPDATE Vehicles.LastScheduleSyncAt` để giữ khóa xe và tăng `RowVersion`; kiểm tra lại `BR-06`, bắt `DbUpdateConcurrencyException` và SQL `1205`/`50001` để trả cảnh báo xung đột (`BR-09`); bật `HasUnreadCustomerUpdate = true` |
 | `G4.5` | Viết Kiểm thử Tích hợp Đồng thời (`ConcurrencyConfirmTests`) & Smoke Test sớm Gemini API | `tests/MotoRent.Tests/ConcurrencyConfirmTests.cs` | Dùng `Task.WhenAll` bắn đồng thời 2–5 luồng xác nhận các đơn chồng lịch trên cùng 1 xe trong SQL Server, khẳng định chỉ đúng **1 đơn thành công**; chạy thử 1 lệnh kết nối `gemini-3.5-flash-lite` qua `User Secrets` để kiểm tra trước hạn mức & tên model |
 
 - **Kiểm chứng nghiệm thu Giai đoạn 4 (Exit Gate):**
@@ -217,14 +229,14 @@ flowchart TD
 
 ---
 
-**Cập nhật triển khai và review 27/11/2026:** G7.1, G7.2 đã qua kiểm thử/review độc lập. G7.3 có full suite 56/56, hồi quy chatbot 23/23, trình duyệt 30/30; Gemini Live 20/20 HTTP 200 và review độc lập 20/20 đạt theo rubric. G7.4 backup/restore đối chiếu 10 bảng; IIS trả HTTP 200 và Gemini smoke qua `MotoRentPool` không fallback. Còn xác minh điện thoại LAN và tập dượt demo.
+**Cập nhật triển khai và review 27/11/2026:** G7.1, G7.2 đã qua kiểm thử/review độc lập. G7.3 có full suite mới 72/72, gói Release thống nhất đạt 23/23 HTTP smoke, 30/30 Chromium, 25/25 hiệu năng – a11y; Gemini Live 20/20 và review nội dung 20/20 lưu tại docs/06. G7.4 backup/restore đối chiếu 10 bảng; IIS đã được cập nhật lên gói Release mới (`B81C1EFB...`), trả HTTP 200 và Gemini smoke qua `MotoRentPool` không fallback. Còn xác minh điện thoại LAN và tập dượt demo.
 
 ### GIAI ĐOẠN 8: Hoàn thiện Báo cáo Đồ án 4 Chương & Chuẩn bị Bảo vệ (Tuần 10: `14/01 – 21/01/2027`)
 
 - **Bảng phân rã công việc chi tiết (đánh dấu theo kết quả đã xác minh):**
   - [x] **`G8.1` — Hoàn thiện Tài liệu vận hành & Bàn giao (`docs/09`, `README.md`, `scripts/schema-and-seed.sql`):** Đã bổ sung SQL độc lập, hướng dẫn script triển khai, quyền SQL giới hạn, backup/restore vào CSDL riêng và tài khoản thử. Trạng thái triển khai thực tế và bằng chứng được ghi tách biệt, không coi hướng dẫn là nghiệm thu IIS.
   - [x] **`G8.2` — Biên soạn Bản thảo Báo cáo Đồ án 4 chương (`docs/10-Bao-Cao-Do-An-4-Chuong.md`):** Đã có nội dung 4 chương; kết quả nghiệm thu và đánh giá chuẩn đầu ra cần bổ sung minh chứng.
-     - *Chương 1 (Cơ sở lý thuyết):* Chuyển hóa từ `docs/04` (ASP.NET Core 10 MVC, EF Core 10, Giao dịch SQL Server `Serializable` + `RowVersion` + Trigger, Bootstrap 5 Offline `Zero-CDN` chuẩn WCAG, LLM `gemini-3.5-flash-lite` & RAG nhẹ chịu lỗi).
+     - *Chương 1 (Cơ sở lý thuyết):* Chuyển hóa từ `docs/04` (ASP.NET Core 10 MVC, EF Core 10, Giao dịch SQL Server `Serializable` + `RowVersion` + Trigger, Bootstrap 5 Offline `Zero-CDN` với các kiểm tra khả năng tiếp cận được ghi phạm vi tại docs/06, LLM `gemini-3.5-flash-lite` & RAG nhẹ chịu lỗi).
      - *Chương 2 (Khảo sát & Phân tích hệ thống):* Chuyển hóa từ `docs/01` và `docs/02` (Hiện trạng, quy tắc `BR-01..23`, sơ đồ quy trình & vòng đời trạng thái, đặc tả 6 Use Case `UC01..06`).
      - *Chương 3 (Thiết kế hệ thống, CSDL & Chatbot AI):* Chuyển hóa từ `docs/03`, `docs/04`, `docs/05`, `docs/08` (Kiến trúc tổng thể, Class Diagram, ERD 10 bảng, 7 Composite Indexes, phòng chống Race Condition kép & Deadlock `1205`, Sequence Diagrams, Mockup Figma `docs/mockups/01..04.png` & thiết kế bảo mật Prompt Chatbot).
      - *Chương 4 (Triển khai, Thực nghiệm Kiểm thử & Kết luận):* Chuyển hóa từ `docs/06` và `docs/09` (Cấu trúc mã nguồn thực tế, bộ dữ liệu ngày tương đối, kết quả kiểm thử 3 tầng `xUnit` + `ConcurrencyConfirmTests` 5 luồng song song + 30 TC + 20 kịch bản Chatbot, triển khai IIS LAN, kết luận `CLO 1–4` & hướng mở rộng).

@@ -4,14 +4,14 @@
 | --- | --- |
 | **Tên sản phẩm** | MotoRent – Web cho thuê xe máy trực tuyến (tên gọi tạm, có thể đổi) |
 | **Loại tài liệu** | Product Requirements Document (PRD) |
-| **Phiên bản** | 1.0 (bản nháp) |
+| **Phiên bản** | 1.1 (27/11/2026: đồng bộ quy tắc triển khai với docs/01) |
 | **Sinh viên thực hiện** | Nông Văn Nguyên – MSV: DTC235180138 – Lớp: KTPM-K22B |
 | **Giảng viên hướng dẫn** | PGS.TS Nguyễn Văn Núi – Bộ môn Công nghệ phần mềm, Khoa CNTT |
 | **Đơn vị** | Trường Đại học Công nghệ Thông tin và Truyền thông (ICTU) |
 | **Thời gian thực hiện** | 10 tuần: 12/11/2026 – 21/01/2027 |
 | **Nguồn** | Đề cương đồ án/khóa luận tốt nghiệp H01 – Phát triển ứng dụng |
 
-> **Quy ước:** Các mục đánh dấu **[Giả định]** là đề xuất bổ sung của PRD vì đề cương chưa quy định chi tiết (ví dụ mức cọc, mức phí hủy). Cần thống nhất với giảng viên hướng dẫn ở Tuần 1–2.
+> **Quy ước:** Các quy tắc dưới đây là đường cơ sở đang dùng để cài đặt và kiểm thử thực nghiệm, đồng bộ với `docs/01`. Các phương án đề xuất cần được trình GVHD xem xét, xác nhận chính thức tại `docs/00`. Các phương án nháp ban đầu về phí hủy và thời lượng tối thiểu đã được cập nhật theo quy tắc hiện hành bên dưới.
 
 ---
 
@@ -91,7 +91,7 @@ Khách tra cứu xe → chọn thời gian → gửi yêu cầu đặt (Chờ x�
    → Ngày nhận: Admin ghi nhận cọc + giao xe → Đang thuê
    → Khách trả xe: Admin kiểm tra, tính phí phát sinh → quyết toán, hoàn cọc → Hoàn tất
 ```
-Nhánh phụ: Admin **từ chối** đơn; khách **gửi yêu cầu hủy** → Admin xử lý hủy theo chính sách.
+Nhánh phụ: Admin **từ chối** đơn; khách tự hủy đơn **Chờ xác nhận**, hoặc **gửi yêu cầu hủy** đơn **Đã xác nhận** để Admin xử lý theo chính sách.
 
 ### 4.2. Vòng đời trạng thái đơn thuê
 | Trạng thái | Giữ xe? | Mô tả |
@@ -115,44 +115,31 @@ Chuyển trạng thái hợp lệ:
 
 ---
 
-## 5. Quy tắc nghiệp vụ (PI 1.2)
+## 5. Quy tắc nghiệp vụ (đồng bộ BR-01..23 trong docs/01)
 
-### 5.1. Thời gian thuê và tính giá
-- **BR-01:** Mỗi xe có biển số và lịch thuê riêng; một xe không được có hai đơn đang giữ xe chồng khoảng thời gian.
-- **BR-02:** Giá tính theo **ngày**, mỗi ngày = **24 giờ**; phần thời gian vượt (không đủ 24 giờ) **làm tròn lên một ngày**.
-  - Số ngày = `ceil((Thời điểm trả − Thời điểm nhận) / 24 giờ)`.
-  - Ví dụ: nhận 08:00 ngày 1, trả 10:00 ngày 3 → 50 giờ → **3 ngày**.
-- **BR-03:** Tiền thuê dự kiến = `Số ngày × Đơn giá ngày tại thời điểm đặt`.
-- **BR-04:** **Đơn giá được lưu tại thời điểm đặt** (snapshot); thay đổi giá xe sau đó không ảnh hưởng đơn đã tạo.
-- **BR-05:** Thời điểm nhận phải ở tương lai; thời điểm trả phải sau thời điểm nhận; thời gian thuê tối thiểu 1 ngày **[Giả định]**.
-
-### 5.2. Kiểm tra trùng lịch
-- **BR-06:** Hai khoảng [A_start, A_end) và [B_start, B_end) **trùng** khi `A_start < B_end` **và** `A_end > B_start`.
-- **BR-07:** **Đơn Chờ xác nhận chưa giữ xe.** Nhiều khách có thể cùng gửi yêu cầu cho một xe trong cùng khoảng thời gian.
-- **BR-08:** Việc kiểm tra trùng lịch **bắt buộc thực hiện lại khi Admin xác nhận đơn**, đối chiếu với các đơn Đã xác nhận/Đang thuê của xe đó.
-- **BR-09:** Khi hai Admin xác nhận đồng thời hai đơn chồng lịch, **chỉ một đơn thành công**, đơn còn lại nhận thông báo xung đột (xử lý bằng transaction + khóa/`rowversion` hoặc ràng buộc ở tầng dữ liệu).
-
-### 5.3. Cọc, thanh toán, phí, hoàn tiền
-- **BR-10:** Ghi nhận cọc và thanh toán **tại cửa hàng** (không thanh toán trực tuyến).
-- **BR-11:** Hệ thống theo dõi **riêng** 5 khoản: **Tiền thuê, Tiền cọc, Phí phát sinh, Hoàn tiền, Thực thu**.
-- **BR-12:** `Thực thu = Tiền thuê đã thu + Phí phát sinh đã thu − Tiền hoàn trả (không tính tiền cọc còn giữ hộ)` **[Giả định – cần chốt công thức với GVHD]**. Tiền cọc là khoản giữ hộ, hoàn lại khi trả xe nếu không có phát sinh.
-- **BR-13:** Mức cọc: cấu hình theo loại xe (số tiền cố định) **[Giả định]**.
-- **BR-14:** Phí phát sinh gồm: trả trễ (tính theo ngày vượt, tuân BR-02), hư hỏng/mất phụ kiện, khác (Admin nhập số tiền và lý do) **[Giả định]**.
-
-### 5.3.1. Chính sách hủy **[Giả định]**
-| Thời điểm hủy | Xử lý |
-| --- | --- |
-| Đơn Chờ xác nhận | Khách/Admin hủy tự do, không phí |
-| Đơn Đã xác nhận, trước giờ nhận ≥ 24 giờ | Hủy không phí |
-| Đơn Đã xác nhận, trước giờ nhận < 24 giờ | Có thể tính phí hủy (tỷ lệ cấu hình, mặc định 0–30% tiền thuê dự kiến) |
-| Đang thuê | Không hủy; xử lý theo quy trình trả xe sớm/trễ |
-
-- **BR-15:** Khách chỉ **gửi yêu cầu hủy**; Admin là người **quyết định** hủy/từ chối hủy và ghi nhận hoàn tiền (nếu có).
-
-### 5.4. Quy tắc khác
-- **BR-16:** Khách chỉ xem, hủy và xử lý được **đơn của chính mình**.
-- **BR-17:** Mật khẩu lưu dưới dạng **băm** (ví dụ ASP.NET Core Identity PasswordHasher / PBKDF2).
-- **BR-18:** Chatbot chỉ **tư vấn/hỏi đáp**, không tạo/sửa/xác nhận/hủy đơn.
+- **BR-01:** Mỗi xe có biển số và lịch riêng; không có hai đơn giữ xe chồng lịch.
+- **BR-02:** Một ngày tính tiền bằng 24 giờ; làm tròn lên theo số phút nguyên, tối thiểu thu một ngày. Thuê 50 giờ tính 3 ngày.
+- **BR-03:** Tiền thuê dự kiến = số ngày × đơn giá snapshot.
+- **BR-04:** Lưu đơn giá và mức cọc tại thời điểm đặt; đổi giá xe không làm đổi đơn cũ.
+- **BR-05:** Thời điểm nhận xe cách hiện tại ít nhất 30 phút; thời lượng thuê tối thiểu 60 phút; giờ nhận/trả dự kiến nằm trong 07:00–21:00, UTC+7.
+- **BR-06:** Hai khoảng nửa mở trùng nhau khi `A_start < B_end && A_end > B_start`; nối lịch sát giờ được phép.
+- **BR-07:** Đơn Pending chưa giữ xe; nhiều khách khác nhau có thể gửi yêu cầu cùng khung giờ.
+- **BR-08:** Khi xác nhận, kiểm tra lại xe Available và lịch Confirmed/InProgress trong cùng transaction.
+- **BR-09:** Xác nhận đồng thời các đơn chồng lịch chỉ một đơn thành công; xử lý xung đột và deadlock bằng thông báo nghiệp vụ.
+- **BR-10:** Thu cọc/thanh toán tại quầy; cọc theo từng xe, gợi ý mặc định từ loại xe; không có cổng thanh toán trực tuyến.
+- **BR-11:** Theo dõi riêng tiền thuê, tiền cọc, phí phát sinh, hoàn tiền và thực thu.
+- **BR-12:** `DepositHeld = Deposit - DepositRefund - DepositOffset`; `NetRevenue = RentalFee + Surcharge - Refund`. Cấn trừ ghi bằng phương thức DepositOffset cho tiền thuê/phí, hoàn cọc chỉ ghi số thực trả. Các thao tác chi/cấn trừ cọc và quyết toán phải tuần tự theo đơn; không cho chi vượt số dư, không che số dư âm của lịch sử bất nhất.
+- **BR-13:** Ân hạn trả trễ 30 phút; vượt ân hạn tính số ngày trễ từ mốc trả dự kiến, làm tròn lên theo chu kỳ 24 giờ.
+- **BR-14:** Phí hư hỏng/phụ kiện/khác nhập tại quầy; điều chỉnh phí trễ khác gợi ý phải có lý do.
+- **BR-15:** Hủy trước giao xe miễn phí 0đ. Khách tự hủy Pending; với Confirmed gửi yêu cầu để Admin duyệt. Hủy Confirmed sát giờ (<24h) được duyệt thì tăng bộ đếm cảnh báo; InProgress không hủy.
+- **BR-16:** Khách chỉ xem/thao tác đơn của mình; kiểm tra ở máy chủ.
+- **BR-17:** Băm mật khẩu; khóa 15 phút sau 5 lần đăng nhập sai liên tiếp.
+- **BR-18:** Chatbot chỉ tư vấn từ FAQ đang bật và xe Available, không sửa dữ liệu nghiệp vụ; thiếu căn cứ phải nói rõ.
+- **BR-19:** Không xóa cứng xe/loại xe có dữ liệu liên quan; dùng trạng thái ngừng cho thuê.
+- **BR-20:** Che biển số công khai; Admin và chủ đơn Confirmed/InProgress/Completed được xem đầy đủ.
+- **BR-21:** Pending quá giờ nhận chuyển Cancelled/ExpiredPending, kể cả khi xác nhận từ trang cũ. Confirmed quá hẹn 2 giờ được Admin xử lý NoShow.
+- **BR-22:** Gia hạn/trả sớm liên hệ cửa hàng. Khi giao xe kiểm tra lại Available; thời điểm giao không trước tạo đơn, thời điểm trả không trước nhận thực tế (đối chiếu theo độ chính xác phút của biểu mẫu).
+- **BR-23:** Tối đa 3 Pending còn mở mỗi khách; cùng khách không tạo Pending trùng xe/giao thời gian, kể cả gửi đồng thời. Khóa nút phía giao diện đi cùng kiểm tra nguyên tử phía máy chủ.
 
 ---
 
@@ -230,7 +217,7 @@ UC06 «extend» Tư vấn xe theo nhu cầu
 | FR-11 | Hiển thị số ngày, đơn giá, tiền thuê dự kiến, mức cọc trước khi gửi | P0 |
 | FR-12 | Gửi yêu cầu → tạo đơn **Chờ xác nhận**, lưu đơn giá snapshot | P0 |
 | FR-13 | “Đơn của tôi”: danh sách và chi tiết đơn, chỉ của chính khách | P0 |
-| FR-14 | Gửi yêu cầu hủy (kèm lý do) với đơn đủ điều kiện | P0 |
+| FR-14 | Tự hủy Pending; gửi yêu cầu hủy Confirmed (kèm lý do) | P0 |
 
 ### 7.4. Quản lý xe (UC04)
 | Mã | Yêu cầu | Ưu tiên |
@@ -513,26 +500,28 @@ Yêu cầu chung: sinh viên tự thực hiện, đúng khuôn mẫu của trư�
 
 ## 19. Câu hỏi mở cần chốt với giảng viên
 
-1. Mức cọc: cố định theo loại xe hay theo phần trăm giá thuê?
-2. Phí hủy trong 24 giờ trước giờ nhận: có tính không, mức bao nhiêu?
-3. Công thức **thực thu** chính xác (có tính cọc giữ hộ hay không)?
+1. Xác nhận mức cọc theo xe, gợi ý từ loại xe (đang triển khai).
+2. Xác nhận miễn phí hủy trước giao xe; ghi cảnh báo khi hủy sát giờ/no-show (đang triển khai).
+3. Xác nhận công thức BR-12, loại tiền cọc giữ hộ khỏi thực thu (đang triển khai).
 4. Khách vãng lai có được xem biển số xe không, hay chỉ hiển thị sau khi đặt?
 5. Có cần email/SMS thông báo trạng thái đơn không (hiện đề cương không yêu cầu)?
-6. Thời gian thuê tối thiểu và khung giờ nhận/trả cho phép (ví dụ 07:00–21:00)?
+6. Xác nhận tối thiểu 60 phút, tính tiền tối thiểu 1 ngày, đặt trước 30 phút, nhận/trả 07:00–21:00 (đang triển khai).
 7. Lựa chọn nhà cung cấp LLM và hạn mức chi phí khi demo.
 
 ---
 
 ## 20. Tiêu chí nghiệm thu (Definition of Done)
 
-- [ ] Đủ 6 UC chính chạy được, có đặc tả luồng chính/thay thế/ngoại lệ trong báo cáo.
-- [ ] Không thể tạo hai đơn Đã xác nhận chồng lịch trên cùng một xe (kể cả đồng thời).
-- [ ] Tiền thuê tính đúng theo quy tắc 24 giờ/làm tròn lên; đơn giá snapshot hoạt động.
-- [ ] Theo dõi riêng tiền thuê, cọc, phí, hoàn tiền, thực thu; có thống kê đơn và thực thu theo thời gian.
-- [ ] Khách chỉ truy cập đơn của mình; Admin/Customer phân quyền đúng.
-- [ ] Mật khẩu băm; có chống CSRF/XSS/SQLi; khóa API chỉ ở server.
-- [ ] Giao diện dùng tốt trên điện thoại và máy tính.
-- [ ] Chatbot trả lời theo dữ liệu, báo thiếu thông tin, không thay đổi dữ liệu; AI lỗi vẫn đặt thuê được.
-- [ ] Có dữ liệu thử (20 xe/4 loại, 30 khách, 60 đơn, 20 cặp hỏi đáp) và 30 ca kiểm thử + 20 câu hỏi chatbot có ghi nhận kết quả.
+Trạng thái 27/11/2026 được đối chiếu với các ca đã thực thi trong [docs/06](docs/06-Ke-Hoach-Kiem-Thu-Va-Du-Lieu-Mau.md). Dấu hoàn thành áp dụng cho phạm vi kiểm thử ghi nhận, không thay thế nghiệm thu học thuật hoặc bảo đảm cho mọi dữ liệu/lịch đồng thời.
+
+- [x] Đủ 6 UC chính có triển khai và đặc tả luồng chính/thay thế/ngoại lệ; đã có kiểm thử dịch vụ và trình duyệt.
+- [x] Kiểm thử SQL Server xác nhận đồng thời chỉ một đơn giữ được lịch chồng trên cùng xe; có trigger bảo vệ.
+- [x] Tiền thuê tính theo chu kỳ 24 giờ/làm tròn lên; đơn giá snapshot được kiểm thử.
+- [x] Theo dõi riêng tiền thuê, cọc, phí, hoàn tiền, thực thu; có thống kê và hồi quy chi cọc đồng thời.
+- [x] Kiểm thử quyền sở hữu đơn và phân quyền Admin/Customer đạt.
+- [x] Có băm mật khẩu, chống CSRF/XSS và truy vấn tham số hóa; khóa API ở server. Đã có ca kiểm thử liên quan, chưa phải kiểm toán bảo mật toàn diện.
+- [ ] Nghiệm thu giao diện trên điện thoại thật; kiểm thử Chromium 390px được ghi riêng, không thay thế thiết bị.
+- [x] Chatbot có kiểm thử giới hạn quyền/dữ liệu và fallback; 20 câu Gemini Live đã được review độc lập.
+- [ ] Hoàn tất 30 ca nghiệm thu trên môi trường đích: đã có dữ liệu mẫu, 30 mục Chromium và 20 câu chatbot; TC-30 điện thoại LAN còn chờ.
 - [ ] Đã triển khai trên IIS/môi trường phù hợp, truy cập được từ thiết bị khác; có hướng dẫn cài đặt, sao lưu, sử dụng, tài khoản thử.
 - [ ] Quyển báo cáo đủ 4 chương, đúng khuôn mẫu, không đạo văn.
