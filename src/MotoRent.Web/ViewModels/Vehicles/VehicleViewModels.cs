@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http;
+using MotoRent.Web.Helpers;
 using MotoRent.Web.Models.Enums;
 
 namespace MotoRent.Web.ViewModels.Vehicles;
@@ -89,6 +90,7 @@ public class VehicleDetailVm
     public string ImageUrl { get; init; } = "/uploads/vehicles/scooter.svg";
     public string? Description { get; init; }
     public VehicleStatus Status { get; init; }
+    public ManufacturerVehicleSpecs? ManufacturerSpecs { get; init; }
 
     public DateTime? PickupAt { get; init; }
     public DateTime? ReturnAt { get; init; }

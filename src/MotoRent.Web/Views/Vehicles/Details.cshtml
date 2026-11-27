@@ -22,6 +22,11 @@
     </ol>
 </nav>
 
+<div class="alert alert-info small py-2 mb-3" role="note">
+    Đây là dữ liệu demo: biển số, giá thuê, tiền cọc và trạng thái xe chỉ phục vụ minh họa.
+    Thông số kỹ thuật bên dưới được dẫn từ hãng và có thể khác theo đời xe hoặc phiên bản thực tế.
+</div>
+
 <div class="row g-4 pb-5 pb-md-0">
     <!-- Cột trái: Hình ảnh, Thông số, Biển số che & Thanh lịch mini 14 ngày -->
     <div class="col-lg-7">
@@ -77,12 +82,41 @@
                     </div>
                 </div>
 
-                <h2 class="h6 fw-bold mb-2">Mô tả & Trang bị theo xe</h2>
+                <h2 class="h6 fw-bold mb-2">Ghi chú cửa hàng (dữ liệu demo)</h2>
                 <p class="text-secondary mb-0">
                     @(string.IsNullOrWhiteSpace(Model.Description)
                         ? "Xe được kiểm tra phanh, lốp, đèn và thay dầu định kỳ trước mỗi lần bàn giao cho khách hàng."
                         : Model.Description)
                 </p>
+
+                <section class="rounded-3 border p-3 mt-4" aria-labelledby="manufacturer-specs-heading">
+                    @if (Model.ManufacturerSpecs is { } manufacturerSpecs)
+                    {
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <h2 id="manufacturer-specs-heading" class="h6 fw-bold mb-0">Thông số hãng công bố · @manufacturerSpecs.Model</h2>
+                            <span class="badge rounded-pill bg-light text-secondary border">Nguồn: @manufacturerSpecs.Manufacturer</span>
+                        </div>
+                        <dl class="row small mb-2">
+                            @foreach (var item in manufacturerSpecs.Items)
+                            {
+                                <dt class="col-sm-6 fw-normal text-secondary">@item.Label</dt>
+                                <dd class="col-sm-6 fw-semibold mb-2">@item.Value</dd>
+                            }
+                        </dl>
+                        <p class="small text-secondary mb-2">
+                            Đây là thông tin hãng công bố cho dòng xe tham khảo, không phải kết quả kiểm định chiếc xe cho thuê này.
+                            Mức tiêu thụ nhiên liệu và quãng đường xe điện phụ thuộc điều kiện sử dụng.
+                        </p>
+                        <a href="@manufacturerSpecs.SourceUrl" target="_blank" rel="noopener noreferrer" class="small">
+                            Xem thông tin từ @manufacturerSpecs.Manufacturer <i class="bi bi-box-arrow-up-right ms-1"></i>
+                        </a>
+                    }
+                    else
+                    {
+                        <h2 id="manufacturer-specs-heading" class="h6 fw-bold mb-2">Thông số hãng công bố</h2>
+                        <p class="small text-secondary mb-0">Chưa có thông số tham khảo kèm nguồn hãng đã xác minh cho mẫu xe này; hệ thống không hiển thị số liệu suy đoán.</p>
+                    }
+                </section>
             </div>
         </div>
 

@@ -289,6 +289,7 @@ public class VehicleService : IVehicleService
             ImageUrl = ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name),
             Description = vehicle.Description,
             Status = vehicle.Status,
+            ManufacturerSpecs = ManufacturerVehicleSpecCatalog.Find(vehicle.Brand, vehicle.ModelName),
             PickupAt = pickupAt,
             ReturnAt = returnAt,
             HasValidDateSelection = hasValidDates,
