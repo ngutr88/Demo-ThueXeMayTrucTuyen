@@ -85,7 +85,21 @@ Script khởi tạo CSDL một lần bằng tài khoản triển khai (`Database
 
 Cấu hình `Gemini__ApiKey` trong collection `environmentVariables` của Application Pool `MotoRentPool` tại `system.applicationHost/applicationPools/add`; cần Windows Administrator. Giá trị nằm trong `applicationHost.config`; không ghi khóa vào `web.config`, `appsettings*.json` hoặc Git. User Secrets của tài khoản phát triển không tự được IIS Production đọc. Sau khi cấu hình, recycle pool và xác nhận chatbot trên IIS không fallback. HTTP 200 tại máy chủ chưa chứng minh truy cập được từ điện thoại.
 
-**Trạng thái 27/11/2026:** IIS site `MotoRent` trên `MotoRentPool` tại `http://192.168.1.45:8088` trả HTTP 200 tại máy chủ. `Gemini__ApiKey` đã được cấu hình trong collection `environmentVariables` của app pool, xác minh giá trị khớp User Secrets mà không ghi giá trị vào bằng chứng, sau đó recycle và xác nhận pool `Started`. Trang chủ và một POST `/Chat/Ask` qua IIS trả HTTP 200; phản hồi `success=true`, `isFallback=false`. [Biên bản Gemini qua IIS](verification/iis-gemini-2026-11-27.json). Gemini Live 20/20 và review độc lập 20/20 đạt theo rubric được chạy trên Kestrel; không chạy đủ 20 câu qua IIS. Smoke dùng máy chủ gọi binding LAN; điện thoại/thiết bị thứ hai chưa kiểm tra. Lượt cấu hình này không publish lại ứng dụng.
+**Trạng thái 27/11/2026:** IIS site `MotoRent` trên `MotoRentPool` tại `http://192.168.1.45:8088` trả HTTP 200 tại máy chủ và đã được cập nhật lên gói Release thống nhất sau khắc phục (`SHA-256: B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0`, xem [biên bản cập nhật IIS](verification/iis-update-2026-11-27.json)). `Gemini__ApiKey` đã được cấu hình trong collection `environmentVariables` của app pool, xác minh giá trị khớp User Secrets mà không ghi giá trị vào bằng chứng, pool ở trạng thái `Started`. Sau khi cập nhật mã mới, cả 10/10 bảng của `MotoRentIisDemo`, `web.config`, `appsettings*.json` và `wwwroot/uploads` giữ nguyên SHA-256; trang chủ, `/Vehicles` và một POST `/Chat/Ask` qua IIS trả HTTP 200 (`success=true`, `isFallback=false`, [biên bản Gemini qua IIS](verification/iis-gemini-2026-11-27.json)). Gemini Live 20/20 và review độc lập 20/20 đạt theo rubric được chạy trên Kestrel; không chạy đủ 20 câu qua IIS. Smoke dùng máy chủ gọi binding LAN; điện thoại/thiết bị thứ hai chưa kiểm tra.
+
+### Cập nhật mã ứng dụng trên site đã cài đặt
+
+Với site đang hoạt động và không có migration mới, dùng script cập nhật riêng (yêu cầu PowerShell 7 `pwsh`; truyền thêm `-Url http://<IP_LAN>:8088` nếu địa chỉ LAN khác mặc định) sau khi build, test và review:
+
+```powershell
+dotnet publish src/MotoRent.Web/MotoRent.Web.csproj -c Release --no-restore -o publish/MotoRent
+pwsh -File scripts/update-iis.ps1
+pwsh -File scripts/update-iis.ps1 -Apply
+```
+
+Lệnh không có `-Apply` chỉ in kế hoạch. Tài khoản thực thi cần quyền ghi thư mục site; script không thay đổi cấu hình IIS, app pool hay quyền SQL. `web.config` hiện có phải tắt cả `Database__InitializeOnStartup` và `Database__InitializeOnly`. Script giữ nguyên `web.config`, `appsettings*.json`, ảnh `wwwroot/uploads` và CSDL; không seed/migrate lại. Nếu bản mới cần đổi schema, phải lập và kiểm thử kế hoạch migration riêng trước.
+
+Trước khi chép, script sao lưu các file sắp thay vào `TestResults/iis-update-<GUID>` và tạo `app_offline.htm` có dấu nhận diện của lượt cập nhật. Khi hoàn tất, đối chiếu SHA-256 DLL, gỡ đúng offline marker và kiểm tra trang chủ HTTP 200. Khi lỗi sau khi bắt đầu thay file, script phục hồi file cũ và bỏ file mới của lượt cập nhật; nếu marker đã bị thao tác khác thay đổi, script dừng để tránh ghi đè công việc đó. Giữ thư mục backup và `manifest.json` đến khi nghiệm thu xong. HTTP 200 từ máy chủ vẫn cần bổ sung kiểm tra từ điện thoại cùng LAN.
 
 ### Các bước cấu hình thủ công tương đương
 

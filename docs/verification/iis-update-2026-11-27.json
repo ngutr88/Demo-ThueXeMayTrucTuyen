@@ -1,0 +1,41 @@
+{
+  "verifiedAt": "2026-11-27T22:20:08.4902207+07:00",
+  "script": "scripts/update-iis.ps1",
+  "mode": "Apply",
+  "site": "MotoRent",
+  "applicationPool": "MotoRentPool",
+  "destination": "C:\\inetpub\\wwwroot\\MotoRent",
+  "url": "http://192.168.1.45:8088",
+  "database": "MotoRentIisDemo",
+  "fileCountUpdated": 278,
+  "previousDeployedSha256": "08F400F0BC6D35EEC700491D05178306E14B619E1814F3B81A22ED3D162DD8B1",
+  "publishedSha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0",
+  "deployedSha256": "B81C1EFB64DC98F193757C6577FC0DDD22195B42DB4237D5A515415B2F5919A0",
+  "productVersionMetadata": "1.0.0+9ba60456771a0a1c3305d6646461c66a57e44340 (compiled with working-tree edits committed in a7512e3 and 6e9ae66; static web assets republished in 6e9ae66)",
+  "preservationChecks": {
+    "databaseInitialization": "Disabled (Database__InitializeOnStartup=false, Database__InitializeOnly=false); no migrations or seed run",
+    "preChatDatabaseTableDiffs": 0,
+    "preservedConfigAndUploadFileDiffs": 0,
+    "offlineMarkerRemoved": true,
+    "postChatBusinessTableDiffs": 0,
+    "chatLogsRowCountBefore": 14,
+    "chatLogsRowCountAfterSmoke": 15
+  },
+  "liveSmoke": {
+    "homeHttpStatus": 200,
+    "vehiclesHttpStatus": 200,
+    "homeHasAccessibleLabelBindings": true,
+    "vehiclesHasAccessibleLabelBindings": true,
+    "siteCssHasUpdatedButtonContrast": true,
+    "chatAskHttpStatus": 200,
+    "chatSuccess": true,
+    "isFallback": false,
+    "chatDurationMs": 2361,
+    "question": "Cửa hàng mở cửa từ mấy giờ đến mấy giờ?"
+  },
+  "localBackupDirectory": "TestResults/iis-update-2e1e5b421c364c7ba12cadd2516fb289",
+  "limitations": [
+    "HTTP and Gemini checks were executed from the IIS host against http://192.168.1.45:8088.",
+    "Physical phone / second-device acceptance over Wi-Fi LAN (TC-30) remains pending."
+  ]
+}

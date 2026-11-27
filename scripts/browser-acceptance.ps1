@@ -16,8 +16,19 @@ $databaseName = 'MotoRent_Browser_' + [Guid]::NewGuid().ToString('N')
 $verificationDate = [DateTimeOffset]::UtcNow.ToOffset([TimeSpan]::FromHours(7)).ToString('yyyy-MM-dd')
 $baseUrl = "http://127.0.0.1:$Port"
 if (-not $PlaywrightModule) {
-    $runtimeModule = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\node\node_modules\playwright\index.mjs'
-    if (Test-Path -LiteralPath $runtimeModule) { $PlaywrightModule = $runtimeModule }
+    $candidates = @(
+        $env:PLAYWRIGHT_MODULE,
+        (Join-Path $repoPath 'node_modules\playwright\index.mjs'),
+        (Join-Path $env:APPDATA 'npm\node_modules\playwright\index.mjs')
+    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    if ($candidates.Count -gt 0) {
+        $PlaywrightModule = $candidates[0]
+    } elseif (Test-Path -LiteralPath (Join-Path $env:USERPROFILE '.cache')) {
+        $cached = Get-ChildItem -Path (Join-Path $env:USERPROFILE '.cache') -Filter 'index.mjs' -Recurse -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like '*\node_modules\playwright\index.mjs' } |
+            Select-Object -ExpandProperty FullName -First 1
+        if ($cached) { $PlaywrightModule = $cached }
+    }
 }
 $settings = @{
     ASPNETCORE_ENVIRONMENT = 'Production'; ASPNETCORE_URLS = $baseUrl
