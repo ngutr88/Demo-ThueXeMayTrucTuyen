@@ -18,10 +18,7 @@
        asp-route-returnAt="@returnParam"
        class="mr-vehicle-img-wrap text-decoration-none position-relative">
         <img src="@(string.IsNullOrWhiteSpace(v.ImageUrl) ? Url.Content("~/images/vehicle-placeholder.svg") : v.ImageUrl)" onerror="this.onerror=null;this.src=this.dataset.fallback" data-fallback="@Url.Content("~/images/vehicle-placeholder.svg")" alt="@v.Brand @v.ModelName" loading="lazy" />
-        @if (v.ImageUrl?.StartsWith("/images/model-photos/") == true)
-        {
-            <small class="mr-photo-credit position-absolute bottom-0 end-0 m-2">Ảnh mẫu Honda</small>
-        }
+
         <span class="position-absolute top-0 start-0 m-2 badge rounded-pill bg-white text-dark border shadow-sm fw-medium">
             @v.VehicleTypeName
         </span>

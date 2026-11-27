@@ -796,10 +796,15 @@ public class VehicleService : IVehicleService
 
     private static string ResolveImageUrl(string? currentUrl, string? vehicleTypeName, string? brand = null, string? model = null)
     {
-        if (brand == "Honda" && (currentUrl is null or "" or "/uploads/vehicles/underbone.svg" or "/uploads/vehicles/scooter.svg"))
+        if (currentUrl is null or "" or "/uploads/vehicles/underbone.svg" or "/uploads/vehicles/scooter.svg" or "/uploads/vehicles/manual-sport.svg" or "/uploads/vehicles/electric-moto.svg")
         {
-            var photo = model?.Split(' ')[0] switch
+            var photo = brand switch
             {
+                "Yamaha" => model switch { "Sirius FI 115" => "sirius.png", "Grande Hybrid" => "grande.png", "Exciter 155 VVA" => "exciter.png", _ => null },
+                "VinFast" => model switch { "Evo200" => "evo200.png", "Evo200 Lite" => "evo200-lite.png", "Feliz S" => "feliz-s.jpg", _ => null },
+                "Honda" => model?.Split(' ')[0] switch
+            {
+                "Winner" when model.StartsWith("Winner X ") => "winner-x.jpg",
                 "Wave" when model.StartsWith("Wave Alpha ") => "wave-alpha.png",
                 "Future" => "future.png",
                 "Vision" => "vision.jpg",
@@ -807,6 +812,8 @@ public class VehicleService : IVehicleService
                 "Air" when model.StartsWith("Air Blade ") => "air-blade.png",
                 "Lead" => "lead.png",
                 "SH" when model.StartsWith("SH Mode ") => "sh-mode.png",
+                _ => null
+            },
                 _ => null
             };
             if (photo is not null) return "/images/model-photos/" + photo;
