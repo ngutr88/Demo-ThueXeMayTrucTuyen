@@ -36,6 +36,12 @@
                     <div>
                         <h2 class="h6 fw-bold mb-1">Đến cửa hàng</h2>
                         <p class="small mb-2 opacity-90">@storeAddress</p>
+                        <details class="mb-3">
+                            <summary class="fw-semibold">Xem vị trí trên Google Maps</summary>
+                            <iframe class="w-100 border-0 rounded mt-2" height="240" loading="lazy"
+                                    title="Bản đồ vị trí cửa hàng nhận và trả xe"
+                                    src="@($"https://maps.google.com/maps?q={Uri.EscapeDataString(storeAddress)}&output=embed")"></iframe>
+                        </details>
                         <a id="storeDirectionsLink" href="@storeDirectionsUrl" target="_blank" rel="noopener noreferrer"
                            class="btn btn-outline-light btn-sm">
                             <i class="bi bi-sign-turn-right me-1" aria-hidden="true"></i>Chỉ đường từ vị trí hiện tại
