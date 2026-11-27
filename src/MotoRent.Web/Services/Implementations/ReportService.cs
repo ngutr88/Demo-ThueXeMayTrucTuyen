@@ -571,7 +571,8 @@ public class ReportService : IReportService
 
     /// <summary>
     /// Số dư tiền cọc đang giữ hộ toàn cửa hàng theo đúng công thức BR-12:
-    /// Math.Max(0, Sum(Deposit) - Sum(DepositRefund) - Sum(DepositOffset && (RentalFee || Surcharge))).
+    /// Sum(Deposit) - Sum(DepositRefund) - Sum(DepositOffset && (RentalFee || Surcharge)).
+    /// Giữ nguyên số dư âm để báo cáo và dashboard cảnh báo sổ cọc cần đối soát.
     /// </summary>
     private async Task<decimal> ComputeCurrentDepositHeldAsync()
     {
@@ -596,7 +597,7 @@ public class ReportService : IReportService
                      && (p.PaymentType == PaymentType.RentalFee || p.PaymentType == PaymentType.Surcharge))
             .Sum(p => p.Amount);
 
-        return Math.Max(0m, totalDeposit - totalDepositRefund - totalDepositOffset);
+        return totalDeposit - totalDepositRefund - totalDepositOffset;
     }
 
     private static DateTime GetBucketStart(DateTime dateTime, string groupBy)

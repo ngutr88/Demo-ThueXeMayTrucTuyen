@@ -133,6 +133,48 @@ public class PaymentConcurrencyRegressionTests
         });
     }
 
+    [Fact]
+    public async Task NegativeLegacyDepositBalance_RemainsVisibleInReportsAndDashboard()
+    {
+        await WithSqlDatabaseAsync(async (connection, orderId, adminId) =>
+        {
+            await using var db = Open(connection);
+            var now = VietnamTime.Now;
+            // Simulate inconsistent historical data; the original deposit is outside the report period.
+            var deposit = await db.Payments.SingleAsync();
+            deposit.PaidAt = now.AddYears(-1);
+            db.Payments.AddRange(
+                new Payment
+                {
+                    RentalOrderId = orderId, RecordedByAdminId = adminId,
+                    PaymentType = PaymentType.DepositRefund, PaymentMethod = PaymentMethod.Cash,
+                    Amount = 1_800_000, PaidAt = now
+                },
+                new Payment
+                {
+                    RentalOrderId = orderId, RecordedByAdminId = adminId,
+                    PaymentType = PaymentType.RentalFee, PaymentMethod = PaymentMethod.DepositOffset,
+                    Amount = 500_000, PaidAt = now
+                });
+            await db.SaveChangesAsync();
+
+            var reportService = new ReportService(db, Policy);
+            var report = await reportService.GetRevenueReportAsync(new RevenueReportFilterVm
+            {
+                FromDate = now.Date, ToDate = now.Date, GroupBy = "day"
+            });
+            var dashboard = await reportService.GetDashboardSummaryAsync();
+
+            Assert.Equal(-300_000m, report.CurrentTotalDepositHeld);
+            Assert.Equal(-300_000m, dashboard.TotalDepositHeld);
+            Assert.Equal(0m, report.TotalDepositCollected);
+            Assert.Equal(1_800_000m, report.TotalDepositRefunded);
+            Assert.Equal(500_000m, report.TotalDepositOffset);
+            Assert.Equal(500_000m, report.TotalNetRevenue);
+            Assert.Equal(500_000m, dashboard.MonthlyNetRevenue);
+        });
+    }
+
     [Theory]
     [InlineData("0.5", 3, 0, "INVALID_AMOUNT")]
     [InlineData("1000000001", 3, 0, "INVALID_AMOUNT")]

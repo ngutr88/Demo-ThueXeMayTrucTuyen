@@ -43,6 +43,15 @@
     </div>
 </div>
 
+@if (Model.TotalDepositHeld < 0)
+{
+    <div class="alert alert-danger" role="alert">
+        <strong>Sổ tiền cọc cần đối soát:</strong> tổng số dư cọc hiện tại là @string.Format("{0:N0} đ", Model.TotalDepositHeld).
+        Vui lòng kiểm tra các giao dịch thu, hoàn và cấn trừ trong từng đơn thuê trước khi tiếp tục quyết toán.
+        <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="alert-link">Xem đơn thuê</a>.
+    </div>
+}
+
 <!-- 4 Chỉ số KPI Trọng yếu (BR-11, BR-12) -->
 <div class="row g-3 mb-4">
     <!-- KPI 1: Thực thu ròng tháng hiện tại -->
