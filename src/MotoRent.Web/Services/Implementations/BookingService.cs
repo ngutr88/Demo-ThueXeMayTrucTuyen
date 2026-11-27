@@ -1241,6 +1241,13 @@ public class BookingService : IBookingService
                 return ServiceResult.Fail("Không thể giao xe đang bảo trì hoặc ngừng cho thuê. Vui lòng xử lý trạng thái xe trước khi bàn giao.", "VEHICLE_NOT_AVAILABLE");
             }
 
+            if (await _db.RentalOrders.AnyAsync(other => other.VehicleId == order.VehicleId
+                && other.Id != order.Id && other.Status == RentalOrderStatus.InProgress))
+            {
+                await SafeRollbackAsync(tx);
+                return ServiceResult.Fail("Xe chưa được trả từ đơn thuê trước. Hãy hoàn tất nhận trả trước khi giao xe.", "VEHICLE_STILL_ON_RENT");
+            }
+
             var handover = new HandoverRecord
             {
                 RentalOrderId = order.Id,

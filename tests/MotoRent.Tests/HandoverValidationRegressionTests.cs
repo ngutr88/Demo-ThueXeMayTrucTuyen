@@ -30,6 +30,24 @@ public class HandoverValidationRegressionTests
         Assert.Null(history.ChangedByUserId);
     }
 
+    [Fact]
+    public async Task AdjacentBookingCannotPickUpUntilPreviousRentalIsReturned()
+    {
+        await using var fixture = await BookingGuardSqlDatabase.CreateAsync();
+        var pickup = VietnamTime.Today.AddDays(-3).AddHours(8);
+        await fixture.AddOrderAsync(RentalOrderStatus.InProgress, pickup);
+        var nextId = await fixture.AddOrderAsync(RentalOrderStatus.Confirmed, pickup.AddDays(2));
+        await using var db = fixture.Open();
+        var result = await BookingGuardSqlDatabase.Booking(db).RecordPickupAsync(nextId, fixture.AdminId,
+            new HandoverPickupVm { HandoverAt = pickup.AddDays(2), VehicleCondition = "OK", DepositCollected = 2_000_000m });
+        Assert.False(result.Success);
+        Assert.Equal("VEHICLE_STILL_ON_RENT", result.ErrorCode);
+        Assert.Equal(RentalOrderStatus.Confirmed, (await db.RentalOrders.AsNoTracking().SingleAsync(order => order.Id == nextId)).Status);
+        Assert.Empty(await db.HandoverRecords.ToListAsync());
+        Assert.Empty(await db.Payments.ToListAsync());
+        Assert.Empty(await db.OrderStatusHistories.ToListAsync());
+    }
+
     [Theory]
     [InlineData(VehicleStatus.Maintenance)]
     [InlineData(VehicleStatus.Retired)]
