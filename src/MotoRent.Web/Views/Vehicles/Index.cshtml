@@ -7,7 +7,7 @@
 
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
     <div>
-        <h1 class="h3 fw-bold mb-1">Tra cứu xe & Kiểm tra lịch trống (M02)</h1>
+        <h1 class="h3 fw-bold mb-1">Tra cứu xe & Kiểm tra lịch trống</h1>
         <p class="text-secondary small mb-0">
             Giá thuê tính theo chu kỳ 24 giờ (1.440 phút). Chỉ các xe thực sự không vướng lịch giữ chỗ mới được hiển thị khi lọc theo giờ.
         </p>
@@ -35,7 +35,7 @@ else if (Model.HasValidDateFilter && Model.Filter.PickupAt.HasValue && Model.Fil
             <strong>@Model.Filter.ReturnAt.Value.ToString("HH:mm dd/MM/yyyy")</strong>
             (Thời lượng tính phí: <strong>@Model.EstimatedDays ngày</strong>).
         </div>
-        <a asp-action="Index" class="btn btn-sm btn-outline-success bg-white">Xóa lọc ngày</a>
+        <a asp-action="Index" asp-route-Keyword="@Model.Filter.Keyword" asp-route-Brand="@Model.Filter.Brand" asp-route-VehicleTypeId="@Model.Filter.VehicleTypeId" asp-route-MinPrice="@Model.Filter.MinPrice" asp-route-MaxPrice="@Model.Filter.MaxPrice" class="btn btn-sm btn-outline-success bg-white">Xóa lọc ngày</a>
     </div>
 }
 else
@@ -85,6 +85,8 @@ else
                 </select>
             </div>
 
+            <details class="mb-3" open="@(Model.Filter.Brand != null || Model.Filter.MinPrice.HasValue || Model.Filter.MaxPrice.HasValue)">
+                <summary class="fw-semibold mb-2">Lọc thêm theo hãng và giá</summary>
             <div class="mb-3">
                 <label for="catalogBrand" class="form-label small fw-semibold mb-1">Hãng sản xuất</label>
                 <select id="catalogBrand" name="Brand" class="form-select form-select-sm">
@@ -107,6 +109,7 @@ else
                 </div>
             </div>
 
+            </details>
             <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-mr-primary btn-sm py-2">
                     <i class="bi bi-search me-1"></i>Tìm xe phù hợp
@@ -122,7 +125,7 @@ else
     <div class="col-lg-9">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div class="small text-secondary">
-                Tìm thấy <strong class="text-dark">@Model.TotalItems</strong> chiếc xe sẵn sàng khớp điều kiện
+                Tìm thấy <strong class="text-dark">@Model.TotalItems</strong> xe phù hợp @(Model.HasValidDateFilter ? "· Đã kiểm tra lịch trống" : "· Chưa kiểm tra lịch trống")
             </div>
             @if (Model.TotalPages > 1)
             {
