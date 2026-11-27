@@ -87,7 +87,16 @@
         function appendBotPlainTextBubble(replyText) {
             const bubble = document.createElement("div");
             bubble.className = "mr-chat-bubble mr-chat-bubble-bot";
-            bubble.innerHTML = formatSafePlainTextHtml(replyText);
+
+            const provider = document.createElement("div");
+            provider.className = "small fw-semibold text-primary mb-1";
+            provider.textContent = "Gemini · trả lời theo dữ liệu cửa hàng";
+
+            const body = document.createElement("div");
+            body.innerHTML = formatSafePlainTextHtml(replyText);
+
+            bubble.appendChild(provider);
+            bubble.appendChild(body);
             messagesEl.appendChild(bubble);
             scrollToBottom();
         }
@@ -144,7 +153,7 @@
         function createTypingBubble() {
             const typing = document.createElement("div");
             typing.className = "mr-chat-bubble mr-chat-bubble-bot text-secondary fst-italic";
-            typing.innerHTML = '<span class="spinner-grow spinner-grow-sm text-primary me-2" role="status" aria-hidden="true"></span>Đang tra cứu dữ liệu cửa hàng...';
+            typing.innerHTML = '<span class="spinner-grow spinner-grow-sm text-primary me-2" role="status" aria-hidden="true"></span>Đang hỏi Gemini và tra cứu dữ liệu cửa hàng...';
             messagesEl.appendChild(typing);
             scrollToBottom();
             return typing;
