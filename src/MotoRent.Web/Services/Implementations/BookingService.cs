@@ -184,7 +184,7 @@ public class BookingService : IBookingService
             model.VehicleName = $"{vehicle.Brand} {vehicle.ModelName}";
             model.VehicleTypeName = vehicle.VehicleType?.Name ?? "Xe máy";
             model.DisplayLicensePlate = LicensePlateMasker.Mask(vehicle.LicensePlate, canViewFull: false);
-            model.VehicleImageUrl = vehicle.ImageUrl;
+            model.VehicleImageUrl = VehicleImageCatalog.ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name, vehicle.Brand, vehicle.ModelName, vehicle.Color);
             model.ManufactureYear = vehicle.ManufactureYear;
             model.Color = vehicle.Color;
             model.DailyPrice = vehicle.DailyPrice;
@@ -395,7 +395,7 @@ public class BookingService : IBookingService
                 VehicleId = o.VehicleId,
                 VehicleName = o.Vehicle is not null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : "Xe máy",
                 VehicleTypeName = o.Vehicle?.VehicleType?.Name ?? "Xe máy",
-                VehicleImageUrl = o.Vehicle?.ImageUrl,
+                VehicleImageUrl = o.Vehicle is not null ? VehicleImageCatalog.ResolveImageUrl(o.Vehicle.ImageUrl, o.Vehicle.VehicleType?.Name, o.Vehicle.Brand, o.Vehicle.ModelName, o.Vehicle.Color) : null,
                 DisplayLicensePlate = LicensePlateMasker.Mask(o.Vehicle?.LicensePlate, canViewFullPlate),
                 IsPlateMasked = !canViewFullPlate,
                 PickupExpectedAt = o.PickupExpectedAt,
@@ -467,7 +467,7 @@ public class BookingService : IBookingService
             VehicleId = order.VehicleId,
             VehicleName = order.Vehicle is not null ? $"{order.Vehicle.Brand} {order.Vehicle.ModelName}" : "Xe máy",
             VehicleTypeName = order.Vehicle?.VehicleType?.Name ?? "Xe máy",
-            VehicleImageUrl = order.Vehicle?.ImageUrl,
+            VehicleImageUrl = order.Vehicle is not null ? VehicleImageCatalog.ResolveImageUrl(order.Vehicle.ImageUrl, order.Vehicle.VehicleType?.Name, order.Vehicle.Brand, order.Vehicle.ModelName, order.Vehicle.Color) : null,
             VehicleColor = order.Vehicle?.Color ?? string.Empty,
             ManufactureYear = order.Vehicle?.ManufactureYear ?? 0,
             DisplayLicensePlate = LicensePlateMasker.Mask(order.Vehicle?.LicensePlate, canViewFullPlate),

@@ -77,16 +77,23 @@
     </div>
 
     <div class="col-md-6">
-        <label asp-for="PresetImageUrl" class="form-label fw-semibold">Hoặc chọn ảnh minh họa Offline có sẵn</label>
+        <label asp-for="PresetImageUrl" class="form-label fw-semibold">Hoặc chọn ảnh mẫu có sẵn (Offline 100%)</label>
         <select asp-for="PresetImageUrl" class="form-select">
-            <option value="/uploads/vehicles/underbone.svg">Minh họa Xe số phổ thông (Offline SVG)</option>
-            <option value="/uploads/vehicles/scooter.svg">Minh họa Xe tay ga đô thị (Offline SVG)</option>
-            <option value="/uploads/vehicles/manual-sport.svg">Minh họa Xe côn tay thể thao (Offline SVG)</option>
-            <option value="/uploads/vehicles/electric-moto.svg">Minh họa Xe máy điện thông minh (Offline SVG)</option>
-            @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl) &&
-                 !Model.ExistingImageUrl.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            @foreach (var grp in VehicleImageCatalog.PresetOptions.GroupBy(o => o.Group))
             {
-                <option value="@Model.ExistingImageUrl">Giữ ảnh đã tải lên hiện tại (@Model.ExistingImageUrl)</option>
+                <optgroup label="@grp.Key">
+                    @foreach (var opt in grp)
+                    {
+                        <option value="@opt.Url">@opt.Label</option>
+                    }
+                </optgroup>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.ExistingImageUrl) &&
+                 !VehicleImageCatalog.PresetOptions.Any(o => string.Equals(o.Url, Model.ExistingImageUrl, StringComparison.OrdinalIgnoreCase)))
+            {
+                <optgroup label="Ảnh tải lên riêng">
+                    <option value="@Model.ExistingImageUrl">Giữ ảnh đã tải lên hiện tại (@Model.ExistingImageUrl)</option>
+                </optgroup>
             }
         </select>
         <input type="hidden" asp-for="ExistingImageUrl" />

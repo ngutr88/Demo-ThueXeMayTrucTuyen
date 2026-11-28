@@ -167,23 +167,138 @@ main {
   }
 }
 
-/* Vehicle Cards & Illustrations */
-.mr-vehicle-img-wrap {
-  background: linear-gradient(180deg, #F8FAFC 0%, #EFF6FF 100%);
-  border-top-left-radius: 13px;
-  border-top-right-radius: 13px;
-  height: 185px;
+/* Customer Navigation */
+.mr-nav-link {
+  color: var(--mr-text-secondary);
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.45rem 0.85rem !important;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.mr-nav-link:hover,
+.mr-nav-link:focus {
+  color: var(--mr-primary);
+  background-color: #EFF6FF;
+}
+.mr-nav-link.active {
+  color: var(--mr-primary) !important;
+  background-color: #EFF6FF;
+  font-weight: 600;
+}
+
+.mr-section-eyebrow {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mr-primary);
+  margin-bottom: 0.2rem;
+}
+
+/* Category Showcase Cards (M01) */
+.mr-category-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.mr-category-card:hover,
+.mr-category-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: #93C5FD;
+  box-shadow: 0 10px 24px -8px rgba(30, 64, 175, 0.16);
+}
+.mr-category-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.mr-category-thumb {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  height: 112px;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0.35rem 0.5rem;
   overflow: hidden;
-  border-bottom: 1px solid var(--mr-border);
+}
+.mr-category-thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transition: transform 0.22s ease;
+}
+.mr-category-card:hover .mr-category-thumb img {
+  transform: scale(1.05);
+}
+.mr-category-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Vehicle Cards & Studio Illustrations */
+.mr-vehicle-card {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.mr-vehicle-card:hover {
+  transform: translateY(-3px);
+  border-color: #93C5FD;
+  box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.14);
+}
+.mr-vehicle-img-wrap {
+  background-color: #FFFFFF;
+  border-top-left-radius: 13px;
+  border-top-right-radius: 13px;
+  aspect-ratio: 3 / 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 0.85rem 0.5rem;
+  overflow: hidden;
+  border-bottom: 1px solid #E2E8F0;
 }
 .mr-vehicle-img-wrap img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  padding: 0.5rem;
+  min-height: 0;
+  transition: transform 0.22s ease;
+}
+.mr-vehicle-card:hover .mr-vehicle-img-wrap img {
+  transform: scale(1.035);
+}
+.mr-vehicle-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background-color: #EFF6FF;
+  color: #1E40AF;
+  border: 1px solid #BFDBFE;
+}
+.mr-vehicle-title-link:hover {
+  color: var(--mr-primary) !important;
+}
+.mr-spec-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  background-color: #F1F5F9;
+  color: #334155;
+  border: 1px solid #E2E8F0;
 }
 
 /* 14-day Mini Availability Calendar Strip (M03) */
@@ -233,19 +348,18 @@ main {
   box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
   padding: 0.65rem 1rem;
 }
-:root { --mr-ink: #1f2937; --mr-radius: 14px; --mr-soft-shadow: 0 1px 3px rgb(15 23 42 / 5%); }
-.mr-card { border-radius: var(--mr-radius); box-shadow: var(--mr-soft-shadow); }
-.btn-mr-accent, .btn-mr-accent:hover, .btn-mr-accent:focus {color:var(--mr-ink)}
-.mr-vehicle-img-wrap { height:auto; aspect-ratio:16/10; background:var(--mr-bg-muted); padding:1.6rem 0 1rem; }
-.mr-vehicle-img-wrap img {padding:12px; min-height:0;}
-.catalog-price {display:block; white-space:nowrap;}
-.catalog-meta {display:flex; flex-wrap:wrap; gap:.4rem; margin:.35rem 0;}
-.catalog-meta span + span::before {content:'·'; margin-right:.4rem;}
-.catalog-description {display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:3em;}
-.catalog-dates {display:flex; align-items:start; flex-wrap:wrap; gap:1rem; padding:1rem; border-top:3px solid var(--mr-primary);}
-.catalog-slot {flex:1 1 200px; min-width:0;}
-.catalog-slot select {width:auto;}
-.catalog-dates button {align-self:center;}
+:root { --mr-ink: #1f2937; --mr-radius: 14px; --mr-soft-shadow: 0 2px 6px rgba(15, 23, 42, 0.05); }
+.mr-card { border-radius: var(--mr-radius); box-shadow: var(--mr-soft-shadow); border-color: #E2E8F0; }
+.btn-mr-accent, .btn-mr-accent:hover, .btn-mr-accent:focus { color: var(--mr-ink); }
+.catalog-price { display: block; white-space: nowrap; }
+.catalog-meta { display: flex; flex-wrap: wrap; gap: .4rem; margin: .35rem 0; }
+.catalog-meta span + span::before { content: '·'; margin-right: .4rem; }
+.catalog-description { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; line-height: 1.45; }
+.catalog-dates { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 1rem; padding: 1rem 1.25rem; border-top: 3px solid var(--mr-primary); }
+.catalog-slot { flex: 1 1 220px; min-width: 0; }
+.catalog-slot label.fw-semibold { display: block; font-size: 0.85rem; margin-bottom: 0.35rem; }
+.catalog-slot select { width: auto; }
+.catalog-dates button { align-self: flex-end; min-height: 38px; padding-inline: 1.25rem; }
 .catalog-day {flex:1; min-width:0; position:relative;}
 .catalog-day .form-control {padding-right:2.5rem;}
 .catalog-picker {position:absolute; inset:0 0 0 auto; width:2.5rem; display:grid; place-items:center;}

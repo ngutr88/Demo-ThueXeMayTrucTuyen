@@ -12,40 +12,42 @@
 }
 
 <!-- HERO & BỘ LỌC TÌM XE TRỐNG NHANH (M01) -->
-<section class="mr-hero p-4 p-lg-5 mb-4 shadow-sm">
+<section class="mr-hero p-4 p-lg-5 mb-5 shadow-sm">
     <div class="row align-items-center g-4">
         <div class="col-lg-7">
             <span class="badge rounded-pill text-dark mb-3 px-3 py-2 fw-semibold" style="background-color: var(--mr-accent);">
-                <i class="bi bi-shield-check me-1"></i>Đặt giữ lịch online • Nhận xe & đặt cọc trực tiếp tại quầy
+                <i class="bi bi-shield-check me-1" aria-hidden="true"></i>Đặt giữ lịch online • Nhận xe &amp; đặt cọc trực tiếp tại quầy
             </span>
             <h1 class="display-6 fw-bold mb-3">Thuê xe máy nhanh chóng, giá tính chuẩn chu kỳ 24 giờ</h1>
             <p class="lead mb-4 opacity-90" style="font-size: 1.05rem;">
                 Tra cứu chính xác xe còn trống theo ngày giờ thực tế (07:00 – 21:00), minh bạch tiền thuê và tiền cọc trước khi gửi yêu cầu, không thu tiền trước trực tuyến.
             </p>
-            <div class="d-flex flex-wrap gap-2">
+            <div class="d-flex flex-wrap gap-2 mb-4">
                 <a asp-controller="Vehicles" asp-action="Index" class="btn btn-mr-accent btn-lg px-4">
-                    <i class="bi bi-scooter me-2"></i>Xem toàn bộ đội xe
+                    <i class="bi bi-scooter me-2" aria-hidden="true"></i>Xem toàn bộ đội xe
                 </a>
                 <a asp-controller="Home" asp-action="Policies" class="btn btn-outline-light btn-lg px-4">
-                    Chính sách thuê & cọc
+                    Chính sách thuê &amp; cọc
                 </a>
             </div>
-            <div class="mt-4 rounded-3 border border-light border-opacity-25 p-3 bg-dark bg-opacity-10">
+            <div class="rounded-3 border border-light border-opacity-25 p-3 bg-dark bg-opacity-10">
                 <div class="d-flex align-items-start gap-3">
                     <i class="bi bi-geo-alt-fill fs-4" aria-hidden="true"></i>
-                    <div>
-                        <h2 class="h6 fw-bold mb-1">Đến cửa hàng</h2>
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                            <h2 class="h6 fw-bold mb-0">Điểm giao &amp; nhận xe duy nhất</h2>
+                            <a id="storeDirectionsLink" href="@storeDirectionsUrl" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-outline-light btn-sm">
+                                <i class="bi bi-sign-turn-right me-1" aria-hidden="true"></i>Chỉ đường Google Maps
+                            </a>
+                        </div>
                         <p class="small mb-2 opacity-90">@storeAddress</p>
-                        <details class="mb-3">
-                            <summary class="fw-semibold">Xem vị trí trên Google Maps</summary>
-                            <iframe class="w-100 border-0 rounded mt-2" height="240" loading="lazy"
+                        <details>
+                            <summary class="small fw-semibold">Xem bản đồ trực tiếp tại đây</summary>
+                            <iframe class="w-100 border-0 rounded mt-2" height="220" loading="lazy"
                                     title="Bản đồ vị trí cửa hàng nhận và trả xe"
                                     src="@($"https://maps.google.com/maps?q={Uri.EscapeDataString(storeAddress)}&output=embed")"></iframe>
                         </details>
-                        <a id="storeDirectionsLink" href="@storeDirectionsUrl" target="_blank" rel="noopener noreferrer"
-                           class="btn btn-outline-light btn-sm">
-                            <i class="bi bi-sign-turn-right me-1" aria-hidden="true"></i>Chỉ đường từ vị trí hiện tại
-                        </a>
                         <p id="storeDirectionsStatus" class="small mb-0 mt-2 opacity-75" aria-live="polite">
                             Trang web dùng vị trí trên trình duyệt để mở Google Maps. Nếu không lấy được vị trí, bạn có thể nhập điểm xuất phát trên bản đồ.
                         </p>
@@ -57,17 +59,17 @@
         <div class="col-lg-5">
             <div class="mr-card text-dark p-4 shadow">
                 <h2 class="h5 fw-bold mb-1 text-primary">
-                    <i class="bi bi-calendar2-range me-1"></i>Kiểm tra nhanh xe còn trống
+                    <i class="bi bi-calendar2-range me-1" aria-hidden="true"></i>Kiểm tra nhanh xe còn trống
                 </h2>
-                <p class="text-secondary small mb-3">Giao & nhận xe tại quầy trong khung giờ 07:00 – 21:00 hằng ngày.</p>
+                <p class="text-secondary small mb-3">Giao &amp; nhận xe tại quầy trong khung giờ 07:00 – 21:00 hằng ngày.</p>
 
                 <form asp-controller="Vehicles" asp-action="Index" method="get" class="d-grid gap-3">
                     <div>
-                        <label for="homePickupAt" class="form-label small fw-semibold mb-1">Ngày & Giờ nhận xe dự kiến</label>
+                        <label for="homePickupAt" class="form-label small fw-semibold mb-1">Ngày &amp; Giờ nhận xe dự kiến</label>
                         <input id="homePickupAt" type="datetime-local" name="PickupAt" value="@defaultPickupStr" class="form-control" required />
                     </div>
                     <div>
-                        <label for="homeReturnAt" class="form-label small fw-semibold mb-1">Ngày & Giờ trả xe dự kiến</label>
+                        <label for="homeReturnAt" class="form-label small fw-semibold mb-1">Ngày &amp; Giờ trả xe dự kiến</label>
                         <input id="homeReturnAt" type="datetime-local" name="ReturnAt" value="@defaultReturnStr" class="form-control" required />
                     </div>
                     <div>
@@ -81,7 +83,7 @@
                         </select>
                     </div>
                     <button type="submit" class="btn btn-mr-primary py-2">
-                        <i class="bi bi-search me-1"></i>Tìm xe còn trống ngay
+                        <i class="bi bi-search me-1" aria-hidden="true"></i>Tìm xe còn trống ngay
                     </button>
                 </form>
             </div>
@@ -93,33 +95,54 @@
 <section id="fleet-categories" class="mb-5">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
+            <span class="mr-section-eyebrow">Danh mục đội xe</span>
             <h2 class="h4 fw-bold mb-1">4 Nhóm dòng xe phục vụ tại cửa hàng</h2>
             <p class="text-secondary small mb-0">Bấm chọn từng nhóm xe để lọc nhanh danh mục theo nhu cầu di chuyển của bạn.</p>
         </div>
+        <span class="badge rounded-pill bg-white text-secondary border px-3 py-2 fw-medium">
+            <i class="bi bi-patch-check-fill text-primary me-1" aria-hidden="true"></i>Đội xe chuẩn hóa bảo dưỡng định kỳ
+        </span>
     </div>
 
     <div class="row g-3">
         @foreach (var item in Model.Categories)
         {
+            var (catIcon, catBg, catFg, catThumb) = item.Name switch
+            {
+                var n when n.Contains("tay ga", StringComparison.OrdinalIgnoreCase) =>
+                    ("bi-scooter", "#DCFCE7", "#166534", "/images/vehicles/vision-110-trang-ngoc.png"),
+                var n when n.Contains("côn", StringComparison.OrdinalIgnoreCase) =>
+                    ("bi-speedometer2", "#FEF3C7", "#92400E", "/images/vehicles/winner-x-v3-do-den-trang.png"),
+                var n when n.Contains("điện", StringComparison.OrdinalIgnoreCase) =>
+                    ("bi-lightning-charge-fill", "#CCFBF1", "#115E59", "/images/vehicles/evo200-trang-ngoc-trai.png"),
+                _ =>
+                    ("bi-gear-wide-connected", "#DBEAFE", "#1E40AF", "/images/vehicles/wave-alpha-110-trang.png")
+            };
+
             <div class="col-md-6 col-xl-3">
                 <a asp-controller="Vehicles" asp-action="Index" asp-route-VehicleTypeId="@item.Id"
-                   class="mr-card p-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-dark">
+                   class="mr-card mr-category-card p-3 p-xxl-4 h-100 d-flex flex-column justify-content-between text-decoration-none text-dark">
                     <div>
-                        <div class="d-flex justify-content-between align-items-start mb-3">
-                            <div class="d-inline-flex align-items-center justify-content-center rounded-3 p-2" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">
-                                <i class="bi bi-scooter fs-4"></i>
-                            </div>
-                            <span class="badge rounded-pill bg-light text-dark border">@item.AvailableVehicleCount xe sẵn sàng</span>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="mr-category-icon" style="background-color: @catBg; color: @catFg;">
+                                <i class="bi @catIcon" aria-hidden="true"></i>
+                            </span>
+                            <span class="badge rounded-pill bg-light text-dark border fw-semibold">@item.AvailableVehicleCount xe sẵn sàng</span>
                         </div>
-                        <h3 class="h6 fw-bold mb-2">@item.Name</h3>
+
+                        <div class="mr-category-thumb mb-3">
+                            <img src="@catThumb" alt="Minh họa nhóm @item.Name" loading="lazy" />
+                        </div>
+
+                        <h3 class="h6 fw-bold mb-1">@item.Name</h3>
                         <p class="text-secondary small mb-3">@item.Description</p>
                     </div>
-                    <div class="pt-2 border-top small d-flex justify-content-between align-items-center">
+                    <div class="pt-3 border-top small d-flex justify-content-between align-items-center">
                         <div>
-                            <span class="text-secondary d-block">Mức cọc tiêu chuẩn</span>
+                            <span class="text-secondary d-block" style="font-size: 0.76rem;">Mức cọc tiêu chuẩn</span>
                             <strong class="text-primary fs-6">@string.Format("{0:N0} đ", item.DefaultDeposit)</strong>
                         </div>
-                        <span class="text-primary fw-semibold">Xem xe <i class="bi bi-arrow-right"></i></span>
+                        <span class="mr-category-cta text-primary fw-semibold">Xem xe <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
                     </div>
                 </a>
             </div>
@@ -131,15 +154,16 @@
 <section class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <div>
+            <span class="mr-section-eyebrow">Gợi ý đa dạng phân khúc</span>
             <h2 class="h4 fw-bold mb-1">Các mẫu xe phổ biến giá tốt</h2>
-            <p class="text-secondary small mb-0">Trang bị sẵn 02 mũ bảo hiểm đạt chuẩn, áo mưa và bảo dưỡng định kỳ trước mỗi chuyến đi.</p>
+            <p class="text-secondary small mb-0">Đại diện tiêu biểu từ cả 4 nhóm xe — trang bị sẵn 02 mũ bảo hiểm đạt chuẩn, áo mưa và kiểm tra kỹ thuật trước mỗi chuyến đi.</p>
         </div>
-        <a asp-controller="Vehicles" asp-action="Index" class="btn btn-outline-primary btn-sm fw-semibold">
-            Xem tất cả xe đang sẵn sàng <i class="bi bi-arrow-right ms-1"></i>
+        <a asp-controller="Vehicles" asp-action="Index" class="btn btn-outline-primary btn-sm fw-semibold px-3">
+            Xem tất cả xe đang sẵn sàng <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
         </a>
     </div>
 
-    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3">
+    <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         @foreach (var card in Model.FeaturedVehicles)
         {
             <div class="col">

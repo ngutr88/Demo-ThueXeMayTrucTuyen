@@ -10,49 +10,65 @@
         + (returnParam != null ? $"&returnAt={Uri.EscapeDataString(returnParam)}" : "");
 }
 
-<div class="mr-card h-100 d-flex flex-column overflow-hidden">
+<div class="mr-card mr-vehicle-card h-100 d-flex flex-column overflow-hidden">
     <a asp-controller="Vehicles"
        asp-action="Details"
        asp-route-id="@v.Id"
        asp-route-pickupAt="@pickupParam"
        asp-route-returnAt="@returnParam"
        class="mr-vehicle-img-wrap text-decoration-none position-relative">
-        <img src="@(string.IsNullOrWhiteSpace(v.ImageUrl) ? Url.Content("~/images/vehicle-placeholder.svg") : v.ImageUrl)" onerror="this.onerror=null;this.src=this.dataset.fallback" data-fallback="@Url.Content("~/images/vehicle-placeholder.svg")" alt="@v.Brand @v.ModelName" loading="lazy" />
+        <img src="@(string.IsNullOrWhiteSpace(v.ImageUrl) ? Url.Content("~/images/vehicle-placeholder.svg") : v.ImageUrl)"
+             onerror="this.onerror=null;this.src=this.dataset.fallback"
+             data-fallback="@Url.Content("~/images/vehicle-placeholder.svg")"
+             alt="@v.Brand @v.ModelName (@v.Color)"
+             loading="lazy" />
 
-        <span class="position-absolute top-0 start-0 m-2 badge rounded-pill bg-white text-dark border shadow-sm fw-medium">
+        <span class="mr-vehicle-type-pill position-absolute top-0 start-0 m-2">
             @v.VehicleTypeName
         </span>
+
+        @if (v.IsDateFiltered)
+        {
+            <span class="mr-badge mr-badge-inprogress position-absolute top-0 end-0 m-2 shadow-sm">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>Còn trống
+            </span>
+        }
     </a>
 
     <div class="p-3 d-flex flex-column flex-grow-1 justify-content-between">
         <div>
-            <div class="mb-2">
-                @if (v.IsDateFiltered)
-                {
-                    <span class="mr-badge mr-badge-inprogress">
-                        <i class="bi bi-check-circle-fill"></i>Còn trống
-                    </span>
-                }
-
-            </div>
-
-            <h3 class="h6 fw-bold mb-1">
+            <h3 class="h6 fw-bold mb-2">
                 <a asp-controller="Vehicles"
                    asp-action="Details"
                    asp-route-id="@v.Id"
                    asp-route-pickupAt="@pickupParam"
                    asp-route-returnAt="@returnParam"
-                   class="text-dark text-decoration-none">
+                   class="text-dark text-decoration-none mr-vehicle-title-link">
                     @v.Brand @v.ModelName
                 </a>
             </h3>
 
-            <div class="catalog-meta small text-secondary"><span>Đời @v.ManufactureYear</span><span>@v.Color</span></div>
-            <p class="catalog-description small text-secondary">@v.Description</p>
+            <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                <span class="mr-spec-chip font-monospace" title="Biển số che một phần công khai">
+                    <i class="bi bi-card-heading" aria-hidden="true"></i>@v.MaskedPlate
+                </span>
+                <span class="mr-spec-chip">Đời @v.ManufactureYear</span>
+                <span class="mr-spec-chip">@v.Color</span>
+            </div>
+
+            <p class="catalog-description small text-secondary mb-3">@v.Description</p>
         </div>
-        <div class="mt-auto pt-2 border-top">
-            <strong class="catalog-price fs-5 text-primary">@v.DailyPrice.ToString("N0", culture) đ/ngày</strong>
-            <div class="catalog-price small text-secondary">Cọc @v.DepositAmount.ToString("N0", culture) đ</div>
+        <div class="mt-auto pt-3 border-top">
+            <div class="d-flex justify-content-between align-items-end gap-2 mb-2">
+                <div>
+                    <span class="d-block text-secondary" style="font-size: 0.75rem;">Đơn giá 24 giờ</span>
+                    <strong class="catalog-price fs-5 text-primary lh-sm">@v.DailyPrice.ToString("N0", culture) đ<span class="small fw-normal text-secondary">/ngày</span></strong>
+                </div>
+                <div class="text-end">
+                    <span class="d-block text-secondary" style="font-size: 0.75rem;">Tiền cọc quầy</span>
+                    <strong class="catalog-price small text-dark">@v.DepositAmount.ToString("N0", culture) đ</strong>
+                </div>
+            </div>
             @if (v.IsDateFiltered && v.EstimatedDays.HasValue && v.EstimatedTotal.HasValue)
             {
                 <div class="rounded-2 px-2 py-1 mb-2 small d-flex justify-content-between" style="background-color: var(--mr-primary-subtle); color: var(--mr-primary);">
@@ -71,7 +87,7 @@
                     Chi tiết & Lịch
                 </a>
                 <a href="@bookingUrl" class="btn btn-mr-accent btn-sm flex-grow-1">
-                    <i class="bi bi-calendar2-check me-1"></i>Đặt thuê
+                    <i class="bi bi-calendar2-check me-1" aria-hidden="true"></i>Đặt thuê
                 </a>
             </div>
         </div>

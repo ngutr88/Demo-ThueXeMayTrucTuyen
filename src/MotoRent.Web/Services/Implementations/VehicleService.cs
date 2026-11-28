@@ -47,14 +47,15 @@ public class VehicleService : IVehicleService
 
         var categories = await GetVehicleTypesAsync(onlyActive: true);
 
-        var featuredEntities = await _db.Vehicles
+        var availableCandidates = await _db.Vehicles
             .AsNoTracking()
             .Include(v => v.VehicleType)
             .Where(v => v.Status == VehicleStatus.Available && v.VehicleType != null && v.VehicleType.IsActive)
             .OrderBy(v => v.DailyPrice)
             .ThenBy(v => v.Id)
-            .Take(6)
             .ToListAsync();
+
+        var featuredEntities = SelectBalancedFeaturedVehicles(availableCandidates, maxCount: 6);
 
         var featuredCards = featuredEntities.Select(v => new VehicleCardVm
         {
@@ -68,7 +69,7 @@ public class VehicleService : IVehicleService
             MaskedPlate = LicensePlateMasker.Mask(v.LicensePlate, canViewFull: false),
             DailyPrice = v.DailyPrice,
             DepositAmount = v.DepositAmount,
-            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName),
+            ImageUrl = VehicleImageCatalog.ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName, v.Color),
             Description = v.Description,
             Status = v.Status,
             IsDateFiltered = false
@@ -174,7 +175,7 @@ public class VehicleService : IVehicleService
             MaskedPlate = LicensePlateMasker.Mask(v.LicensePlate, canViewFull: false),
             DailyPrice = v.DailyPrice,
             DepositAmount = v.DepositAmount,
-            ImageUrl = ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName),
+            ImageUrl = VehicleImageCatalog.ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName, v.Color),
             Description = v.Description,
             Status = v.Status,
             IsDateFiltered = hasValidDates,
@@ -286,7 +287,7 @@ public class VehicleService : IVehicleService
             IsPlateMasked = !canViewFullPlate,
             DailyPrice = vehicle.DailyPrice,
             DepositAmount = vehicle.DepositAmount,
-            ImageUrl = ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name, vehicle.Brand, vehicle.ModelName),
+            ImageUrl = VehicleImageCatalog.ResolveImageUrl(vehicle.ImageUrl, vehicle.VehicleType?.Name, vehicle.Brand, vehicle.ModelName, vehicle.Color),
             Description = vehicle.Description,
             Status = vehicle.Status,
             ManufacturerSpecs = ManufacturerVehicleSpecCatalog.Find(vehicle.Brand, vehicle.ModelName),
@@ -463,29 +464,46 @@ public class VehicleService : IVehicleService
             filter.Page = totalPages;
         }
 
-        var items = await query
+        var rawItems = await query
             .OrderByDescending(v => v.Id)
             .Skip((filter.Page - 1) * filter.PageSize)
             .Take(filter.PageSize)
-            .Select(v => new AdminVehicleListItemVm
+            .Select(v => new
             {
-                Id = v.Id,
-                LicensePlate = v.LicensePlate,
-                Brand = v.Brand,
-                ModelName = v.ModelName,
-                ManufactureYear = v.ManufactureYear,
-                Color = v.Color,
+                v.Id,
+                v.LicensePlate,
+                v.Brand,
+                v.ModelName,
+                v.ManufactureYear,
+                v.Color,
                 VehicleTypeName = v.VehicleType != null ? v.VehicleType.Name : string.Empty,
-                DailyPrice = v.DailyPrice,
-                DepositAmount = v.DepositAmount,
-                ImageUrl = v.ImageUrl ?? "/uploads/vehicles/scooter.svg",
-                Status = v.Status,
+                v.DailyPrice,
+                v.DepositAmount,
+                v.ImageUrl,
+                v.Status,
                 TotalOrdersCount = v.RentalOrders.Count(),
                 UpcomingConfirmedOrdersCount = v.RentalOrders.Count(o =>
                     (o.Status == RentalOrderStatus.Confirmed || o.Status == RentalOrderStatus.InProgress) &&
                     o.ReturnExpectedAt >= now)
             })
             .ToListAsync();
+
+        var items = rawItems.Select(v => new AdminVehicleListItemVm
+        {
+            Id = v.Id,
+            LicensePlate = v.LicensePlate,
+            Brand = v.Brand,
+            ModelName = v.ModelName,
+            ManufactureYear = v.ManufactureYear,
+            Color = v.Color,
+            VehicleTypeName = v.VehicleTypeName,
+            DailyPrice = v.DailyPrice,
+            DepositAmount = v.DepositAmount,
+            ImageUrl = VehicleImageCatalog.ResolveImageUrl(v.ImageUrl, v.VehicleTypeName, v.Brand, v.ModelName, v.Color),
+            Status = v.Status,
+            TotalOrdersCount = v.TotalOrdersCount,
+            UpcomingConfirmedOrdersCount = v.UpcomingConfirmedOrdersCount
+        }).ToList();
 
         return new AdminVehicleListResultVm
         {
@@ -504,6 +522,7 @@ public class VehicleService : IVehicleService
     {
         var v = await _db.Vehicles
             .AsNoTracking()
+            .Include(x => x.VehicleType)
             .FirstOrDefaultAsync(x => x.Id == id);
 
         if (v == null)
@@ -512,6 +531,7 @@ public class VehicleService : IVehicleService
         }
 
         bool hasOrders = await _db.RentalOrders.AnyAsync(o => o.VehicleId == id);
+        var resolvedImg = VehicleImageCatalog.ResolveImageUrl(v.ImageUrl, v.VehicleType?.Name, v.Brand, v.ModelName, v.Color);
 
         return new VehicleFormVm
         {
@@ -524,8 +544,8 @@ public class VehicleService : IVehicleService
             Color = v.Color,
             DailyPrice = v.DailyPrice,
             DepositAmount = v.DepositAmount,
-            ExistingImageUrl = v.ImageUrl,
-            PresetImageUrl = v.ImageUrl,
+            ExistingImageUrl = resolvedImg,
+            PresetImageUrl = resolvedImg,
             Description = v.Description,
             Status = v.Status,
             HasOrders = hasOrders
@@ -559,11 +579,13 @@ public class VehicleService : IVehicleService
         }
         else if (!string.IsNullOrWhiteSpace(model.PresetImageUrl))
         {
-            imageUrl = model.PresetImageUrl.Trim();
+            imageUrl = VehicleImageCatalog.ResolveImageUrl(
+                model.PresetImageUrl.Trim(), vehicleType.Name, model.Brand, model.ModelName, model.Color);
         }
         else
         {
-            imageUrl = ResolveImageUrl(null, vehicleType.Name);
+            imageUrl = VehicleImageCatalog.ResolveImageUrl(
+                null, vehicleType.Name, model.Brand, model.ModelName, model.Color);
         }
 
         var entity = new Vehicle
@@ -620,11 +642,13 @@ public class VehicleService : IVehicleService
         }
         else if (!string.IsNullOrWhiteSpace(model.PresetImageUrl))
         {
-            entity.ImageUrl = model.PresetImageUrl.Trim();
+            entity.ImageUrl = VehicleImageCatalog.ResolveImageUrl(
+                model.PresetImageUrl.Trim(), vehicleType.Name, model.Brand, model.ModelName, model.Color);
         }
         else if (string.IsNullOrWhiteSpace(entity.ImageUrl))
         {
-            entity.ImageUrl = ResolveImageUrl(null, vehicleType.Name);
+            entity.ImageUrl = VehicleImageCatalog.ResolveImageUrl(
+                null, vehicleType.Name, model.Brand, model.ModelName, model.Color);
         }
 
         entity.VehicleTypeId = model.VehicleTypeId;
@@ -794,49 +818,71 @@ public class VehicleService : IVehicleService
     private static string NormalizePlate(string plate) =>
         plate.Trim().ToUpperInvariant();
 
-    private static string ResolveImageUrl(string? currentUrl, string? vehicleTypeName, string? brand = null, string? model = null)
+    private static List<Vehicle> SelectBalancedFeaturedVehicles(IReadOnlyList<Vehicle> available, int maxCount)
     {
-        if (currentUrl is null or "" or "/uploads/vehicles/underbone.svg" or "/uploads/vehicles/scooter.svg" or "/uploads/vehicles/manual-sport.svg" or "/uploads/vehicles/electric-moto.svg")
+        if (available.Count <= maxCount)
         {
-            var photo = brand switch
-            {
-                "Yamaha" => model switch { "Sirius FI 115" => "sirius.png", "Grande Hybrid" => "grande.png", "Exciter 155 VVA" => "exciter.png", _ => null },
-                "VinFast" => model switch { "Evo200" => "evo200.png", "Evo200 Lite" => "evo200-lite.png", "Feliz S" => "feliz-s.jpg", _ => null },
-                "Honda" => model?.Split(' ')[0] switch
-            {
-                "Winner" when model.StartsWith("Winner X ") => "winner-x.jpg",
-                "Wave" when model.StartsWith("Wave Alpha ") => "wave-alpha.png",
-                "Future" => "future.png",
-                "Vision" => "vision.jpg",
-                "Blade" => "blade.png",
-                "Air" when model.StartsWith("Air Blade ") => "air-blade.png",
-                "Lead" => "lead.png",
-                "SH" when model.StartsWith("SH Mode ") => "sh-mode.png",
-                _ => null
-            },
-                _ => null
-            };
-            if (photo is not null) return "/images/model-photos/" + photo;
-        }
-        if (!string.IsNullOrWhiteSpace(currentUrl))
-        {
-            return currentUrl;
+            return available.ToList();
         }
 
-        var name = (vehicleTypeName ?? string.Empty).ToLowerInvariant();
-        if (name.Contains("tay ga"))
+        // Lượt 1: Chọn đại diện đa dạng từ tất cả các nhóm xe (Xe số, Tay ga, Côn tay, Xe điện) và không trùng dòng xe
+        var byType = available
+            .GroupBy(v => v.VehicleTypeId)
+            .OrderBy(g => g.Key)
+            .Select(g => new Queue<Vehicle>(g))
+            .ToList();
+
+        var picked = new List<Vehicle>(maxCount);
+        var pickedIds = new HashSet<int>();
+        var seenModelFamilies = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        bool addedInRound = true;
+        while (picked.Count < maxCount && addedInRound)
         {
-            return "/uploads/vehicles/scooter.svg";
-        }
-        if (name.Contains("côn"))
-        {
-            return "/uploads/vehicles/manual-sport.svg";
-        }
-        if (name.Contains("điện"))
-        {
-            return "/uploads/vehicles/electric-moto.svg";
+            addedInRound = false;
+            foreach (var queue in byType)
+            {
+                while (queue.Count > 0)
+                {
+                    var candidate = queue.Dequeue();
+                    var familyKey = GetModelFamilyKey(candidate.Brand, candidate.ModelName);
+                    if (seenModelFamilies.Add(familyKey))
+                    {
+                        picked.Add(candidate);
+                        pickedIds.Add(candidate.Id);
+                        addedInRound = true;
+                        break;
+                    }
+                }
+
+                if (picked.Count >= maxCount)
+                {
+                    break;
+                }
+            }
         }
 
-        return "/uploads/vehicles/underbone.svg";
+        // Lượt 2: Bù thêm nếu danh mục có ít hơn maxCount dòng xe khác nhau
+        foreach (var v in available)
+        {
+            if (picked.Count >= maxCount)
+            {
+                break;
+            }
+
+            if (pickedIds.Add(v.Id))
+            {
+                picked.Add(v);
+            }
+        }
+
+        return picked;
+    }
+
+    private static string GetModelFamilyKey(string brand, string modelName)
+    {
+        var tokens = modelName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var head = tokens.Length >= 2 ? $"{tokens[0]} {tokens[1]}" : modelName;
+        return $"{brand.Trim()}:{head}";
     }
 }

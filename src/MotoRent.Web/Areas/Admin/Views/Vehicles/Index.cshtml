@@ -116,8 +116,10 @@
                         <tr>
                             <td class="ps-3">
                                 <div class="d-flex align-items-center gap-3">
-                                    <img src="@v.ImageUrl" alt="@v.ModelName" width="64" height="44"
-                                         class="rounded border bg-light object-fit-contain p-1 flex-shrink-0" />
+                                    <img src="@v.ImageUrl" alt="@v.Brand @v.ModelName" width="76" height="52"
+                                         onerror="this.onerror=null;this.src=this.dataset.fallback"
+                                         data-fallback="@Url.Content("~/images/vehicle-placeholder.svg")"
+                                         class="rounded border bg-white object-fit-contain p-1 flex-shrink-0" />
                                     <div>
                                         <div class="fw-bold">@v.Brand @v.ModelName <span class="text-secondary fw-normal">(@v.ManufactureYear)</span></div>
                                         <div class="small">

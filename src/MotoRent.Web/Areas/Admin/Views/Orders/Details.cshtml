@@ -509,9 +509,14 @@ else if (order.Status == RentalOrderStatus.InProgress)
             </div>
 
             <div class="d-flex align-items-center gap-3 p-3 rounded-3 border mb-3">
-                @if (!string.IsNullOrWhiteSpace(order.Vehicle?.ImageUrl))
+                @{
+                    var resolvedAdminOrderImg = order.Vehicle is not null
+                        ? VehicleImageCatalog.ResolveImageUrl(order.Vehicle.ImageUrl, order.Vehicle.VehicleType?.Name, order.Vehicle.Brand, order.Vehicle.ModelName, order.Vehicle.Color)
+                        : null;
+                }
+                @if (!string.IsNullOrWhiteSpace(resolvedAdminOrderImg))
                 {
-                    <img src="@order.Vehicle.ImageUrl" alt="@order.Vehicle.ModelName" width="88" height="62" class="rounded border bg-light object-fit-contain p-1 flex-shrink-0" />
+                    <img src="@resolvedAdminOrderImg" alt="@order.Vehicle!.ModelName" width="88" height="62" class="rounded border bg-white object-fit-contain p-1 flex-shrink-0" />
                 }
                 <div class="flex-grow-1">
                     <div class="small text-secondary">@order.Vehicle?.VehicleType?.Name</div>
