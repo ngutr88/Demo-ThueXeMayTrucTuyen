@@ -23,9 +23,11 @@ public class ReportService : IReportService
         _policy = policyOptions?.Value ?? new RentalPolicyOptions();
     }
 
-    public async Task<AdminDashboardVm> GetDashboardSummaryAsync()
+    public Task<AdminDashboardVm> GetDashboardSummaryAsync() => GetDashboardSummaryAsync(null);
+
+    public async Task<AdminDashboardVm> GetDashboardSummaryAsync(DateTime? asOfNow)
     {
-        var now = VietnamTime.Now;
+        var now = asOfNow ?? VietnamTime.Now;
         var monthStart = new DateTime(now.Year, now.Month, 1);
         var nextMonthStart = monthStart.AddMonths(1);
 
@@ -33,7 +35,7 @@ public class ReportService : IReportService
         int lateReturnGraceMinutes = Math.Max(0, _policy.LateReturnGraceMinutes);
         var noShowThreshold = now.AddHours(-noShowGraceHours);
 
-        // 1. Thống kê quy mô và trạng thái đội xe
+        // 1. Thống kê quy mô và trạng thái đội xe + số xe trống ngay lúc này (A3)
         var vehicleStatuses = await _db.Vehicles
             .AsNoTracking()
             .Select(v => v.Status)
@@ -44,22 +46,19 @@ public class ReportService : IReportService
         int retiredVehiclesCount = vehicleStatuses.Count(s => s == VehicleStatus.Retired);
         int totalActiveVehiclesCount = availableVehiclesCount + maintenanceVehiclesCount;
 
+        int availableRightNowCount = await CountAvailableVehiclesRightNowAsync(now);
+        int busyRightNowCount = Math.Max(0, availableVehiclesCount - availableRightNowCount);
+
         // 2. Đếm nhanh đơn theo trạng thái vận hành và yêu cầu hủy đang chờ xử lý
-        var orderStatuses = await _db.RentalOrders
+        var orderStatusRows = await _db.RentalOrders
             .AsNoTracking()
-            .Select(o => o.Status)
+            .Select(o => new { o.Id, o.Status })
             .ToListAsync();
 
-        int pendingOrdersCount = orderStatuses.Count(s => s == RentalOrderStatus.Pending);
-        int confirmedOrdersCount = orderStatuses.Count(s => s == RentalOrderStatus.Confirmed);
-        int inProgressOrdersCount = orderStatuses.Count(s => s == RentalOrderStatus.InProgress);
-        int completedOrdersCount = orderStatuses.Count(s => s == RentalOrderStatus.Completed);
-
-        int pendingCancelRequestsCount = await _db.CancelRequests
-            .AsNoTracking()
-            .CountAsync(c => c.Status == CancelRequestStatus.Pending
-                          && c.RentalOrder != null
-                          && c.RentalOrder.Status == RentalOrderStatus.Confirmed);
+        int pendingOrdersCount = orderStatusRows.Count(o => o.Status == RentalOrderStatus.Pending);
+        int confirmedOrdersCount = orderStatusRows.Count(o => o.Status == RentalOrderStatus.Confirmed);
+        int inProgressOrdersCount = orderStatusRows.Count(o => o.Status == RentalOrderStatus.InProgress);
+        int completedOrdersCount = orderStatusRows.Count(o => o.Status == RentalOrderStatus.Completed);
 
         // 3. Thực thu ròng tháng hiện tại (BR-11: RentalFee + Surcharge - Refund, tách riêng Deposit/DepositRefund)
         var monthlyPayments = await _db.Payments
@@ -85,96 +84,7 @@ public class ReportService : IReportService
         // 4. Số dư tiền cọc đang giữ hộ toàn cửa hàng (BR-12)
         decimal totalDepositHeld = await ComputeCurrentDepositHeldAsync();
 
-        // 5. Cảnh báo đỏ: Đơn Confirmed quá hạn nhận xe >= 2 giờ (nguy cơ No-show)
-        var rawOverduePickups = await _db.RentalOrders
-            .AsNoTracking()
-            .Include(o => o.User)
-            .Include(o => o.Vehicle)
-            .Where(o => o.Status == RentalOrderStatus.Confirmed && o.PickupExpectedAt <= noShowThreshold)
-            .OrderBy(o => o.PickupExpectedAt)
-            .ThenBy(o => o.Id)
-            .ToListAsync();
-
-        var overdueNoShowOrders = rawOverduePickups.Select(o =>
-        {
-            var elapsed = now - o.PickupExpectedAt;
-            return new DashboardOverduePickupVm
-            {
-                OrderId = o.Id,
-                OrderCode = o.OrderCode,
-                CustomerName = o.User?.FullName ?? "Khách hàng",
-                CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
-                VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
-                LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
-                PickupExpectedAt = o.PickupExpectedAt,
-                ReturnExpectedAt = o.ReturnExpectedAt,
-                OverdueHours = Math.Round((decimal)Math.Max(0, elapsed.TotalHours), 1),
-                OverdueDurationText = FormatDuration(elapsed)
-            };
-        }).ToList();
-
-        // 6. Cảnh báo cam: Đơn InProgress đã quá giờ hẹn trả xe (đang trả trễ)
-        var rawLateReturns = await _db.RentalOrders
-            .AsNoTracking()
-            .Include(o => o.User)
-            .Include(o => o.Vehicle)
-            .Where(o => o.Status == RentalOrderStatus.InProgress && o.ReturnExpectedAt < now)
-            .OrderBy(o => o.ReturnExpectedAt)
-            .ThenBy(o => o.Id)
-            .ToListAsync();
-
-        var lateReturnOrders = rawLateReturns.Select(o =>
-        {
-            var lateSpan = now - o.ReturnExpectedAt;
-            int billedLateHours = lateSpan.TotalMinutes <= lateReturnGraceMinutes
-                ? 0
-                : (int)Math.Ceiling(lateSpan.TotalHours);
-
-            return new DashboardLateReturnVm
-            {
-                OrderId = o.Id,
-                OrderCode = o.OrderCode,
-                CustomerName = o.User?.FullName ?? "Khách hàng",
-                CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
-                VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
-                LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
-                PickupActualAt = o.PickupActualAt,
-                ReturnExpectedAt = o.ReturnExpectedAt,
-                OverdueHours = Math.Round((decimal)Math.Max(0.1, lateSpan.TotalHours), 1),
-                BilledLateHours = billedLateHours,
-                OverdueDurationText = FormatDuration(lateSpan)
-            };
-        }).ToList();
-
-        // 7. 8 đơn Pending mới nhất đang chờ duyệt
-        var rawRecentPending = await _db.RentalOrders
-            .AsNoTracking()
-            .Include(o => o.User)
-            .Include(o => o.Vehicle)
-            .Where(o => o.Status == RentalOrderStatus.Pending)
-            .OrderByDescending(o => o.CreatedAt)
-            .ThenByDescending(o => o.Id)
-            .Take(8)
-            .ToListAsync();
-
-        var recentPendingOrders = rawRecentPending.Select(o => new DashboardPendingOrderVm
-        {
-            OrderId = o.Id,
-            OrderCode = o.OrderCode,
-            CustomerName = o.User?.FullName ?? "Khách hàng",
-            CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
-            VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
-            LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
-            PickupExpectedAt = o.PickupExpectedAt,
-            ReturnExpectedAt = o.ReturnExpectedAt,
-            RentalDays = o.RentalDays,
-            ExpectedRentalAmount = o.ExpectedRentalAmount,
-            RequiredDeposit = o.RequiredDeposit,
-            CreatedAt = o.CreatedAt,
-            IsPickupPastDue = o.PickupExpectedAt <= now
-        }).ToList();
-
-        // 8. Tối đa 5 yêu cầu hủy đang chờ xử lý mới nhất để điều hướng nhanh
+        // 5. Danh sách yêu cầu hủy đang chờ xử lý (lấy đầy đủ để liên kết chéo với bảng quá hạn nhận - A2)
         var rawCancelRequests = await _db.CancelRequests
             .AsNoTracking()
             .Include(c => c.RentalOrder)
@@ -184,9 +94,9 @@ public class ReportService : IReportService
             .Where(c => c.Status == CancelRequestStatus.Pending
                      && c.RentalOrder != null
                      && c.RentalOrder.Status == RentalOrderStatus.Confirmed)
-            .OrderByDescending(c => c.RequestedAt)
-            .ThenByDescending(c => c.Id)
-            .Take(5)
+            .OrderByDescending(c => c.IsWithin24Hours)
+            .ThenBy(c => c.RentalOrder!.PickupExpectedAt)
+            .ThenByDescending(c => c.RequestedAt)
             .ToListAsync();
 
         var pendingCancelRequests = rawCancelRequests.Select(c => new DashboardCancelRequestVm
@@ -196,11 +106,124 @@ public class ReportService : IReportService
             OrderCode = c.RentalOrder?.OrderCode ?? $"#{c.RentalOrderId}",
             CustomerName = c.RentalOrder?.User?.FullName ?? "Khách hàng",
             CustomerPhone = c.RentalOrder?.User?.PhoneNumber ?? string.Empty,
+            VehicleName = c.RentalOrder?.Vehicle != null
+                ? $"{c.RentalOrder.Vehicle.Brand} {c.RentalOrder.Vehicle.ModelName}"
+                : string.Empty,
             LicensePlate = c.RentalOrder?.Vehicle?.LicensePlate ?? string.Empty,
+            PickupExpectedAt = c.RentalOrder?.PickupExpectedAt ?? DateTime.MinValue,
+            ReturnExpectedAt = c.RentalOrder?.ReturnExpectedAt ?? DateTime.MinValue,
             Reason = c.Reason,
             IsWithin24Hours = c.IsWithin24Hours,
             RequestedAt = c.RequestedAt
         }).ToList();
+
+        int pendingCancelRequestsCount = pendingCancelRequests.Count;
+
+        var pendingCancelByOrderId = pendingCancelRequests
+            .GroupBy(c => c.OrderId)
+            .ToDictionary(g => g.Key, g => g.First());
+
+        // 6. Cảnh báo đỏ: Đơn Confirmed quá hạn nhận xe >= 2 giờ (nguy cơ khách không đến - A1, A2)
+        var rawOverduePickups = await _db.RentalOrders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .Include(o => o.Vehicle)
+            .Where(o => o.Status == RentalOrderStatus.Confirmed && o.PickupExpectedAt <= noShowThreshold)
+            .OrderBy(o => o.PickupExpectedAt)
+            .ThenBy(o => o.Id)
+            .ToListAsync();
+
+        var overdueNoShowOrders = rawOverduePickups
+            .Select(o =>
+            {
+                int overdueMinutes = (int)Math.Floor((now - o.PickupExpectedAt).TotalMinutes);
+                pendingCancelByOrderId.TryGetValue(o.Id, out var linkedCancel);
+
+                return new DashboardOverduePickupVm
+                {
+                    OrderId = o.Id,
+                    OrderCode = o.OrderCode,
+                    CustomerName = o.User?.FullName ?? "Khách hàng",
+                    CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
+                    VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
+                    LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
+                    PickupExpectedAt = o.PickupExpectedAt,
+                    ReturnExpectedAt = o.ReturnExpectedAt,
+                    OverdueMinutes = overdueMinutes,
+                    OverdueHours = Math.Round((decimal)Math.Max(0, overdueMinutes) / 60m, 1),
+                    OverdueDurationText = overdueMinutes > 0 ? VietnamTime.FormatDuration(overdueMinutes) : string.Empty,
+                    HasPendingCancelRequest = linkedCancel is not null,
+                    PendingCancelRequestId = linkedCancel?.CancelRequestId
+                };
+            })
+            .Where(x => x.OverdueMinutes > 0)
+            .ToList();
+
+        // 7. Cảnh báo cam: Đơn InProgress đã quá giờ hẹn trả xe theo số phút nguyên > 0 (A1)
+        var rawLateReturns = await _db.RentalOrders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .Include(o => o.Vehicle)
+            .Where(o => o.Status == RentalOrderStatus.InProgress && o.ReturnExpectedAt < now)
+            .OrderBy(o => o.ReturnExpectedAt)
+            .ThenBy(o => o.Id)
+            .ToListAsync();
+
+        var lateReturnOrders = rawLateReturns
+            .Select(o =>
+            {
+                int lateMinutes = (int)Math.Floor((now - o.ReturnExpectedAt).TotalMinutes);
+                int billedLateHours = lateMinutes <= lateReturnGraceMinutes
+                    ? 0
+                    : (lateMinutes + 59) / 60;
+                int suggestedLateDays = RentalPriceCalculator.CalculateLateDays(
+                    o.ReturnExpectedAt,
+                    now,
+                    lateReturnGraceMinutes);
+                decimal suggestedLateFee = RentalPriceCalculator.CalculateSuggestedLateFee(
+                    o.ReturnExpectedAt,
+                    now,
+                    o.UnitPriceSnapshot,
+                    lateReturnGraceMinutes);
+
+                return new DashboardLateReturnVm
+                {
+                    OrderId = o.Id,
+                    OrderCode = o.OrderCode,
+                    CustomerName = o.User?.FullName ?? "Khách hàng",
+                    CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
+                    VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
+                    LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
+                    PickupActualAt = o.PickupActualAt,
+                    ReturnExpectedAt = o.ReturnExpectedAt,
+                    LateMinutes = lateMinutes,
+                    OverdueHours = Math.Round((decimal)Math.Max(0, lateMinutes) / 60m, 1),
+                    BilledLateHours = billedLateHours,
+                    SuggestedLateDays = suggestedLateDays,
+                    SuggestedLateFee = suggestedLateFee,
+                    OverdueDurationText = lateMinutes > 0 ? VietnamTime.FormatDuration(lateMinutes) : string.Empty
+                };
+            })
+            .Where(x => x.LateMinutes > 0)
+            .ToList();
+
+        // 8. 8 đơn Pending có giờ nhận gần nhất kèm cảnh báo trùng lịch gộp 1 truy vấn (A4, B3)
+        var recentPendingOrders = await GetPendingOrdersWithConflictsAsync(8, now);
+
+        // 9. Lịch giao & nhận xe hôm nay và ngày mai (B2)
+        var schedule = await GetTodayTomorrowScheduleAsync(5, now);
+
+        // 10. Tổng "Cần xử lý ngay" không đếm trùng đơn vừa quá hạn nhận vừa xin hủy (A2, B1)
+        var urgentOrderIds = new HashSet<int>();
+        foreach (var o in overdueNoShowOrders) urgentOrderIds.Add(o.OrderId);
+        foreach (var o in lateReturnOrders) urgentOrderIds.Add(o.OrderId);
+        foreach (var c in pendingCancelRequests) urgentOrderIds.Add(c.OrderId);
+        foreach (var o in orderStatusRows.Where(x => x.Status == RentalOrderStatus.Pending)) urgentOrderIds.Add(o.Id);
+
+        string defaultUrgentTab = overdueNoShowOrders.Count > 0 ? "overdue-pickup"
+            : lateReturnOrders.Count > 0 ? "late-return"
+            : pendingCancelRequestsCount > 0 ? "cancel-requests"
+            : "pending-orders";
 
         return new AdminDashboardVm
         {
@@ -217,14 +240,264 @@ public class ReportService : IReportService
             CompletedOrdersCount = completedOrdersCount,
             PendingCancelRequestsCount = pendingCancelRequestsCount,
             AvailableVehiclesCount = availableVehiclesCount,
+            AvailableRightNowVehiclesCount = availableRightNowCount,
+            BusyRightNowVehiclesCount = busyRightNowCount,
             TotalActiveVehiclesCount = totalActiveVehiclesCount,
             MaintenanceVehiclesCount = maintenanceVehiclesCount,
             RetiredVehiclesCount = retiredVehiclesCount,
+            UrgentActionTotalCount = urgentOrderIds.Count,
+            DefaultUrgentTab = defaultUrgentTab,
+            UpcomingPickupsTodayTomorrow = schedule.Pickups,
+            UpcomingPickupsTotalCount = schedule.TotalPickups,
+            UpcomingReturnsTodayTomorrow = schedule.Returns,
+            UpcomingReturnsTotalCount = schedule.TotalReturns,
             OverdueNoShowOrders = overdueNoShowOrders,
             LateReturnOrders = lateReturnOrders,
             RecentPendingOrders = recentPendingOrders,
             PendingCancelRequests = pendingCancelRequests
         };
+    }
+
+    /// <summary>
+    /// Đếm số xe có trạng thái Available và KHÔNG có đơn Confirmed hoặc InProgress giao với thời điểm hiện tại.
+    /// Quy tắc giao khoảng nửa mở: start1 &lt; end2 &amp;&amp; end1 &gt; start2 trên mốc [now, now + 1 tick),
+    /// đồng thời loại trừ các xe InProgress đang lưu thông chưa trả (ReturnActualAt == null).
+    /// </summary>
+    public async Task<int> CountAvailableVehiclesRightNowAsync(DateTime? asOfNow = null)
+    {
+        var instantStart = asOfNow ?? VietnamTime.Now;
+        var instantEnd = instantStart.AddTicks(1);
+
+        return await _db.Vehicles
+            .AsNoTracking()
+            .Where(v => v.Status == VehicleStatus.Available
+                     && !v.RentalOrders.Any(o =>
+                         (o.Status == RentalOrderStatus.Confirmed
+                             && o.PickupExpectedAt < instantEnd
+                             && o.ReturnExpectedAt > instantStart)
+                         || (o.Status == RentalOrderStatus.InProgress
+                             && (o.PickupActualAt ?? o.PickupExpectedAt) < instantEnd
+                             && (o.ReturnExpectedAt > instantStart || o.ReturnActualAt == null))))
+            .CountAsync();
+    }
+
+    /// <summary>
+    /// Lấy danh sách đơn Pending sắp theo giờ nhận dự kiến gần nhất (tăng dần) và kiểm tra gộp 1 truy vấn
+    /// các đơn cạnh tranh (Pending khác cùng xe giao khoảng) hoặc xung đột (Confirmed/InProgress cùng xe giao khoảng).
+    /// </summary>
+    public async Task<IReadOnlyList<DashboardPendingOrderVm>> GetPendingOrdersWithConflictsAsync(
+        int take = 8,
+        DateTime? asOfNow = null)
+    {
+        var now = asOfNow ?? VietnamTime.Now;
+        int safeTake = Math.Clamp(take, 1, 50);
+
+        var rawPending = await _db.RentalOrders
+            .AsNoTracking()
+            .Include(o => o.User)
+            .Include(o => o.Vehicle)
+            .Where(o => o.Status == RentalOrderStatus.Pending)
+            .OrderBy(o => o.PickupExpectedAt)
+            .ThenBy(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
+            .Take(safeTake)
+            .ToListAsync();
+
+        if (rawPending.Count == 0)
+        {
+            return Array.Empty<DashboardPendingOrderVm>();
+        }
+
+        var vehicleIds = rawPending.Select(o => o.VehicleId).Distinct().ToList();
+        var minPickup = rawPending.Min(o => o.PickupExpectedAt);
+        var maxReturn = rawPending.Max(o => o.ReturnExpectedAt);
+
+        // Truy vấn gộp duy nhất cho toàn bộ danh sách (không N+1)
+        var candidates = await _db.RentalOrders
+            .AsNoTracking()
+            .Where(o => vehicleIds.Contains(o.VehicleId)
+                     && (o.Status == RentalOrderStatus.Pending
+                         || o.Status == RentalOrderStatus.Confirmed
+                         || o.Status == RentalOrderStatus.InProgress)
+                     && o.PickupExpectedAt < maxReturn
+                     && o.ReturnExpectedAt > minPickup)
+            .OrderBy(o => o.PickupExpectedAt)
+            .ThenBy(o => o.Id)
+            .Select(o => new
+            {
+                o.Id,
+                o.OrderCode,
+                o.VehicleId,
+                o.Status,
+                o.PickupExpectedAt,
+                o.ReturnExpectedAt
+            })
+            .ToListAsync();
+
+        var candidatesByVehicle = candidates
+            .GroupBy(c => c.VehicleId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = new List<DashboardPendingOrderVm>(rawPending.Count);
+        foreach (var o in rawPending)
+        {
+            bool hasActiveConflict = false;
+            var competingCodes = new List<string>();
+
+            if (candidatesByVehicle.TryGetValue(o.VehicleId, out var sameVehicleOrders))
+            {
+                foreach (var other in sameVehicleOrders)
+                {
+                    if (other.Id == o.Id)
+                    {
+                        continue;
+                    }
+
+                    if (!RentalPriceCalculator.IsOverlapping(
+                            o.PickupExpectedAt,
+                            o.ReturnExpectedAt,
+                            other.PickupExpectedAt,
+                            other.ReturnExpectedAt))
+                    {
+                        continue;
+                    }
+
+                    if (other.Status == RentalOrderStatus.Confirmed || other.Status == RentalOrderStatus.InProgress)
+                    {
+                        hasActiveConflict = true;
+                    }
+                    else if (other.Status == RentalOrderStatus.Pending)
+                    {
+                        competingCodes.Add(ExtractShortOrderCode(other.OrderCode));
+                    }
+                }
+            }
+
+            int waitMinutes = Math.Max(0, (int)Math.Floor((now - o.CreatedAt).TotalMinutes));
+            string waitingText = $"Đã chờ {VietnamTime.FormatDuration(waitMinutes)}";
+            string pickupRelativeText = FormatPickupRelativeText(o.PickupExpectedAt, now);
+
+            var displayedCodes = competingCodes.Take(2).ToList();
+            int extraCompeting = Math.Max(0, competingCodes.Count - displayedCodes.Count);
+            string competingBadgeText = displayedCodes.Count == 0
+                ? string.Empty
+                : extraCompeting > 0
+                    ? $"Trùng lịch với {string.Join(", ", displayedCodes)} +{extraCompeting}"
+                    : $"Trùng lịch với {string.Join(", ", displayedCodes)}";
+
+            result.Add(new DashboardPendingOrderVm
+            {
+                OrderId = o.Id,
+                OrderCode = o.OrderCode,
+                VehicleId = o.VehicleId,
+                CustomerName = o.User?.FullName ?? "Khách hàng",
+                CustomerPhone = o.User?.PhoneNumber ?? string.Empty,
+                VehicleName = o.Vehicle != null ? $"{o.Vehicle.Brand} {o.Vehicle.ModelName}" : string.Empty,
+                LicensePlate = o.Vehicle?.LicensePlate ?? string.Empty,
+                PickupExpectedAt = o.PickupExpectedAt,
+                ReturnExpectedAt = o.ReturnExpectedAt,
+                RentalDays = o.RentalDays,
+                ExpectedRentalAmount = o.ExpectedRentalAmount,
+                RequiredDeposit = o.RequiredDeposit,
+                CreatedAt = o.CreatedAt,
+                IsPickupPastDue = o.PickupExpectedAt <= now,
+                WaitingDurationText = waitingText,
+                PickupRelativeText = pickupRelativeText,
+                HasActiveScheduleConflict = hasActiveConflict,
+                CompetingPendingShortCodes = displayedCodes,
+                TotalCompetingPendingCount = competingCodes.Count,
+                CompetingPendingBadgeText = competingBadgeText
+            });
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Truy vấn lịch giao xe (Confirmed) và nhận xe về (InProgress) trong hôm nay và ngày mai [today 00:00, today+2d 00:00).
+    /// </summary>
+    public async Task<(IReadOnlyList<DashboardScheduleItemVm> Pickups, int TotalPickups, IReadOnlyList<DashboardScheduleItemVm> Returns, int TotalReturns)> GetTodayTomorrowScheduleAsync(
+        int take = 5,
+        DateTime? asOfNow = null)
+    {
+        var now = asOfNow ?? VietnamTime.Now;
+        var todayStart = now.Date;
+        var windowEndExclusive = todayStart.AddDays(2);
+        int safeTake = Math.Clamp(take, 1, 25);
+
+        var pickupQuery = _db.RentalOrders
+            .AsNoTracking()
+            .Where(o => o.Status == RentalOrderStatus.Confirmed
+                     && o.PickupExpectedAt >= todayStart
+                     && o.PickupExpectedAt < windowEndExclusive);
+
+        int totalPickups = await pickupQuery.CountAsync();
+        var rawPickups = await pickupQuery
+            .OrderBy(o => o.PickupExpectedAt)
+            .ThenBy(o => o.Id)
+            .Take(safeTake)
+            .Select(o => new
+            {
+                o.Id,
+                o.OrderCode,
+                ScheduledAt = o.PickupExpectedAt,
+                CustomerName = o.User != null ? o.User.FullName : "Khách hàng",
+                CustomerPhone = o.User != null ? o.User.PhoneNumber : string.Empty,
+                Brand = o.Vehicle != null ? o.Vehicle.Brand : string.Empty,
+                ModelName = o.Vehicle != null ? o.Vehicle.ModelName : string.Empty,
+                LicensePlate = o.Vehicle != null ? o.Vehicle.LicensePlate : string.Empty
+            })
+            .ToListAsync();
+
+        var pickups = rawPickups.Select(x => new DashboardScheduleItemVm
+        {
+            OrderId = x.Id,
+            OrderCode = x.OrderCode,
+            ScheduledAt = x.ScheduledAt,
+            IsToday = x.ScheduledAt.Date == todayStart,
+            CustomerName = x.CustomerName,
+            CustomerPhone = x.CustomerPhone,
+            VehicleName = $"{x.Brand} {x.ModelName}".Trim(),
+            LicensePlate = x.LicensePlate
+        }).ToList();
+
+        var returnQuery = _db.RentalOrders
+            .AsNoTracking()
+            .Where(o => o.Status == RentalOrderStatus.InProgress
+                     && o.ReturnExpectedAt >= todayStart
+                     && o.ReturnExpectedAt < windowEndExclusive);
+
+        int totalReturns = await returnQuery.CountAsync();
+        var rawReturns = await returnQuery
+            .OrderBy(o => o.ReturnExpectedAt)
+            .ThenBy(o => o.Id)
+            .Take(safeTake)
+            .Select(o => new
+            {
+                o.Id,
+                o.OrderCode,
+                ScheduledAt = o.ReturnExpectedAt,
+                CustomerName = o.User != null ? o.User.FullName : "Khách hàng",
+                CustomerPhone = o.User != null ? o.User.PhoneNumber : string.Empty,
+                Brand = o.Vehicle != null ? o.Vehicle.Brand : string.Empty,
+                ModelName = o.Vehicle != null ? o.Vehicle.ModelName : string.Empty,
+                LicensePlate = o.Vehicle != null ? o.Vehicle.LicensePlate : string.Empty
+            })
+            .ToListAsync();
+
+        var returns = rawReturns.Select(x => new DashboardScheduleItemVm
+        {
+            OrderId = x.Id,
+            OrderCode = x.OrderCode,
+            ScheduledAt = x.ScheduledAt,
+            IsToday = x.ScheduledAt.Date == todayStart,
+            CustomerName = x.CustomerName,
+            CustomerPhone = x.CustomerPhone,
+            VehicleName = $"{x.Brand} {x.ModelName}".Trim(),
+            LicensePlate = x.LicensePlate
+        }).ToList();
+
+        return (pickups, totalPickups, returns, totalReturns);
     }
 
     public async Task<RevenueReportResultVm> GetRevenueReportAsync(RevenueReportFilterVm? filter = null)
@@ -607,34 +880,61 @@ public class ReportService : IReportService
             : dateTime.Date;
     }
 
-    private static string FormatDuration(TimeSpan span)
+    private static string ExtractShortOrderCode(string orderCode)
     {
-        if (span.TotalMinutes < 1)
+        if (string.IsNullOrWhiteSpace(orderCode))
         {
-            return "Vừa quá hạn";
+            return "#?";
         }
 
-        int totalMinutes = (int)Math.Floor(span.TotalMinutes);
-        int days = totalMinutes / (24 * 60);
-        int hours = (totalMinutes % (24 * 60)) / 60;
-        int minutes = totalMinutes % 60;
+        string trimmed = orderCode.Trim();
+        if (trimmed.StartsWith('#'))
+        {
+            return trimmed;
+        }
+
+        int lastDash = trimmed.LastIndexOf('-');
+        if (lastDash >= 0 && lastDash < trimmed.Length - 1)
+        {
+            return $"#{trimmed[(lastDash + 1)..]}";
+        }
+
+        return $"#{trimmed}";
+    }
+
+    private static string FormatPickupRelativeText(DateTime pickupExpectedAt, DateTime now)
+    {
+        if (pickupExpectedAt <= now)
+        {
+            return "Đã qua giờ hẹn nhận";
+        }
+
+        if (pickupExpectedAt.Date == now.Date)
+        {
+            return "Nhận hôm nay";
+        }
+
+        int untilMinutes = Math.Max(1, (int)Math.Floor((pickupExpectedAt - now).TotalMinutes));
+        int days = untilMinutes / 1440;
+        int hours = (untilMinutes % 1440) / 60;
+        int minutes = untilMinutes % 60;
+
+        if (days > 0 && hours > 0)
+        {
+            return $"Nhận sau {days} ngày {hours} giờ";
+        }
 
         if (days > 0)
         {
-            if (hours > 0)
-            {
-                return $"{days} ngày {hours} giờ";
-            }
-
-            return minutes > 0 ? $"{days} ngày {minutes} phút" : $"{days} ngày";
+            return $"Nhận sau {days} ngày";
         }
 
         if (hours > 0)
         {
-            return minutes > 0 ? $"{hours} giờ {minutes} phút" : $"{hours} giờ";
+            return $"Nhận sau {hours} giờ";
         }
 
-        return $"{minutes} phút";
+        return $"Nhận sau {minutes} phút";
     }
 
     private sealed class VehicleRevenueAccumulator
