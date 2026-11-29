@@ -426,7 +426,7 @@ public class ChatbotService : IChatbotService
     private string BuildSystemPrompt()
     {
         var hotline = string.IsNullOrWhiteSpace(_policyOptions.StoreHotline)
-            ? "0988.123.456"
+            ? "0325463641"
             : _policyOptions.StoreHotline.Trim();
 
         return $"""

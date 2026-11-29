@@ -14,7 +14,8 @@ public class RentalPolicyOptions
     public int MaxFailedLoginAttempts { get; set; } = 5;
     public int LockoutMinutes { get; set; } = 15;
     public string StoreName { get; set; } = "MotoRent Thái Nguyên";
-    public string StoreHotline { get; set; } = "0988.123.456";
+    public string StoreHotline { get; set; } = "0325463641";
+    public string StoreEmail { get; set; } = "nongvannguyen20202023@gmail.com";
     public string StoreAddress { get; set; } = "Số 128 Đường Z115, P. Tân Thịnh, TP. Thái Nguyên";
 }
 

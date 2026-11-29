@@ -10,6 +10,30 @@ namespace MotoRent.Tests;
 
 public class SeedRegressionTests
 {
+    [Fact]
+    public async Task ExistingFaqs_UpdateDemoHotlineWithoutReplacingCustomContent()
+    {
+        await using var provider = CreateProvider();
+        using (var setup = provider.CreateScope())
+        {
+            var db = setup.ServiceProvider.GetRequiredService<MotoRentDbContext>();
+            db.PolicyFaqs.Add(new PolicyFaq
+            {
+                Category = "SuCoVaPhuKien", Question = "Contact",
+                Answer = "Call 0988.123.456 for assistance.", Keywords = null
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await DbInitializer.InitializeAsync(provider);
+        await DbInitializer.InitializeAsync(provider);
+
+        using var scope = provider.CreateScope();
+        var faq = await scope.ServiceProvider.GetRequiredService<MotoRentDbContext>().PolicyFaqs.SingleAsync();
+        Assert.Equal("Call 0325463641 for assistance.", faq.Answer);
+        Assert.Null(faq.Keywords);
+    }
+
     private static ServiceProvider CreateProvider()
     {
         var services = new ServiceCollection();

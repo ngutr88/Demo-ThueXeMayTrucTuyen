@@ -275,6 +275,19 @@ public static class DbInitializer
             logger.LogInformation("DbInitializer: Đã khởi tạo 20 mục Hỏi đáp Chính sách (PolicyFaqs) thuộc 5 nhóm.");
         }
 
+        // Update the old demo hotline in existing FAQ data as well as fresh seeds.
+        var legacyContactFaqs = await db.PolicyFaqs
+            .Where(f => f.Answer.Contains("0988.123.456") || (f.Keywords != null && f.Keywords.Contains("0988.123.456")))
+            .ToListAsync();
+        foreach (var faq in legacyContactFaqs)
+        {
+            faq.Answer = faq.Answer.Replace("0988.123.456", "0325463641");
+            faq.Keywords = faq.Keywords?.Replace("0988.123.456", "0325463641");
+            faq.UpdatedAt = now;
+        }
+        if (legacyContactFaqs.Count > 0)
+            await db.SaveChangesAsync();
+
         // 5. Seed 60 đơn thuê đa trạng thái (28 Completed + 5 InProgress + 8 Confirmed + 10 Pending + 9 Cancelled/Rejected)
         if (!await db.RentalOrders.AnyAsync())
         {
@@ -438,7 +451,7 @@ public static class DbInitializer
             IsActive = true,
             UpdatedAt = now,
             Question = "Cửa hàng giữ lịch xe đã xác nhận tối đa bao lâu nếu khách đến trễ (No-show)?",
-            Answer = "Đối với đơn Đã xác nhận, cửa hàng giữ xe tối đa 2 giờ sau giờ hẹn nhận. Nếu quá 2 giờ mà khách không đến nhận xe và không liên hệ báo trước qua hotline 0988.123.456, đơn sẽ bị hủy diện không đến nhận xe (No-show) để giải phóng lịch cho khách khác.",
+            Answer = "Đối với đơn Đã xác nhận, cửa hàng giữ xe tối đa 2 giờ sau giờ hẹn nhận. Nếu quá 2 giờ mà khách không đến nhận xe và không liên hệ báo trước qua hotline 0325463641, đơn sẽ bị hủy diện không đến nhận xe (No-show) để giải phóng lịch cho khách khác.",
             Keywords = "giữ xe bao lâu, đến muộn, không đến nhận, no-show, quá 2 giờ"
         },
         new()
@@ -448,8 +461,8 @@ public static class DbInitializer
             IsActive = true,
             UpdatedAt = now,
             Question = "Đang thuê xe muốn gia hạn thêm ngày hoặc trả xe sớm hơn dự kiến thì làm thế nào?",
-            Answer = "Trường hợp muốn gia hạn thêm thời gian thuê hoặc trả xe sớm hơn lịch hẹn, quý khách vui lòng liên hệ trực tiếp hotline 0988.123.456 trước giờ hẹn trả để nhân viên kiểm tra lịch trống tiếp theo của xe và hỗ trợ thỏa thuận tại quầy.",
-            Keywords = "gia hạn thuê, thuê thêm ngày, trả xe sớm, đổi lịch trả, 0988.123.456"
+            Answer = "Trường hợp muốn gia hạn thêm thời gian thuê hoặc trả xe sớm hơn lịch hẹn, quý khách vui lòng liên hệ trực tiếp hotline 0325463641 trước giờ hẹn trả để nhân viên kiểm tra lịch trống tiếp theo của xe và hỗ trợ thỏa thuận tại quầy.",
+            Keywords = "gia hạn thuê, thuê thêm ngày, trả xe sớm, đổi lịch trả, 0325463641"
         },
 
         // --- Nhóm 5: SuCoVaPhuKien (4 mục) ---
@@ -480,8 +493,8 @@ public static class DbInitializer
             IsActive = true,
             UpdatedAt = now,
             Question = "Nếu xe gặp sự cố kỹ thuật trên đường thì liên hệ ai để được hỗ trợ?",
-            Answer = "Khi xe gặp sự cố kỹ thuật hoặc thủng săm dọc đường, quý khách vui lòng gọi ngay hotline 0988.123.456 để đội kỹ thuật cửa hàng hướng dẫn xử lý hoặc hỗ trợ đổi xe tương đương nếu lỗi kỹ thuật phát sinh từ phía xe.",
-            Keywords = "sự cố, hỏng xe, thủng săm, chết máy, cứu hộ, 0988.123.456"
+            Answer = "Khi xe gặp sự cố kỹ thuật hoặc thủng săm dọc đường, quý khách vui lòng gọi ngay hotline 0325463641 để đội kỹ thuật cửa hàng hướng dẫn xử lý hoặc hỗ trợ đổi xe tương đương nếu lỗi kỹ thuật phát sinh từ phía xe.",
+            Keywords = "sự cố, hỏng xe, thủng săm, chết máy, cứu hộ, 0325463641"
         },
         new()
         {

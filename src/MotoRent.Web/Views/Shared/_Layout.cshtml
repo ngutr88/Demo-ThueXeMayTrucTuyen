@@ -45,6 +45,7 @@
                         <li class="nav-item">
                             <a class="nav-link mr-nav-link @(policiesActive ? "active" : null)" aria-current="@(policiesActive ? "page" : null)" asp-area="" asp-controller="Home" asp-action="Policies">Chính sách thuê xe</a>
                         </li>
+                        <li class="nav-item"><a class="nav-link mr-nav-link" href="#contact">Liên hệ</a></li>
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole(nameof(UserRole.Customer)))
                         {
                             <li class="nav-item">
@@ -120,15 +121,25 @@
         </div>
     </main>
 
-    <footer class="bg-white border-top py-4 mt-auto">
-        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 small text-secondary">
-            <div>
-                <strong class="text-dark">@policy.StoreName</strong> — @policy.StoreAddress
-            </div>
-            <div>
-                <i class="bi bi-clock me-1"></i>Giao & nhận xe: <strong>@($"{policy.OpenHour:00}:00 – {policy.CloseHour:00}:00")</strong>
-                <span class="mx-2">•</span>
-                <i class="bi bi-telephone-fill me-1 text-primary"></i>Hotline: <strong class="text-dark">@policy.StoreHotline</strong>
+    <footer id="contact" class="bg-white border-top py-4 mt-auto" style="scroll-margin-top: 6rem;">
+        <div class="container">
+            <div class="row g-4 align-items-center">
+                <div class="col-lg-5">
+                    <h2 class="h5 fw-bold text-primary">Liên hệ thuê xe</h2>
+                    <p class="small text-secondary mb-2"><strong>@policy.StoreName</strong> — @policy.StoreAddress</p>
+                    <p class="small text-secondary mb-0"><i class="bi bi-clock me-1" aria-hidden="true"></i>Giao & nhận xe: <strong>@($"{policy.OpenHour:00}:00 – {policy.CloseHour:00}:00")</strong></p>
+                </div>
+                <div class="col-lg-4 d-flex flex-column align-items-start gap-2">
+                    <a href="tel:@policy.StoreHotline" class="fw-semibold"><i class="bi bi-telephone-fill me-2" aria-hidden="true"></i>@policy.StoreHotline</a>
+                    <a href="mailto:@policy.StoreEmail" class="text-break"><i class="bi bi-envelope-fill me-2" aria-hidden="true"></i>@policy.StoreEmail</a>
+                    <a href="https://zalo.me/0325463641" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm">Kết bạn Zalo</a>
+                </div>
+                <div class="col-lg-3 text-center">
+                    <a href="https://zalo.me/0325463641" target="_blank" rel="noopener noreferrer" aria-label="Mở Zalo để kết bạn qua số 0325463641">
+                        <img src="~/images/zalo-contact-qr.png" asp-append-version="true" width="148" height="148" alt="Mã QR liên hệ Zalo 0325463641" />
+                    </a>
+                    <p class="small text-secondary mb-0">Quét mã hoặc nhấn để kết bạn Zalo</p>
+                </div>
             </div>
         </div>
     </footer>
