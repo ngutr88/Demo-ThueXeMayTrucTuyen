@@ -5,9 +5,9 @@
   --mr-accent: #F59E0B;
   --mr-accent-hover: #D97706;
   --mr-accent-subtle: #FEF3C7;
-  --mr-bg-canvas: #F8FAFC;
+  --mr-bg-canvas: #FFFCF5;
   --mr-bg-surface: #FFFFFF;
-  --mr-bg-muted: #F1F5F9;
+  --mr-bg-muted: #F5F1E8;
   --mr-bg-sidebar: #0F172A;
   --mr-text-primary: #0F172A;
   --mr-text-secondary: #475569;
@@ -23,7 +23,7 @@
   --bs-link-hover-color-rgb: 30, 58, 138;
   --bs-code-color: #9D174D;
   --bs-body-font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --bs-body-bg: #F8FAFC;
+  --bs-body-bg: var(--mr-bg-canvas);
   --bs-body-color: #0F172A;
 }
 
